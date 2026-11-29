@@ -84,7 +84,7 @@
     padding: 0.85rem 2rem;
     min-height: 46px;
     overflow: hidden;
-    background: var(--vg-gold);
+    background: var(--vg-gold-fill);
     border: none;
     cursor: pointer;
     font-family: var(--font-space-mono), 'Space Mono', monospace;
@@ -197,7 +197,7 @@
 .vg-badge-outline .dot{width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: var(--vg-gold);
+    background: var(--vg-gold-fill);
     animation: pulse-dot 2.2s ease-in-out infinite;
     flex-shrink: 0;}
 

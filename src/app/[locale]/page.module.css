@@ -37,7 +37,7 @@
 .statNum { font-size: 1.4rem; font-weight: 700; font-family: var(--font-serif); }
 .statNum span { color: var(--g); }
 .statLabel { font-size: .6rem; color: var(--tm); margin-top: 1px; text-transform: uppercase; letter-spacing: .06em; }
-@media (max-width: 400px) { .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; } }
+@media (max-width: 520px) { .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
 
 /* Search Widget */
 .sw { background: var(--s1); border-radius: 20px; border: 1px solid var(--bd); overflow: hidden; box-shadow: var(--sh); }
@@ -53,7 +53,7 @@
 .sfield input { background: none; border: none; outline: none; width: 100%; font-size: .86rem; color: var(--t); font-family: inherit; padding: 2px 0; }
 .sgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 @media (max-width: 600px) { .sgrid2 { grid-template-columns: 1fr; } }
-.sbtn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--gl), var(--g)); color: #060610; border: none; border-radius: var(--rM); font-weight: 700; font-size: .9rem; cursor: pointer; transition: .2s; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.sbtn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--gl), var(--gf)); color: #060610; border: none; border-radius: var(--rM); font-weight: 700; font-size: .9rem; cursor: pointer; transition: .2s; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .sbtn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
 /* Flash Deals */
@@ -107,7 +107,7 @@
 .dn { font-weight: 700; font-size: .92rem; color: #fff; }
 .dc2 { font-size: .67rem; color: rgba(255, 255, 255, 0.78); margin-top: 1px; }
 .dp { color: var(--gl); font-weight: 700; font-size: .79rem; margin-top: 4px; }
-.dBadge { position: absolute; top: 9px; inset-inline-start: 9px; background: var(--g); color: #060610; border-radius: 99px; padding: 2px 9px; font-size: .58rem; font-weight: 700; z-index: 2; }
+.dBadge { position: absolute; top: 9px; inset-inline-start: 9px; background: var(--gf); color: #060610; border-radius: 99px; padding: 2px 9px; font-size: .58rem; font-weight: 700; z-index: 2; }
 
 /* Hotel scroll */
 .hs { display: flex; gap: 16px; overflow-x: auto; padding: 0 18px 22px; scroll-snap-type: x mandatory; scrollbar-width: thin; max-width: 1100px; margin: 0 auto; }
@@ -130,7 +130,7 @@
 .ba { background: rgba(201,162,39,.1); color: var(--g); }
 .hf { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--bd); }
 .hscore { font-size: .67rem; background: var(--gdim); padding: 3px 9px; border-radius: 99px; font-weight: 700; color: var(--g); }
-.bookBtn { padding: 6px 14px; border-radius: 99px; font-size: .67rem; font-weight: 700; cursor: pointer; border: none; font-family: inherit; transition: .18s; background: var(--g); color: #060610; text-decoration: none; display: inline-block; }
+.bookBtn { padding: 6px 14px; border-radius: 99px; font-size: .67rem; font-weight: 700; cursor: pointer; border: none; font-family: inherit; transition: .18s; background: var(--gf); color: #060610; text-decoration: none; display: inline-block; }
 .bookBtn:hover { filter: brightness(1.1); }
 
 /* Feature cards (AI) */

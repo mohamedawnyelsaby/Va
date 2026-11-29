@@ -20,4 +20,4 @@
 .emptyTitle { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 700; }
 .emptyTitle:lang(ar) { font-family: var(--font-ar); }
 .emptySub { font-size: .8rem; color: var(--td); line-height: 1.6; max-width: 260px; }
-.emptyBtn { margin-top: 6px; padding: 10px 20px; background: var(--g); color: #060610; border: none; border-radius: 99px; font-weight: 700; font-size: .82rem; cursor: pointer; text-decoration: none; display: inline-block; }
+.emptyBtn { margin-top: 6px; padding: 10px 20px; background: var(--gf); color: #060610; border: none; border-radius: 99px; font-weight: 700; font-size: .82rem; cursor: pointer; text-decoration: none; display: inline-block; }

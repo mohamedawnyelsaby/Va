@@ -135,8 +135,9 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
             className="pill"
             onClick={() => { setLangOpen(v => !v); setNotifOpen(false); }}
             aria-expanded={langOpen}
+            aria-label={currentLang.label}
           >
-            <Globe size={16} aria-hidden /> {currentLang.label}
+            <Globe size={16} aria-hidden /> <span className="pill-txt">{currentLang.label}</span>
           </button>
 
           {langOpen && (
@@ -154,8 +155,12 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           )}
         </div>
 
-        <button className="pill" onClick={handlePiClick}>
-          π {pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}
+        <button
+          className={`pill${pi.isAuthenticated ? ' pill-on' : ''}`}
+          onClick={handlePiClick}
+          aria-label={pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}
+        >
+          <span aria-hidden>π</span> <span className="pill-txt">{pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}</span>
         </button>
 
         <div

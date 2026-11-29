@@ -11,6 +11,7 @@ import './responsive.css';
 import { Providers } from '@/components/providers';
 import GoldenCursorTrail from '@/components/ui/GoldenCursorTrail';
 import SafeAreaFix from '@/components/layout/SafeAreaFix';
+import ThemeColorSync from '@/components/layout/ThemeColorSync';
 
 // Fonts ship WITH the app (src/fonts, from the open-source @fontsource packages: SIL OFL)
 // instead of being downloaded from Google while building. Vercel's builds were failing
@@ -97,10 +98,8 @@ export const viewport: Viewport = {
   // Lets the page use the full screen and read the safe-area insets (notches, and the
   // Android buttons that Pi Browser draws over the page) so the bottom bar is never hidden.
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#C9A227' },
-    { media: '(prefers-color-scheme: dark)', color: '#C9A227' },
-  ],
+  // The app starts dark; ThemeColorSync switches this when the theme changes.
+  themeColor: '#060610',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -114,7 +113,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning>
         <SafeAreaFix />
         <GoldenCursorTrail />
-        <Providers>{children}</Providers>
+        <Providers>
+          <ThemeColorSync />
+          {children}
+        </Providers>
         <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" />
       </body>
     </html>

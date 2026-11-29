@@ -140,3 +140,36 @@ button:disabled { cursor: not-allowed; }
 @media (min-width: 2560px) {
   html { font-size: 19px; }
 }
+
+/* ============================================================
+   THEME POLISH
+   ------------------------------------------------------------
+   A. Gold FILLS (buttons, logo, badges, gradients) use --gf, a bright brand gold in
+      both themes. The darker --g stays for gold TEXT on white (WCAG contrast); using
+      it for fills turned every button olive-brown in light mode.
+   B. Light mode cards are white on the lavender page (they were lavender on lavender).
+   C. Compact header on phones.
+   ============================================================ */
+:root {
+  --gf: var(--g);
+  --gfd: var(--gd);
+  --vg-gold-fill: var(--gf);
+}
+[data-theme="light"] {
+  --gf: #D9A920;
+  --gfd: #B98A12;
+  --vg-bg-card: #FFFFFF;
+  --vg-bg-surface: #F7F6FD;
+  --vg-border: rgba(20, 20, 42, 0.10);
+}
+
+.pill-on { border-color: var(--gglow); color: var(--g); }
+.pill { white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .logo-sub { display: none; }
+  .logo-text { white-space: nowrap; }
+  .hdr-r { gap: 6px; }
+  .hdr-r .pill-txt { display: none; }
+  .hdr-r .pill { padding: 6px 10px; min-height: 36px; justify-content: center; }
+}
