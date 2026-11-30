@@ -227,6 +227,10 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
                   <img
                     src={hotel.thumbnail}
                     alt={hotel.name}
+                    width={640}
+                    height={400}
+                    loading={i < 2 ? 'eager' : 'lazy'}
+                    decoding="async"
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                 ) : (

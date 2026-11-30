@@ -287,11 +287,11 @@ export default function HotelDetailPage() {
         {/* FIX: objectFit cover, filter via CSS class for light mode adaptation */}
         <Image src={images[0] || hotel.thumbnail || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200'} alt={hotel.name} fill
           style={{ objectFit: 'cover', filter: 'var(--vg-hero-filter, brightness(0.55) saturate(0.65))' }} priority />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, transparent 50%)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, rgba(3,2,10,0.5) 38%, transparent 68%)' }} />
 
         {/* Thumbnail strip */}
         {images.length > 1 && (
-          <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', display: 'flex', gap: '0.35rem', zIndex: 3 }}>
+          <div className="hotel-thumbs" style={{ position: 'absolute', bottom: '1rem', insetInlineEnd: '1rem', display: 'flex', gap: '0.35rem', zIndex: 3 }}>
             {images.slice(1, 4).map((img: string, i: number) => (
               <div
                 key={i}
@@ -313,9 +313,17 @@ export default function HotelDetailPage() {
           </div>
         )}
 
-        {/* Expand hint */}
-        <div style={{ position: 'absolute', bottom: '1rem', left: '1rem', zIndex: 3, background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0.3rem 0.8rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, color: 'var(--vg-gold)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
-          {images.length} Photos ↗
+        {/* Top-corner actions: photo count + favorite (no longer collide with the title block) */}
+        <div style={{ position: 'absolute', top: '1rem', insetInlineEnd: '1rem', zIndex: 3, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0.3rem 0.8rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, color: 'var(--vg-gold)', letterSpacing: '0.15em', textTransform: 'uppercase' , minHeight: '44px', display: 'flex', alignItems: 'center', color: '#F5C84C', borderRadius: '22px', padding: '0 1rem' }}>
+            📷 {images.length}
+          </div>
+          <button onClick={e => { e.stopPropagation(); toggleFav(); }}
+              disabled={favPending}
+              aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+              style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)', transition: 'color 0.2s' }}>
+              <Heart size={15} style={{ fill: isFav ? 'var(--vg-gold)' : 'none', transition: 'fill 0.2s' }} />
+            </button>
         </div>
 
         {/* Hotel info overlay */}
@@ -324,7 +332,7 @@ export default function HotelDetailPage() {
             <div>
               <div style={{ display: 'flex', gap: '2px', marginBottom: '0.5rem' }}>
                 {Array.from({ length: hotel.starRating || 0 }).map((_, s: number) => (
-                  <span key={s} style={{ color: 'var(--vg-star)', fontSize: '0.8rem' }}>★</span>
+                  <span key={s} style={{ color: '#F5C84C', fontSize: '0.8rem' }}>★</span>
                 ))}
               </div>
               <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 300, color: '#F2EEE6', lineHeight: 1, marginBottom: '0.5rem' }}>
@@ -332,25 +340,17 @@ export default function HotelDetailPage() {
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <MapPin size={13} color="rgba(242,238,230,0.7)" />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.7)' }}>
+                  <MapPin size={13} color="rgba(242,238,230,0.92)" />
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.92)' }}>
                     {hotel.cityRelation?.name || hotel.city}, {hotel.cityRelation?.country || hotel.country}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Star size={13} style={{ color: 'var(--vg-star)', fill: 'var(--vg-star)' }} />
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: 'var(--vg-gold)' }}>{hotel.rating?.toFixed(1)}</span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.5)' }}>({hotel.reviewCount} reviews)</span>
+                  <Star size={13} style={{ color: '#F5C84C', fill: '#F5C84C' }} />
+                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: '#F5C84C' }}>{hotel.rating?.toFixed(1)}</span>
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.78)' }}>({hotel.reviewCount} reviews)</span>
                 </div>
               </div>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button onClick={e => { e.stopPropagation(); toggleFav(); }}
-                disabled={favPending}
-                aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                style={{ width: '40px', height: '40px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)', transition: 'color 0.2s' }}>
-                <Heart size={15} style={{ fill: isFav ? 'var(--vg-gold)' : 'none', transition: 'fill 0.2s' }} />
-              </button>
             </div>
           </div>
         </div>
@@ -359,7 +359,7 @@ export default function HotelDetailPage() {
       {/* Main content */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: '2rem', padding: `2.5rem ${VG.section.x}`, maxWidth: '1400px', margin: '0 auto' }}
         className="hotel-detail-grid">
-        <style>{'.hotel-mobile-cta{display:none}@media(max-width:900px){.hotel-detail-grid{grid-template-columns:1fr!important}.hotel-mobile-cta{display:flex}.hotel-detail-page{padding-bottom:calc(76px + var(--safe-b, 0px))}}'}</style>
+        <style>{'.hotel-mobile-cta{display:none}@media(max-width:900px){.hotel-thumbs{display:none!important}.hotel-detail-grid{grid-template-columns:1fr!important}.hotel-mobile-cta{display:flex}.hotel-detail-page{padding-bottom:calc(76px + var(--safe-b, 0px))}}'}</style>
 
         {/* Left */}
         <div>
