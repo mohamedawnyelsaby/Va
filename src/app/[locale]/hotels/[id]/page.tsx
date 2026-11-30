@@ -315,7 +315,7 @@ export default function HotelDetailPage() {
 
         {/* Top-corner actions: photo count + favorite (no longer collide with the title block) */}
         <div style={{ position: 'absolute', top: '1rem', insetInlineEnd: '1rem', zIndex: 3, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <div style={{ background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0.3rem 0.8rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, color: 'var(--vg-gold)', letterSpacing: '0.15em', textTransform: 'uppercase' , minHeight: '44px', display: 'flex', alignItems: 'center', color: '#F5C84C', borderRadius: '22px', padding: '0 1rem' }}>
+          <div style={{ background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0 1rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, color: '#F5C84C', letterSpacing: '0.15em', textTransform: 'uppercase', minHeight: '44px', display: 'flex', alignItems: 'center', borderRadius: '22px' }}>
             📷 {images.length}
           </div>
           <button onClick={e => { e.stopPropagation(); toggleFav(); }}
