@@ -73,27 +73,63 @@ const openPicker = (e: React.MouseEvent<HTMLInputElement>) => {
 /* Small words the search box needs in every language, plus the question that the
  * "Search with AI" button sends to the assistant. */
 interface SearchWords {
+  chip: string; h1a: string; h1b: string; sub: string;
   checkIn: string; checkOut: string; pick: string; adults: string; rooms: string; done: string;
   ai: (dest: string, dates: string, guests: number, rooms: number) => string;
 }
 const SEARCH_WORDS: Record<string, SearchWords> = {
-  en: { checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
+  en: { chip: 'Pay with Pi', h1a: 'Where to', h1b: 'next?', sub: 'Search hotels and pay with Pi — in your language.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
     ai: (d, dt, g, r) => d ? `Plan a trip to ${d}${dt} for ${g} guests, ${r} room(s). Suggest the best hotels and activities.` : `Suggest the best destinations and hotels${dt} for ${g} guests, ${r} room(s).` },
-  ar: { checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
+  ar: { chip: 'الدفع بعملة Pi', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'ابحث عن فندقك وادفع بـ Pi — بلغتك.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
     ai: (d, dt, g, r) => d ? `خطط لي رحلة إلى ${d}${dt} لعدد ${g} أفراد و${r} غرفة. اقترح أفضل الفنادق والأنشطة.` : `اقترح لي أفضل الوجهات والفنادق${dt} لعدد ${g} أفراد و${r} غرفة.` },
-  fr: { checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
+  fr: { chip: 'Paiement en Pi', h1a: 'Où partir', h1b: 'ensuite ?', sub: 'Cherchez un hôtel et payez en Pi — dans votre langue.', checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
     ai: (d, dt, g, r) => d ? `Planifie un voyage à ${d}${dt} pour ${g} personnes, ${r} chambre(s). Propose les meilleurs hôtels et activités.` : `Propose les meilleures destinations et hôtels${dt} pour ${g} personnes, ${r} chambre(s).` },
-  es: { checkIn: 'Entrada', checkOut: 'Salida', pick: 'Elegir fecha', adults: 'Adultos', rooms: 'Habitaciones', done: 'Listo',
+  es: { chip: 'Pago con Pi', h1a: '¿A dónde', h1b: 'vamos?', sub: 'Busca tu hotel y paga con Pi, en tu idioma.', checkIn: 'Entrada', checkOut: 'Salida', pick: 'Elegir fecha', adults: 'Adultos', rooms: 'Habitaciones', done: 'Listo',
     ai: (d, dt, g, r) => d ? `Planifica un viaje a ${d}${dt} para ${g} personas, ${r} habitación(es). Sugiere los mejores hoteles y actividades.` : `Sugiere los mejores destinos y hoteles${dt} para ${g} personas, ${r} habitación(es).` },
-  de: { checkIn: 'Anreise', checkOut: 'Abreise', pick: 'Datum wählen', adults: 'Erwachsene', rooms: 'Zimmer', done: 'Fertig',
+  de: { chip: 'Zahlung mit Pi', h1a: 'Wohin', h1b: 'geht es?', sub: 'Hotel suchen und mit Pi bezahlen – in deiner Sprache.', checkIn: 'Anreise', checkOut: 'Abreise', pick: 'Datum wählen', adults: 'Erwachsene', rooms: 'Zimmer', done: 'Fertig',
     ai: (d, dt, g, r) => d ? `Plane eine Reise nach ${d}${dt} für ${g} Personen, ${r} Zimmer. Empfiehl die besten Hotels und Aktivitäten.` : `Empfiehl die besten Reiseziele und Hotels${dt} für ${g} Personen, ${r} Zimmer.` },
-  ru: { checkIn: 'Заезд', checkOut: 'Выезд', pick: 'Выберите дату', adults: 'Взрослые', rooms: 'Номера', done: 'Готово',
+  ru: { chip: 'Оплата в Pi', h1a: 'Куда', h1b: 'поедем?', sub: 'Найдите отель и платите в Pi — на вашем языке.', checkIn: 'Заезд', checkOut: 'Выезд', pick: 'Выберите дату', adults: 'Взрослые', rooms: 'Номера', done: 'Готово',
     ai: (d, dt, g, r) => d ? `Спланируй поездку в ${d}${dt} для ${g} гостей, номеров: ${r}. Предложи лучшие отели и занятия.` : `Предложи лучшие направления и отели${dt} для ${g} гостей, номеров: ${r}.` },
-  zh: { checkIn: '入住', checkOut: '退房', pick: '选择日期', adults: '成人', rooms: '客房', done: '完成',
+  zh: { chip: '使用 Pi 支付', h1a: '下一站', h1b: '去哪里？', sub: '搜索酒店，用 Pi 支付——使用你的语言。', checkIn: '入住', checkOut: '退房', pick: '选择日期', adults: '成人', rooms: '客房', done: '完成',
     ai: (d, dt, g, r) => d ? `为${g}位客人、${r}间客房规划前往${d}的旅行${dt}。推荐最好的酒店和活动。` : `为${g}位客人、${r}间客房推荐最佳目的地和酒店${dt}。` },
-  ja: { checkIn: 'チェックイン', checkOut: 'チェックアウト', pick: '日付を選択', adults: '大人', rooms: '客室', done: '完了',
+  ja: { chip: 'Piで支払い', h1a: '次は', h1b: 'どこへ？', sub: 'ホテルを探して、Piで支払い。あなたの言語で。', checkIn: 'チェックイン', checkOut: 'チェックアウト', pick: '日付を選択', adults: '大人', rooms: '客室', done: '完了',
     ai: (d, dt, g, r) => d ? `${g}名・${r}部屋で${d}への旅行${dt}を計画してください。おすすめのホテルとアクティビティを教えてください。` : `${g}名・${r}部屋におすすめの目的地とホテル${dt}を教えてください。` },
 };
+
+/** Decorative skyline behind the hero (inline SVG, ~2 KB, no network). The scene is 1200 units
+ *  wide so it also looks right on a laptop; colours come from CSS variables, so it works in both
+ *  themes. Real destination photos can replace it later. */
+const TOWERS = Array.from({ length: 36 }, (_, i) => ({
+  x: i * 34 + ((i * 11) % 7),
+  w: 22 + ((i * 7) % 3) * 5,
+  h: 48 + ((i * 37) % 96),
+}));
+
+function HeroArt() {
+  const sky = (v: string) => ({ stopColor: `var(${v})` });
+  return (
+    <div className={styles.heroArt} aria-hidden>
+      <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="heroSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style={sky('--sky-a')} />
+            <stop offset=".55" style={sky('--sky-b')} />
+            <stop offset="1" style={sky('--sky-c')} />
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="300" fill="url(#heroSky)" />
+        <circle cx="840" cy="172" r="52" fill="var(--sky-sun)" opacity=".9" />
+        <g fill="var(--sky-sil)">
+          <rect x="0" y="230" width="1200" height="80" />
+          {TOWERS.map((t, i) => (
+            <rect key={i} x={t.x} y={236 - t.h} width={t.w} height={t.h + 6} />
+          ))}
+          <polygon points="590,34 602,236 578,236" />
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 export default function HomePage({ params }: Props) {
   const { locale } = use(params);
@@ -167,23 +203,16 @@ export default function HomePage({ params }: Props) {
       {/* ── Hero ── */}
       <section className={styles.hero}>
         <div className={styles.heroBg} />
-        <div className={styles.heroGrid} />
+        <HeroArt />
         <div className={styles.heroContent}>
-          <div className={styles.htag}>
-            <span>●</span> {h.badge}
-          </div>
-          <h1 className={styles.heroTitle}>
-            {h.heroPart1Em ? <em>{h.heroPart1}</em> : h.heroPart1} {h.heroPart2Em ? <em>{h.heroPart2}</em> : h.heroPart2}<br />
-            {h.heroPart3Em ? <em>{h.heroPart3}</em> : h.heroPart3} {h.heroPart4Em ? <em>{h.heroPart4}</em> : h.heroPart4}
-          </h1>
-          <p className={styles.heroSub}>
-            {h.subtitle}
-          </p>
-
-          <div className={styles.stats}>
-            <div><div className={styles.statNum}><span>{data ? data.cityTotal : '—'}</span></div><div className={styles.statLabel}>{h.statDestinations}</div></div>
-            <div><div className={styles.statNum}><span>{data ? data.hotelTotal : '—'}</span></div><div className={styles.statLabel}>{h.statHotels}</div></div>
-            <div><div className={styles.statNum}><span>8</span></div><div className={styles.statLabel}>{h.statLanguages}</div></div>
+          <div className={styles.heroText}>
+            <div className={styles.htag}>
+              <span>●</span> {w.chip}
+            </div>
+            <h1 className={styles.heroTitle}>
+              {w.h1a} <em>{w.h1b}</em>
+            </h1>
+            <p className={styles.heroSub}>{w.sub}</p>
           </div>
 
           {/* Search widget */}

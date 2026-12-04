@@ -162,3 +162,43 @@
 .reviewQuote { position: absolute; top: 12px; inset-inline-end: 14px; font-size: 2rem; color: var(--gdim); font-family: var(--font-serif); line-height: 1; }
 
 /* Footer */
+
+
+/* ============================================================
+   HERO v2 - search first (the search box is the first thing on screen)
+   ============================================================ */
+.hero {
+  --sky-a: #0f0b24; --sky-b: #3b1d4f; --sky-c: #e08a3c; --sky-sun: #ffb35a; --sky-sil: #120d1f;
+  min-height: 0; align-items: flex-start; padding: 22px 16px 34px;
+}
+:global([data-theme="light"]) .hero {
+  --sky-a: #c9cdf5; --sky-b: #f1c3b4; --sky-c: #ffd9a6; --sky-sun: #ffb35a; --sky-sil: #3a3360;
+}
+.heroArt { position: absolute; inset-inline: 0; top: 0; height: 270px; pointer-events: none; z-index: 1; }
+.heroArt svg { width: 100%; height: 100%; display: block; }
+.heroArt::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 30%, transparent) 55%, var(--bg) 100%);
+}
+.heroContent { max-width: 560px; }
+.heroText { margin-bottom: 14px; }
+.heroTitle { font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.2; margin-bottom: .35rem; text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
+:global([data-theme="light"]) .heroTitle { text-shadow: none; }
+[dir="ltr"] .heroTitle { font-size: clamp(2.2rem, 9.5vw, 2.9rem); }
+.heroSub { font-size: .9rem; line-height: 1.7; margin-bottom: 0; }
+.sw { box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+:global([data-theme="light"]) .sw { box-shadow: 0 18px 50px rgba(40, 30, 90, .14); }
+
+@media (min-width: 960px) {
+  .hero { padding: 64px 32px 72px; align-items: center; }
+  .heroArt { height: 400px; }
+  .heroContent { max-width: 1180px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 460px); gap: 64px; align-items: center; }
+  .heroText { margin-bottom: 0; }
+  .heroTitle { font-size: clamp(3rem, 4.4vw, 4.6rem); margin-bottom: .6rem; }
+  [dir="ltr"] .heroTitle { font-size: clamp(3.2rem, 4.8vw, 5rem); }
+  .heroSub { font-size: 1.05rem; max-width: 460px; }
+}
+
+/* the skyline is atmosphere, not content: keep it soft so text over it stays readable */
+.heroArt svg g { opacity: .5; }
+:global([data-theme="light"]) .heroSub { color: var(--t); opacity: .82; }
