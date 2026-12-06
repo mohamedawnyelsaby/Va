@@ -3,23 +3,23 @@ export default function TrustPage() {
   const PILLARS = [
     {
       icon: '🔐',
-      title: 'Bank-Level Encryption',
-      desc: 'All personal data is encrypted at rest using AES-256 and in transit via TLS 1.3. Your information is never sold or shared.',
+      title: 'Encrypted Connections',
+      desc: 'All traffic uses HTTPS, and your data is stored with managed infrastructure providers that encrypt it in transit and at rest. We do not sell Pi Network user data.',
     },
     {
       icon: '⛓️',
-      title: 'Blockchain Payments',
-      desc: 'Pi Network payments are recorded immutably on the Pi blockchain — fully transparent, tamper-proof, and verifiable.',
+      title: 'Payments on Pi Network',
+      desc: 'Payments are made in Pi. Every payment is checked on our server against the official Pi Network API before a booking is confirmed, and completed payments carry a Pi blockchain transaction ID.',
     },
     {
       icon: '✅',
-      title: 'Verified Properties',
-      desc: 'Every hotel, restaurant, and attraction is manually reviewed by our team before appearing on the platform.',
+      title: 'Prices Set on the Server',
+      desc: 'The amount you pay is calculated on our server from the hotel, room and dates you chose, and it is shown to you before you confirm. It cannot be changed from your browser.',
     },
     {
       icon: '🛡️',
-      title: 'Fraud Detection',
-      desc: 'Real-time monitoring detects and blocks suspicious activities, protecting your account and every booking you make.',
+      title: 'Protection Against Abuse',
+      desc: 'Sign-in and other sensitive requests are rate-limited, and every booking request is validated on the server.',
     },
   ];
 
@@ -47,8 +47,7 @@ export default function TrustPage() {
           color: 'var(--vg-text-2)', maxWidth: '540px',
           margin: '0 auto', lineHeight: 1.8,
         }}>
-          Va Travel uses bank-level encryption and blockchain-powered Pi Network payments
-          to keep your data and transactions completely secure.
+          Here is how Va Travel handles your payments and your data.
         </p>
       </div>
 
@@ -80,29 +79,6 @@ export default function TrustPage() {
           ))}
         </div>
 
-        {/* Trust badge row */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-          gap: '1px', background: 'var(--vg-border)',
-        }}>
-          {[
-            { num: '100%', label: 'Blockchain Secured' },
-            { num: 'AES-256', label: 'Data Encryption' },
-            { num: 'TLS 1.3', label: 'Transport Security' },
-            { num: '24/7', label: 'Fraud Monitoring' },
-          ].map(item => (
-            <div key={item.label} style={{
-              background: 'var(--vg-bg-card)', padding: '1.8rem',
-              textAlign: 'center',
-            }}>
-              <div className="vg-stat-num" style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>{item.num}</div>
-              <div style={{
-                fontFamily: 'var(--font-space-mono)', fontSize: '0.54rem',
-                letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--vg-text-3)',
-              }}>{item.label}</div>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );

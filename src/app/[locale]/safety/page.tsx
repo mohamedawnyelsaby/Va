@@ -1,10 +1,11 @@
+import { SUPPORT_EMAIL } from '@/lib/contact';
 // PATH: src/app/[locale]/safety/page.tsx
 export default function SafetyPage() {
   const PILLARS = [
-    { title: 'Verified Properties', desc: 'Every hotel, restaurant, and attraction is manually reviewed before listing on our platform.' },
-    { title: 'Blockchain Payments', desc: 'All Pi Network transactions are immutably recorded on the blockchain — fully transparent and tamper-proof.' },
-    { title: 'Data Encryption', desc: 'Personal data is encrypted at rest and in transit using AES-256 and TLS 1.3 standards.' },
-    { title: 'Fraud Detection', desc: 'Real-time monitoring detects and blocks suspicious activities to protect your account and bookings.' },
+    { title: 'Payments Checked on Our Server', desc: 'Every Pi payment is verified against the official Pi Network API before a booking is confirmed.' },
+    { title: 'Prices You Can Verify', desc: 'The total is calculated on our server and shown before you pay, so what you see is what is charged.' },
+    { title: 'Encrypted Connections', desc: 'Traffic uses HTTPS, and our infrastructure providers encrypt stored data at rest.' },
+    { title: 'If Something Goes Wrong', desc: `Email ${SUPPORT_EMAIL} with your booking ID and we will look into it. Refund requests are reviewed individually.` },
   ];
 
   return (
@@ -15,7 +16,7 @@ export default function SafetyPage() {
           Safety at <em className="vg-italic">Va Travel</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '520px', margin: '0 auto' }}>
-          Your safety is our top priority. All bookings are protected and verified. We partner with trusted providers worldwide to ensure safe travel experiences.
+          Here is what we do to keep your account, your bookings and your payments safe.
         </p>
       </div>
 

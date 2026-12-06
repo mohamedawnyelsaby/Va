@@ -3,9 +3,9 @@ import { SUPPORT_EMAIL } from '@/lib/contact';
 export default function HelpPage() {
   const FAQS = [
     { q: 'How do I book a hotel?', a: 'Search for your destination, select dates, choose a room type, and complete payment with Pi Network.' },
-    { q: 'How do Pi payments work?', a: 'Open the app in Pi Browser, authenticate with your Pi wallet, and confirm your payment. Funds are settled on the Pi blockchain.' },
-    { q: 'Can I cancel my booking?', a: 'Pending bookings can be cancelled from your dashboard. Confirmed bookings follow each property\'s cancellation policy.' },
-    { q: 'How do I earn Pi cashback?', a: 'You automatically earn 2% cashback in Pi on every completed booking through Va Travel.' },
+    { q: 'How do Pi payments work?', a: 'Open the app in Pi Browser, sign in with Pi, and confirm the payment in the Pi screen. Completed payments carry a Pi blockchain transaction ID.' },
+    { q: 'Can I cancel my booking?', a: `Pending bookings can be cancelled from your dashboard. To cancel or ask for a refund on a paid booking, email ${SUPPORT_EMAIL} with your booking ID. Each request is reviewed individually.` },
+    { q: 'Which payment methods do you accept?', a: 'Payments are made in Pi through Pi Network only. Prices are shown in Pi.' },
   ];
 
   return (
@@ -16,7 +16,7 @@ export default function HelpPage() {
           Help <em className="vg-italic">Center</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '480px', margin: '0 auto' }}>
-          Need help? Browse our FAQs or contact our 24/7 support team.
+          Need help? Browse the FAQs or email us.
         </p>
       </div>
 
@@ -33,7 +33,7 @@ export default function HelpPage() {
 
         <div style={{ textAlign: 'center', marginTop: '3rem', padding: '2rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)' }}>
           <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.86rem', color: 'var(--vg-text-2)', marginBottom: '1rem' }}>
-            Still need help? Contact our support team.
+            Still need help? Send us an email.
           </div>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="vg-btn-primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
             {SUPPORT_EMAIL}

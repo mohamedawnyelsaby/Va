@@ -20,7 +20,7 @@ export default function AboutPage() {
           About <em className="vg-italic">Va Travel</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', maxWidth: '640px', margin: '0 auto', lineHeight: 1.8 }}>
-          Va Travel is an AI-powered global travel platform built on Pi Network. Our mission is to make luxury travel accessible, seamless, and rewarding for everyone worldwide.
+          Va Travel is a travel booking app with an AI assistant, where you pay in Pi through Pi Network. We are an early-stage project, built step by step with the Pi community.
         </p>
       </div>
 
@@ -35,10 +35,9 @@ export default function AboutPage() {
         margin: '3rem auto 0',
       }}>
         {[
-          { num: '47M+', label: 'Pi Network Users',  desc: 'Connected global community of travelers and pioneers.' },
-          { num: '180+', label: 'Countries',          desc: 'Every corner of the world, accessible with Pi.' },
-          { num: '50K+', label: 'Properties',         desc: 'Curated hotels, resorts, and unique stays worldwide.' },
-          { num: '2%',   label: 'Pi Cashback',        desc: 'Earn Pi on every booking you make on our platform.' },
+          { num: '8', label: 'Languages', desc: 'Arabic, English, French, Spanish, German, Russian, Chinese and Japanese.' },
+          { num: 'π', label: 'Pay with Pi', desc: 'All payments are made in Pi through Pi Network.' },
+          { num: 'AI', label: 'Travel assistant', desc: 'Ask Logy AI about hotels, trips and plans in your own language.' },
         ].map(item => (
           <div key={item.label} style={{ background: 'var(--vg-bg-card)', padding: '2rem', textAlign: 'center' }}>
             <div className="vg-stat-num" style={{ fontSize: '2.5rem', marginBottom: '0.4rem' }}>{item.num}</div>
@@ -54,9 +53,9 @@ export default function AboutPage() {
         <div className="vg-overline" style={{ marginBottom: '1.5rem' }}>Our Values</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
           {[
-            { title: 'Accessible Luxury',   desc: 'Travel experiences that were once exclusive — now available to everyone through Pi Network.' },
-            { title: 'AI-First',            desc: 'Every recommendation, every search, every booking enhanced by artificial intelligence.' },
-            { title: 'Global Community',    desc: 'Built on Pi Network, connecting 47 million pioneers across 180+ countries.' },
+            { title: 'Built for Pi',   desc: 'Travel booking that accepts Pi, made for the Pi community.' },
+            { title: 'AI-Assisted',   desc: 'An assistant helps you search and plan. You always review and confirm every booking yourself.' },
+            { title: 'Transparent',   desc: 'Prices are shown in Pi, and the amount is calculated by our server and shown before you pay.' },
           ].map(v => (
             <div key={v.title} className="vg-feat" style={{ flexDirection: 'column', gap: '0.6rem', padding: '1.8rem' }}>
               <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{v.title}</div>

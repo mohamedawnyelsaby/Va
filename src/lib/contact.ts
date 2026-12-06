@@ -6,6 +6,6 @@
 //   NEXT_PUBLIC_SUPPORT_EMAIL, NEXT_PUBLIC_CAREERS_EMAIL, NEXT_PUBLIC_PRESS_EMAIL
 // (Vercel -> Settings -> Environment Variables, then redeploy).
 
-export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@vatravel.com';
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'mohamed.awny.00000@gmail.com';
 export const CAREERS_EMAIL = process.env.NEXT_PUBLIC_CAREERS_EMAIL || SUPPORT_EMAIL;
 export const PRESS_EMAIL = process.env.NEXT_PUBLIC_PRESS_EMAIL || SUPPORT_EMAIL;

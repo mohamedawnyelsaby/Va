@@ -9,9 +9,9 @@ export default function CookiesPage() {
         </h1>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {[
-            'Va Travel uses cookies to improve your experience, remember your preferences, and keep you signed in.',
-            'We use session cookies (deleted when you close the browser) and persistent cookies (stored for up to 30 days).',
-            'You can disable cookies in your browser settings, but some features may not work correctly without them.',
+            'Va Travel uses a small number of cookies and browser storage to keep you signed in and to remember your preferences, such as language and theme.',
+            'The sign-in session uses a cookie that is removed when you sign out or when the session expires (after up to 30 days). We do not use advertising cookies.',
+            'You can clear or block cookies and site data in your browser settings, but you may need to sign in again and some features may not work.',
           ].map((text, i) => (
             <p key={i} style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8, margin: 0, paddingLeft: '1rem', borderLeft: '2px solid var(--vg-gold-border)' }}>
               {text}
