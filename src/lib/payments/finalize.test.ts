@@ -32,17 +32,17 @@ beforeEach(() => {
 });
 
 describe('finalizePayment', () => {
-  it('confirms the booking and credits 2% cashback exactly once', async () => {
+  it('confirms the booking exactly once (cashback is switched off, so nothing is credited)', async () => {
     const res = await finalizePayment(params);
 
-    expect(res).toEqual({ finalized: true, cashback: 0.2 });
+    expect(res).toEqual({ finalized: true, cashback: 0 });
     expect(tx.booking.update).toHaveBeenCalledWith({
       where: { id: 'b1' },
       data: { status: 'confirmed', paymentStatus: 'paid' },
     });
     expect(tx.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
-      data: { piBalance: { increment: 0.2 } },
+      data: { piBalance: { increment: 0 } },
     });
   });
 
@@ -98,13 +98,13 @@ describe('finalizePayment', () => {
     expect(tx.booking.update).not.toHaveBeenCalled();
   });
 
-  it('records the cashback and source in the payment metadata', async () => {
+  it('records the (zero) cashback and source in the payment metadata', async () => {
     await finalizePayment({ ...params, source: 'webhook' });
     const call = tx.payment.update.mock.calls[0][0];
     expect(call.data.metadata).toMatchObject({
       memo: 'm',
       txid: 'tx_abc',
-      cashback: 0.2,
+      cashback: 0,
       completedVia: 'webhook',
       requestId: 'req_1',
     });

@@ -63,7 +63,6 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
   const [status,   setStatus]   = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
-  const [cashback, setCashback] = useState<number | null>(null);
   const [step,     setStep]     = useState<string>('');
 
   const handlePiPayment = async () => {
@@ -94,9 +93,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
           setStep('Completing payment…');
           const res = await postJsonWithRetry('/api/payments/pi/complete', { paymentId, piPaymentId, txid });
           if (!res.ok) {throw new Error('Completion failed');}
-          const result = await res.json();
-          const cb = result.cashback || 0;
-          setCashback(cb);
+          await res.json().catch(() => ({}));
           setStatus('success');
           setLoading(false);
           setStep('');
@@ -111,7 +108,6 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
               guests:     String(booking.guests || 1),
               amount:     String(booking.amount || 0),
               currency:   booking.currency || 'PI',
-              cashback:   String(cb),
               txid:       txid || '',
             });
             router.push(`/${locale}/booking/success?${successParams.toString()}`);
@@ -222,7 +218,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
             >
               {loading
                 ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Processing…</>
-                : <><span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span> Pay with Pi — π {booking.amount} <span style={{ opacity: 0.7, fontSize: VG.font.micro }}>+2% CASHBACK</span></>
+                : <><span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span> Pay with Pi — π {booking.amount}</>
               }
             </button>
 
@@ -248,11 +244,6 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
             <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', marginBottom: '0.5rem' }}>
               Redirecting to your confirmation…
             </p>
-            {cashback !== null && (
-              <div style={{ background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '0.5rem 1rem', display: 'inline-block', marginTop: '0.5rem' }}>
-                <span style={{ ...monoLabel, color: 'var(--vg-gold)' }}>+π {cashback.toFixed(4)} CASHBACK EARNED</span>
-              </div>
-            )}
           </div>
         )}
 

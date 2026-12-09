@@ -678,7 +678,7 @@ const en: Translations = {
     restaurants: { title: 'Discover Great Restaurants', subtitle: 'Dining', searchPlaceholder: 'Search restaurants, cuisines...' },
     bookings: { title: 'My Bookings', empty: 'No Bookings Yet', emptyDesc: 'Your upcoming trips will appear here.' },
     dashboard: { title: 'Dashboard', greeting: 'Welcome' },
-    wallet: { title: 'My Wallet', connect: 'Connect Pi Wallet', connectDesc: 'Connect your Pi Network wallet to view your balance and earn cashback on every booking.', noBrowser: 'Pi Browser Required' },
+    wallet: { title: 'My Wallet', connect: 'Connect Pi Wallet', connectDesc: 'Sign in with Pi to see your payment history.', noBrowser: 'Pi Browser Required' },
   },
 };
 

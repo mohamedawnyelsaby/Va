@@ -103,7 +103,6 @@ export default function DashboardPage() {
     bookings:  userData?._count?.bookings  ?? 0,
     reviews:   userData?._count?.reviews   ?? 0,
     favorites: userData?._count?.favorites ?? 0,
-    piBalance: userData?.piBalance          ?? 0,
   };
 
   const QUICK_LINKS = [
@@ -155,7 +154,6 @@ export default function DashboardPage() {
           <StatCard num={stats.bookings}                      label="Total Bookings"  icon={Calendar} />
           <StatCard num={stats.reviews}                       label="Reviews Written" icon={Star} />
           <StatCard num={stats.favorites}                     label="Saved Places"    icon={Heart} />
-          <StatCard num={`π ${stats.piBalance.toFixed(2)}`}  label="Pi Balance"      icon={TrendingUp} accent />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 280px', gap: '1px', background: 'var(--vg-border)' }}
@@ -251,17 +249,6 @@ export default function DashboardPage() {
                 A2U Test (Testnet)
               </Link>
             )}
-
-            {/* Pi Wallet */}
-            <div style={{ background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '1.2rem' }}>
-              {/* FIX: 0.44rem → VG.font.micro */}
-              <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.wide, textTransform: 'uppercase', color: 'var(--vg-gold)', marginBottom: '0.6rem' }}>Pi Wallet</div>
-              <div className="vg-stat-num" style={{ fontSize: '1.6rem', marginBottom: '0.3rem' }}>π {stats.piBalance.toFixed(2)}</div>
-              <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1rem' }}>Available to spend</div>
-              <Link href={`/${locale}/wallet`} className="vg-btn-primary" style={{ textDecoration: 'none', fontSize: VG.font.micro, padding: '0.65rem 1.2rem', display: 'inline-flex' }}>
-                Top Up Wallet
-              </Link>
-            </div>
           </div>
         </div>
       </div>

@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
       bookingId: payment.bookingId,
       amount: payment.amount,
       cashback: expectedCashback,
-      message: `Payment completed! You earned ${expectedCashback} Pi cashback.`,
+      message: 'Payment completed!',
       requestId,
     });
   } catch (error) {

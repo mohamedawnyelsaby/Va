@@ -6,7 +6,9 @@
 import { logger } from '@/lib/logger';
 
 export const TAX_RATE = 0.1; // 10% — same value the booking page used to display
-export const CASHBACK_RATE = 0.02; // 2% Pi cashback
+// Cashback is switched off: it was only a number in our own database (no Pi was ever sent to
+// the user's wallet), so it is not offered. Keep at 0 until rewards can really be paid out.
+export const CASHBACK_RATE = 0;
 
 export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;

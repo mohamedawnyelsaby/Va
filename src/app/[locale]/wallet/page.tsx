@@ -45,7 +45,7 @@ export default function WalletPage() {
           Connect Pi <em style={{ color: 'var(--vg-gold)', fontStyle: 'italic' }}>Wallet</em>
         </div>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, marginBottom: '2rem' }}>
-          Connect your Pi Network wallet to view your balance, transaction history, and earn cashback on every booking.
+          Sign in with Pi to see your payment history.
         </p>
         <button
           onClick={handleLogin}

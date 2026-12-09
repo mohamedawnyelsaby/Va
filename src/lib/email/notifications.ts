@@ -80,7 +80,6 @@ export async function sendPaymentConfirmation(
     <div class="box">
       <p><strong>Amount:</strong> π ${amount}</p>
       ${txid ? `<p><strong>Transaction:</strong> ${escapeHtml(txid.slice(0, 16))}...</p>` : ''}
-      <p><strong>Cashback:</strong> π ${(amount * 0.02).toFixed(4)} credited to your wallet 🎁</p>
     </div>
     <p>Your Pi payment was processed successfully on the blockchain.</p>
   `);
@@ -91,11 +90,10 @@ export async function sendWelcomeEmail(to: string, userName: string): Promise<vo
   const html = baseTemplate(`
     <h2>Welcome to Va Travel! 🌍</h2>
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
-    <p>You've joined the world's first autonomous AI travel platform powered by Pi Network.</p>
+    <p>Welcome to Va Travel, a travel booking app where you pay in Pi through Pi Network.</p>
     <div class="box">
       <p>✅ Book hotels worldwide with Pi</p>
       <p>✅ AI assistant speaks your language</p>
-      <p>✅ 2% Pi cashback on every booking</p>
       <p>✅ Zero human intervention needed</p>
     </div>
     <p style="text-align:center">

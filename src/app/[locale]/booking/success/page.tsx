@@ -16,7 +16,6 @@ function SuccessContent() {
   const hotelName = searchParams.get('hotelName');
   const checkIn = searchParams.get('checkIn');
   const checkOut = searchParams.get('checkOut');
-  const cashback = searchParams.get('cashback');
 
   return (
     <main style={{ maxWidth: 560, margin: '0 auto', padding: '6rem 1.5rem', textAlign: 'center' }}>
@@ -28,9 +27,6 @@ function SuccessContent() {
         <p style={{ opacity: 0.7, marginBottom: '0.5rem' }}>
           {new Date(checkIn).toLocaleDateString()} → {new Date(checkOut).toLocaleDateString()}
         </p>
-      )}
-      {cashback && Number(cashback) > 0 && (
-        <p style={{ opacity: 0.7, marginBottom: '0.5rem' }}>You earned π {Number(cashback)} cashback.</p>
       )}
       <div style={{ marginTop: '2rem' }}>
         <Link href={`/${locale}/bookings`} className="vg-btn-outline">
