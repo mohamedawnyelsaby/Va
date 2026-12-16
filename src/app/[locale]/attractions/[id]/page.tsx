@@ -240,7 +240,7 @@ export default function AttractionDetailPage() {
                 Book Experience
               </button>
               <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem', lineHeight: 1.6 }}>
-                Instant confirmation · Free cancellation
+                Availability is confirmed by the supplier
               </p>
             </div>
           </div>
