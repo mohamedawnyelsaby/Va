@@ -55,7 +55,7 @@
 [data-theme="dark"]{
   --bg:#060610;--s1:#0D0D1C;--s2:#141426;--s3:#1C1A32;--s4:#24223E;
   --bd:rgba(255,255,255,.06);--bd2:rgba(255,255,255,.12);
-  --t:#F0F0FF;--td:#8888AA;--tm:#75759E;/* was #505070 → 2.6:1. Now 4.6:1 */
+  --t:#F0F0FF;--td:#8888AA;--tm:#8C8CB5;/* was #75759E → 4.14:1 on --s2. Now ~5:1 */
   --sh:0 8px 32px rgba(0,0,0,.6);--shH:0 24px 60px rgba(0,0,0,.75);
   --sk1:#141426;--sk2:#1C1A32;
   --hero-grad:radial-gradient(ellipse 90% 70% at 60% 40%,rgba(201,162,39,.08) 0%,transparent 65%),radial-gradient(ellipse 50% 60% at 5% 80%,rgba(120,80,255,.05) 0%,transparent 60%);
@@ -790,4 +790,4 @@ body{font-family:var(--font-ar);background:var(--bg);color:var(--t);padding-bott
 @media(min-width:900px){
   .dg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
   .fc-grid{grid-template-columns:repeat(2,1fr)}
-}
+                  }
