@@ -85,7 +85,7 @@ export default function CitiesPage() {
                     <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: '#F2EEE6', lineHeight: 1 }}>{city.name}</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.3rem' }}>
                       <MapPin size={11} color="rgba(242,238,230,0.5)" />
-                      <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.42rem', letterSpacing: '0.15em', color: 'rgba(242,238,230,0.5)' }}>{city.country}</span>
+                      <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'rgba(242,238,230,0.5)' }}>{city.country}</span>
                     </div>
                   </div>
                 </div>
@@ -103,7 +103,7 @@ export default function CitiesPage() {
                       <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.68rem', color: 'var(--vg-gold)' }}>{city.rating}</span>
                     </div>
                   )}
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.44rem', letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>Explore →</span>
+                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>Explore →</span>
                 </div>
               </Link>
             ))}
