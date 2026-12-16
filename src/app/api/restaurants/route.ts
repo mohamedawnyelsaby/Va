@@ -9,11 +9,17 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth/guards';
 import { restaurantBaseSchema } from '@/lib/validation/catalog';
+import { isVerticalEnabled } from '@/lib/features';
 import { parsePagination, pickAllowed } from '@/lib/api-utils';
 
 const SORT_FIELDS = ['rating', 'reviewCount', 'name', 'createdAt'] as const;
 
 export async function GET(request: NextRequest) {
+  // restaurant cannot be booked yet, so it is not offered anywhere - API included.
+  if (!isVerticalEnabled('restaurant')) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const { page, limit, skip } = parsePagination(searchParams, 12, 50);
