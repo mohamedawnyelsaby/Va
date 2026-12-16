@@ -14,6 +14,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 import {
   classifyApi,
   getAllowedOrigins,
@@ -23,7 +24,7 @@ import {
 
 // Must match src/app/[locale]/layout.tsx and Locale in lib/i18n/translations.ts:
 // a locale accepted here but not there redirects visitors to a 404.
-const locales = ['en', 'ar', 'fr', 'es', 'de', 'ru', 'zh', 'ja'];
+const locales = SUPPORTED_LOCALES as readonly string[];
 const defaultLocale = 'en';
 
 // Pi domain-ownership validation keys, one per registered app. Both
@@ -101,9 +102,11 @@ export async function middleware(request: NextRequest) {
 
     // CLOSED CATALOGUE. Every hotel, attraction and restaurant row in this
     // deployment was generated from a template: no supplier, no external
-    // reference, no property behind it. The mainnet host is live and can take
-    // real Pi, so until real listings exist the catalogue APIs answer empty and
-    // no booking can be created. CATALOG_OPEN=true lifts this.
+    // reference, no property behind it. Two independent layers keep it closed:
+    // this gate, which refuses regardless of the data, and the provenance
+    // filter in the route handlers (src/lib/catalog.ts), which only lists a row
+    // that names a supplier and its reference. CATALOG_OPEN=true lifts the gate
+    // only; a listing still has to be real to appear.
     if (process.env.CATALOG_OPEN !== 'true') {
       if (pathname === '/api/hotels') {
         return NextResponse.json(
@@ -149,6 +152,17 @@ export async function middleware(request: NextRequest) {
     pathname.includes('.')
   ) {
     return NextResponse.next();
+  }
+
+  // Locales that are no longer advertised. The app only translates English and
+  // Arabic, so an old link to /fr/... lands on the English page rather than an
+  // English page behind a French URL.
+  const firstSegment = pathname.split('/')[1] ?? '';
+  const RETIRED_LOCALES = ['fr', 'es', 'de', 'zh', 'ja', 'ru'];
+  if (RETIRED_LOCALES.includes(firstSegment)) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/en' + pathname.slice(firstSegment.length + 1);
+    return NextResponse.redirect(url, 308);
   }
 
   // ✅ Locale detection and redirect
