@@ -93,9 +93,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (wantsProbe) {
-    const limited = await checkRateLimit(request, 'search');
-    if (limited) {return limited;}
+  // The default health check checks the schema too: a database that answers but
+  // is missing tables or columns is not healthy, and this is what Railway and
+  // the uptime monitors read. ?probe=1 adds the per-table detail to the body.
+  {
+    if (wantsProbe) {
+      const limited = await checkRateLimit(request, 'search');
+      if (limited) {return limited;}
+    }
 
     const [connection, hotel, city, attraction, restaurant, user, booking, favorite] = await Promise.all([
       probe(() => prisma.$queryRaw`SELECT 1`),
@@ -114,23 +119,11 @@ export async function GET(request: NextRequest) {
     const probes = { connection, hotel, city, attraction, restaurant, user, userColumns, booking, favorite };
     const allOk = Object.values(probes).every((v) => v === 'ok');
     return NextResponse.json(
-      { status: allOk ? 'healthy' : 'degraded', timestamp, probe: probes },
+      wantsProbe
+        ? { status: allOk ? 'healthy' : 'degraded', timestamp, probe: probes }
+        : { status: allOk ? 'healthy' : 'degraded', timestamp },
       { status: allOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return NextResponse.json(
-      { status: 'healthy', timestamp },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } }
-    );
-  } catch (error) {
-    // Details go to the server logs only.
-    logger.error('Health check: database unreachable:', error instanceof Error ? error.message : error);
-    return NextResponse.json(
-      { status: 'unhealthy', timestamp },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } }
-    );
-  }
 }
