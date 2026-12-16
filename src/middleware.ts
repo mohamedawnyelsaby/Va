@@ -50,57 +50,6 @@ async function readSession(request: NextRequest) {
       req: request,
       secret,
       secureCookie: secure,
-// Edge middleware: locale routing, security headers, CORS allowlist and
-// session enforcement (see src/lib/security/api-policy.ts for the rules).
-//
-// SECURITY
-// - /api/*: an unknown Origin is rejected with 403; every API path is
-//   deny-by-default and needs a session unless explicitly public or
-//   self-authenticated (webhook signature / cron secret / seed secret).
-// - Sensitive pages (profile, wallet, bookings, ...) redirect to sign-in
-//   without a session.
-// - This is a first gate only: it checks that a valid, signed session cookie
-//   exists. Route handlers still re-check the user in the database
-//   (requireUser / requireAdmin), which is what revokes deactivated users.
-
-import { NextRequest, NextResponse } from 'next/server';
-import { getToken } from 'next-auth/jwt';
-import {
-  classifyApi,
-  getAllowedOrigins,
-  isOriginAllowed,
-  isProtectedPage,
-} from '@/lib/security/api-policy';
-
-// Must match src/app/[locale]/layout.tsx and Locale in lib/i18n/translations.ts:
-// a locale accepted here but not there redirects visitors to a 404.
-const locales = ['en', 'ar', 'fr', 'es', 'de', 'ru', 'zh', 'ja'];
-const defaultLocale = 'en';
-
-// Pi domain-ownership validation keys, one per registered app. Both
-// va-pied.vercel.app (Testnet app) and va-mainnet.vercel.app (Mainnet
-// app) are aliases of this same Vercel deployment, so a single static
-// public/validation-key.txt can't serve both — Pi checks
-// https://<domain>/validation-key.txt and expects a different value
-// per domain. These values are meant to be public (that's the whole
-// point of the file), so hardcoding them here is fine.
-const VALIDATION_KEYS: Record<string, string> = {
-  'va-pied.vercel.app': 'ff33e9722c38cad2f0ff491e01f3e70d21c695368d78af8299537117183c830762b90b777d192b4a9704c48c4e302225f601e2604056043d4a3f59a1e362e301',
-  'va-mainnet.vercel.app': 'd94228e67abeffc15c2ad34a613cfd7af51201db1e5502a7767807cdae9a1904393a0d011dd22f83412da289a1cbc973853b1f1d642e5920d460812aa828f3b3',
-};
-
-// Reads and verifies the signed NextAuth session cookie. The cookie name must
-// match the one configured in src/lib/auth/options.ts. Any failure means
-// "no session" (fail closed).
-async function readSession(request: NextRequest) {
-  const secret = process.env.NEXTAUTH_SECRET;
-  if (!secret) {return null;}
-  try {
-    const secure = process.env.NODE_ENV === 'production';
-    return await getToken({
-      req: request,
-      secret,
-      secureCookie: secure,
       cookieName: secure ? '__Secure-next-auth.session-token' : 'next-auth.session-token',
     });
   } catch {
