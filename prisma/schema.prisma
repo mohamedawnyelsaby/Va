@@ -111,6 +111,11 @@ model Hotel {
   roomTypes        Json[]
   pricePerNight    Float
   currency         String
+  // Provenance. A listing is only shown and bookable when both are set:
+  // supplier = who provides it, externalRef = its id in that supplier's system.
+  // Demo/seed rows leave them null and are therefore hidden.
+  supplier         String?
+  externalRef      String?
   images           String[]
   thumbnail        String?
   isFeatured       Boolean  @default(false)
@@ -150,6 +155,11 @@ model Attraction {
   longitude        Float
   ticketPrice      Float
   currency         String
+  // Provenance. A listing is only shown and bookable when both are set:
+  // supplier = who provides it, externalRef = its id in that supplier's system.
+  // Demo/seed rows leave them null and are therefore hidden.
+  supplier         String?
+  externalRef      String?
   openingHours     Json?
   duration         String?
   bestTimeToVisit  String?
