@@ -20,7 +20,9 @@ export async function GET(
     const { id } = await params;
 
     const hotel = await prisma.hotel.findUnique({
-      where: { id },
+      // Demo rows (no supplier, no externalRef) are not real inventory and
+      // must not be reachable by id either.
+      where: { id, supplier: { not: null }, externalRef: { not: null } },
       include: {
         cityRelation: {
           select: { id: true, name: true, slug: true, country: true, countryCode: true },
