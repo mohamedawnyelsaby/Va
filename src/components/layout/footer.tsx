@@ -5,7 +5,7 @@ import { VG } from '@/lib/tokens';
 import { t } from '@/lib/i18n/translations';
 
 const LINK_SLUGS = {
-  Explore:  [['hotels','hotels'],['attractions','attractions'],['restaurants','restaurants'],['cities','cities'],['ai','ai']],
+  Explore:  [['hotels','hotels'],['cities','cities'],['ai','ai']],
   Account:  [['dashboard','dashboard'],['bookings','bookings'],['favorites','favorites'],['wallet','wallet'],['profile','profile']],
   Company:  [['about','about'],['blog','blog'],['careers','careers'],['press','press'],['contact','contact']],
   Legal:    [['privacy','privacy'],['terms','terms'],['cookies','cookies'],['trust','trust'],['help','help']],
@@ -22,7 +22,7 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
   };
 
   const LINK_LABELS: Record<string, string[]> = {
-    Explore: [tr.nav.hotels, tr.nav.attractions, tr.nav.restaurants, tr.nav.cities, tr.nav.aiAssistant],
+    Explore: [tr.nav.hotels, tr.nav.cities, tr.nav.aiAssistant],
     Account: [tr.nav.dashboard, tr.pages.bookings.title, tr.nav.favorites, tr.pages.wallet.title, tr.nav.profile],
     Company: tr.footer.companyLinks,
     Legal:   tr.footer.legalLinks,
@@ -82,44 +82,6 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
             }}>
               {tr.footer.description}
             </p>
-
-            {/* Social Icons */}
-            <div style={{ display: 'flex', gap: '0.8rem' }}>
-              {[['𝕏','#','X'],['in','#','LinkedIn'],['π','#','Pi']].map(([icon, href, label]) => (
-                <a
-                  key={String(icon)}
-                  href={String(href)}
-                  aria-label={String(label)}
-                  style={{
-                    width:          '32px',
-                    height:         '32px',
-                    border:         '1px solid var(--vg-border)',
-                    display:        'flex',
-                    alignItems:     'center',
-                    justifyContent: 'center',
-                    color:          'var(--vg-text-2)',
-                    textDecoration: 'none',
-                    fontSize:       '0.75rem',
-                    transition:     'color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s',
-                    background:     'transparent',
-                  }}
-                  onMouseEnter={e => {
-                    const el = e.currentTarget as HTMLAnchorElement;
-                    el.style.color       = 'var(--vg-gold)';
-                    el.style.borderColor = 'var(--vg-gold-border)';
-                    el.style.background  = 'var(--vg-gold-dim)';
-                  }}
-                  onMouseLeave={e => {
-                    const el = e.currentTarget as HTMLAnchorElement;
-                    el.style.color       = 'var(--vg-text-2)';
-                    el.style.borderColor = 'var(--vg-border)';
-                    el.style.background  = 'transparent';
-                  }}
-                >
-                  {icon}
-                </a>
-              ))}
-            </div>
           </div>
 
           {/* Link Columns */}
@@ -156,78 +118,6 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
               ))}
             </div>
           ))}
-        </div>
-
-        {/* Newsletter */}
-        <div style={{
-          background:   'var(--vg-gold-dim)',
-          border:       '1px solid var(--vg-gold-border)',
-          padding:      '1.5rem',
-          marginBottom: '2.5rem',
-          display:      'flex',
-          gap:          '1rem',
-          alignItems:   'center',
-          flexWrap:     'wrap',
-          position:     'relative',
-          overflow:     'hidden',
-        }}>
-          <div style={{
-            position:      'absolute',
-            right:         '-20px',
-            top:           '-20px',
-            width:         '120px',
-            height:        '120px',
-            background:    'radial-gradient(circle, rgba(123,77,9,0.08) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }} />
-
-          <div style={{ flex: 1, minWidth: '200px', position: 'relative', zIndex: 1 }}>
-            <div style={{
-              fontFamily:    'var(--font-space-mono)',
-              fontSize:      VG.font.micro,
-              letterSpacing: '0.22em',
-              textTransform: 'uppercase',
-              color:         'var(--vg-gold)',
-              marginBottom:  '0.3rem',
-            }}>
-              {tr.footer.newsletter.tag}
-            </div>
-            <p style={{
-              fontFamily: 'var(--font-dm-sans)',
-              fontSize:   VG.font.small,
-              color:      'var(--vg-text-2)',
-              margin:     0,
-            }}>
-              {tr.footer.newsletter.desc}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: 0, flexShrink: 0, position: 'relative', zIndex: 1 }}>
-            <input
-              type="email"
-              placeholder={tr.footer.newsletter.placeholder}
-              style={{
-                background:  'var(--vg-bg-card)',
-                border:      '1px solid var(--vg-gold-border)',
-                borderRight: 'none',
-                padding:     '0.65rem 1rem',
-                fontFamily:  'var(--font-dm-sans)',
-                fontSize:    VG.font.small,
-                color:       'var(--vg-text)',
-                outline:     'none',
-                width:       '200px',
-                transition:  'border-color 0.2s',
-              }}
-              onFocus={e => (e.target.style.borderColor = 'var(--vg-gold)')}
-              onBlur={e  => (e.target.style.borderColor = 'var(--vg-gold-border)')}
-            />
-            <button
-              className="vg-btn-primary"
-              style={{ padding: '0.65rem 1.2rem', fontSize: VG.font.micro, flexShrink: 0 }}
-            >
-              {tr.footer.newsletter.btn}
-            </button>
-          </div>
         </div>
 
         {/* Bottom bar */}
