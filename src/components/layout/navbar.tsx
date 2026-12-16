@@ -17,12 +17,6 @@ import { usePi } from '@/components/providers/pi-provider';
 const LANGS: Array<{ code: string; flag: string; label: string }> = [
   { code: 'ar', flag: '🇸🇦', label: 'العربية' },
   { code: 'en', flag: '🇬🇧', label: 'English' },
-  { code: 'fr', flag: '🇫🇷', label: 'Français' },
-  { code: 'es', flag: '🇪🇸', label: 'Español' },
-  { code: 'de', flag: '🇩🇪', label: 'Deutsch' },
-  { code: 'zh', flag: '🇨🇳', label: '中文' },
-  { code: 'ja', flag: '🇯🇵', label: '日本語' },
-  { code: 'ru', flag: '🇷🇺', label: 'Русский' },
 ];
 
 type NotificationItem = { id: number; icon: string; title: string; body: string; unread: boolean };

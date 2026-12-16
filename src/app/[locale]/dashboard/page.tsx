@@ -45,9 +45,6 @@ function EmptyBookings({ locale }: { locale: string }) {
         <Link href={`/${locale}/hotels`} className="vg-btn-primary" style={{ textDecoration: 'none' }}>
           Explore Hotels
         </Link>
-        <Link href={`/${locale}/attractions`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>
-          Attractions
-        </Link>
       </div>
     </div>
   );
@@ -107,10 +104,12 @@ export default function DashboardPage() {
 
   const QUICK_LINKS = [
     { href: `/${locale}/hotels`,      label: 'Find Hotels',   icon: MapPin },
-    { href: `/${locale}/attractions`, label: 'Attractions',  icon: Star },
-    { href: `/${locale}/restaurants`, label: 'Restaurants',  icon: TrendingUp },
     { href: `/${locale}/bookings`,    label: 'My Bookings',  icon: Calendar },
   ];
+
+  const STATUS_LABELS: Record<string, string> = {
+    confirmed: 'Confirmed', pending: 'Pending', cancelled: 'Cancelled', refund_requested: 'Refund Requested',
+  };
 
   const statusConfig: Record<string, { color: string; icon: LucideIcon }> = {
     confirmed: { color: '#10b981', icon: CheckCircle },
@@ -209,7 +208,7 @@ export default function DashboardPage() {
                         </div>
                         {/* FIX: 0.42rem → VG.font.micro */}
                         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.tight, textTransform: 'uppercase', color: cfg.color, marginTop: '0.2rem' }}>
-                          {booking.status}
+                          {STATUS_LABELS[booking.status] || booking.status}
                         </div>
                       </div>
                     </div>

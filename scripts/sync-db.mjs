@@ -18,11 +18,11 @@
 // REFUSES anything that would lose data ("Push cancelled") instead of
 // applying it. Deliberately no --accept-data-loss.
 //
-// A failed sync does NOT fail the build by default. It used to, and that
-// backfired: when the sync could not connect, NO deploy could ship at all —
-// including the fixes needed to diagnose the problem. It now logs loudly and
-// lets the build continue. Set SYNC_DB_STRICT=1 to make a failed sync fatal
-// again (once the connection is known-good).
+// A failed sync FAILS the build. Shipping code that reads columns the database
+// does not have turns every payment, refund and cron path into a 500, and
+// nothing downstream notices: /api/health used to answer "healthy" on an empty
+// database. SYNC_DB_STRICT=0 is the deliberate escape hatch for a one-off
+// recovery deploy; it must not be set in the project's normal env.
 
 import { spawnSync } from 'node:child_process';
 
@@ -33,14 +33,14 @@ if (!isVercelProduction) {
   process.exit(0);
 }
 
-const strict = process.env.SYNC_DB_STRICT === '1';
+const strict = process.env.SYNC_DB_STRICT !== '0';
 function giveUp(message, code) {
   console.error(`[sync-db] ${message}`);
   if (strict) {
-    console.error('[sync-db] SYNC_DB_STRICT=1 — failing the build.');
+    console.error('[sync-db] failing the build (SYNC_DB_STRICT=0 only for a recovery deploy).');
     process.exit(code || 1);
   }
-  console.error('[sync-db] CONTINUING THE BUILD without a schema sync. The database may be behind the code.');
+  console.error('[sync-db] SYNC_DB_STRICT=0 — CONTINUING THE BUILD without a schema sync. The database may be behind the code.');
   process.exit(0);
 }
 

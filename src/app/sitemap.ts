@@ -1,5 +1,7 @@
 // src/app/sitemap.ts
 import { MetadataRoute } from 'next';
+import { HIDDEN_SLUGS } from '@/lib/features';
+import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 
 // FIX: BASE_URL was hardcoded to a Vercel preview URL
 // ('https://va-pied.vercel.app'), so every sitemap entry pointed at that
@@ -9,7 +11,7 @@ import { MetadataRoute } from 'next';
 // URL only if NEXTAUTH_URL isn't set.
 const BASE_URL = process.env.NEXTAUTH_URL || 'https://va-pied.vercel.app';
 // Keep in sync with the supported locales in src/middleware.ts.
-const LOCALES = ['en', 'ar', 'fr', 'es', 'de', 'ru', 'zh', 'ja'];
+const LOCALES = SUPPORTED_LOCALES as readonly string[];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sitemap: MetadataRoute.Sitemap = [];
@@ -23,9 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/privacy',
     '/terms',
     '/hotels',
-    '/attractions',
-    '/restaurants',
-  ];
+    // '/attractions' and '/restaurants' are hidden until they can be booked.
+  ].filter((page) => !HIDDEN_SLUGS.some((slug) => page.startsWith('/' + slug)));
 
   staticPages.forEach((page) => {
     LOCALES.forEach((locale) => {

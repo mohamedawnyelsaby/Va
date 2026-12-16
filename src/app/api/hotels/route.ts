@@ -14,6 +14,7 @@ import { prisma } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth/guards';
 import { hotelCreateSchema } from '@/lib/validation/catalog';
 import { parsePagination, pickAllowed, parseFiniteNumber, clampInt } from '@/lib/api-utils';
+import { REAL_LISTING_WHERE } from '@/lib/catalog';
 
 const SORT_FIELDS = ['rating', 'reviewCount', 'pricePerNight', 'starRating', 'name', 'createdAt'] as const;
 
@@ -28,7 +29,8 @@ export async function GET(request: NextRequest) {
     const sortBy = pickAllowed(searchParams.get('sortBy'), SORT_FIELDS, 'rating');
     const order: 'asc' | 'desc' = searchParams.get('order') === 'asc' ? 'asc' : 'desc';
 
-    const where: Prisma.HotelWhereInput = {};
+    // Demo rows (no supplier / no externalRef) are not real inventory.
+    const where: Prisma.HotelWhereInput = { ...REAL_LISTING_WHERE };
 
     if (cityId) {
       where.cityId = cityId;

@@ -271,7 +271,7 @@ export default function RestaurantDetailPage() {
               </button>
 
               <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem' }}>
-                Confirm via Pi Network · Instant booking
+                Reservation requests are confirmed by the restaurant
               </p>
 
               <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginTop: '1.5rem', opacity: 0.5 }} />

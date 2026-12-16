@@ -268,7 +268,7 @@ export default function BookingPage() {
               </div>
             </div>
 
-            <p style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.56rem', letterSpacing: '0.1em', color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '1rem' }}>
+            <p style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.1em', color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '1rem' }}>
               {w.bookingId}: {booking.id?.slice(0, 8)?.toUpperCase()}
             </p>
           </div>

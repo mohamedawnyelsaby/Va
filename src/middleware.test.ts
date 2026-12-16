@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { encode } from 'next-auth/jwt';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
@@ -8,11 +8,15 @@ const visit = (path: string, headers: Record<string, string> = {}) =>
   middleware(new NextRequest(`http://localhost${path}`, { headers }));
 const target = (res: Response) => new URL(res.headers.get('location') ?? '', 'http://localhost').pathname;
 
+afterEach(() => { delete process.env.CATALOG_OPEN; });
+
 describe('middleware locale detection', () => {
   it.each([
-    ['fr-FR,fr;q=0.9', '/fr/hotels'],
+    // Only English and Arabic are translated, so a French or Japanese browser
+    // lands on the English page rather than an English page under /fr or /ja.
+    ['fr-FR,fr;q=0.9', '/en/hotels'],
     ['ar-EG,ar;q=0.9', '/ar/hotels'],
-    ['ja,en;q=0.5', '/ja/hotels'],
+    ['ja,en;q=0.5', '/en/hotels'],
   ])('redirects "%s" to a supported locale', async (lang, expected) => {
     expect(target(await visit('/hotels', { 'accept-language': lang }))).toBe(expected);
   });
@@ -29,7 +33,13 @@ describe('middleware locale detection', () => {
   });
 
   it('honours a valid NEXT_LOCALE cookie', async () => {
-    expect(target(await visit('/hotels', { cookie: 'NEXT_LOCALE=de' }))).toBe('/de/hotels');
+    expect(target(await visit('/hotels', { cookie: 'NEXT_LOCALE=ar' }))).toBe('/ar/hotels');
+  });
+
+  it('sends a retired locale prefix to the English page, not an English page under /fr', async () => {
+    const res = await visit('/fr/hotels');
+    expect(res.status).toBe(308);
+    expect(target(res)).toBe('/en/hotels');
   });
 
   it('does not redirect a path that already has a supported locale', async () => {
@@ -40,6 +50,9 @@ describe('middleware locale detection', () => {
 });
 
 describe('middleware API protection', () => {
+  // These exercise the open catalogue; the closed state has its own tests.
+  beforeEach(() => { process.env.CATALOG_OPEN = 'true'; });
+
   const api = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
     middleware(new NextRequest(`http://localhost${path}`, init));
 

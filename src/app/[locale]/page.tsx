@@ -288,7 +288,7 @@ export default function HomePage({ params }: Props) {
                 <span aria-hidden>👥</span>
                 <div style={{ flex: 1 }}>
                   <div className={styles.sfieldLbl}>{h.guestsLabel}</div>
-                  <div style={{ fontSize: '.85rem', color: 'var(--t)' }}>{guests} {w.adults} · {rooms} {w.rooms}</div>
+                  <div style={{ fontSize: '.85rem', color: 'var(--t)' }}>{guests} {locale === 'ar' ? (guests === 1 ? 'بالغ' : guests === 2 ? 'بالغان' : guests <= 10 ? 'بالغين' : 'بالغاً') : w.adults} · {rooms} {locale === 'ar' ? (rooms === 1 ? 'غرفة' : rooms === 2 ? 'غرفتان' : rooms <= 10 ? 'غرف' : 'غرفةً') : w.rooms}</div>
                 </div>
                 <span aria-hidden style={{ color: 'var(--tm)', transition: '.18s', transform: guestsOpen ? 'rotate(180deg)' : 'none' }}>▾</span>
               </button>

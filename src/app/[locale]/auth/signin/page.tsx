@@ -150,7 +150,7 @@ export default function SignInPage() {
             </div>
           </Link>
           <div style={{
-            fontFamily: 'var(--font-space-mono)', fontSize: '0.48rem',
+            fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem',
             letterSpacing: '0.3em', textTransform: 'uppercase',
             color: 'var(--vg-text-3)', marginTop: '0.5rem',
           }}>

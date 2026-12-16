@@ -4,7 +4,9 @@ import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { BottomNav } from '@/components/layout/BottomNav';
 
-const locales    = ['en', 'ar', 'fr', 'es', 'de', 'zh', 'ja', 'ru'];
+import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
+
+const locales = SUPPORTED_LOCALES as readonly string[];
 const rtlLocales = ['ar'];
 
 export default async function LocaleLayout({

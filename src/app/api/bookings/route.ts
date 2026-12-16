@@ -33,6 +33,7 @@ import {
   roundPi,
   toPiAmount,
 } from '@/lib/pricing';
+import { isRealListing } from '@/lib/catalog';
 
 const MAX_STAY_NIGHTS = 60;
 const REUSE_WINDOW_MS = 30 * 60 * 1000;
@@ -145,13 +146,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Start date is in the past' }, { status: 400 });
     }
 
+    // A stay that is already over cannot be sold: nobody can honour it, and the
+    // refund path is manual.
+    if (endDate && endDate.getTime() <= Date.now()) {
+      return NextResponse.json({ error: 'This stay has already ended' }, { status: 400 });
+    }
+
+    // Attractions and restaurants have no checkout, so they cannot be booked.
+    if (data.type !== 'hotel') {
+      return NextResponse.json({ error: 'This item cannot be booked' }, { status: 404 });
+    }
+
     let itemName = '';
     let currency = 'USD';
     let totalPrice = 0;
     let nights: number | undefined;
     let nightlyPrice: number | undefined;
     let roomTypeLabel: string | undefined;
-    let hotelRoomTotal: number | undefined;
+    let hotelRoomTotal = 0;
     const relation: { hotelId?: string; attractionId?: string; restaurantId?: string } = {};
 
     if (data.type === 'hotel') {
@@ -171,15 +183,22 @@ export async function POST(request: NextRequest) {
 
       const hotel = await prisma.hotel.findUnique({
         where: { id: data.itemId },
-        select: { name: true, pricePerNight: true, roomTypes: true, currency: true },
+        select: { name: true, pricePerNight: true, roomTypes: true, currency: true, supplier: true, externalRef: true },
       });
       if (!hotel) {
         return NextResponse.json({ error: 'Hotel not found' }, { status: 404 });
       }
 
+      // Demo catalogue rows have no supplier and no external reference, so no
+      // property exists to honour the booking.
+      if (!isRealListing(hotel)) {
+        return NextResponse.json({ error: 'This hotel is not available to book' }, { status: 409 });
+      }
+
       const room = resolveNightlyPrice(hotel, data.roomType);
       roomTypeLabel = room.roomType;
-      hotelRoomTotal = room.totalRooms;
+      // Unknown inventory means one room: never infinite.
+      hotelRoomTotal = room.totalRooms ?? 1;
       nightlyPrice = room.price;
       totalPrice = computeHotelTotal({
         nightlyPrice: room.price,
@@ -189,32 +208,6 @@ export async function POST(request: NextRequest) {
       itemName = hotel.name;
       currency = hotel.currency;
       relation.hotelId = data.itemId;
-    }
-
-    if (data.type === 'attraction') {
-      const attraction = await prisma.attraction.findUnique({
-        where: { id: data.itemId },
-        select: { name: true, ticketPrice: true, currency: true },
-      });
-      if (!attraction) {
-        return NextResponse.json({ error: 'Attraction not found' }, { status: 404 });
-      }
-      totalPrice = round2(attraction.ticketPrice * data.guests);
-      itemName = attraction.name;
-      currency = attraction.currency;
-      relation.attractionId = data.itemId;
-    }
-
-    if (data.type === 'restaurant') {
-      const restaurant = await prisma.restaurant.findUnique({
-        where: { id: data.itemId },
-        select: { name: true },
-      });
-      if (!restaurant) {
-        return NextResponse.json({ error: 'Restaurant not found' }, { status: 404 });
-      }
-      itemName = restaurant.name;
-      relation.restaurantId = data.itemId;
     }
 
     const requiresPayment = totalPrice > 0;
@@ -264,17 +257,16 @@ export async function POST(request: NextRequest) {
       rooms: data.rooms ?? 1,
       totalPrice,
       currency,
-      // Nothing to pay (e.g. a restaurant reservation) -> confirmed directly.
-      status: requiresPayment ? 'pending' : 'confirmed',
+      // Nothing is ever "confirmed" here: no supplier has accepted it yet.
+      status: 'pending',
       paymentStatus: requiresPayment ? 'unpaid' : 'not_required',
       paymentMethod: requiresPayment ? 'pi_network' : null,
       specialRequests: data.specialRequests,
       ...relation,
     };
 
-    // Overbooking protection — only when this room type declares
-    // `totalRooms` in its JSON (see RoomType in lib/pricing.ts). No hotel does
-    // yet, so this is a no-op until that's set.
+    // Overbooking protection. Inventory comes from the room type's `totalRooms`
+    // and defaults to 1 when it is not declared, so the guard is always armed.
     //
     // - The check and the insert run in ONE transaction behind a per-hotel
     //   advisory lock, so two simultaneous requests can't both see "1 room
@@ -282,7 +274,7 @@ export async function POST(request: NextRequest) {
     // - An unpaid `pending` booking only holds inventory for
     //   PENDING_HOLD_MS; abandoned checkouts no longer block a room forever.
     let booking;
-    if (data.type === 'hotel' && hotelRoomTotal && endDate) {
+    if (data.type === 'hotel' && endDate && hotelRoomTotal > 0) {
       const requestedRooms = data.rooms ?? 1;
       const holdCutoff = new Date(Date.now() - PENDING_HOLD_MS);
       try {

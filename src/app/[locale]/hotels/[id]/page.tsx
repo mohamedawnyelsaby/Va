@@ -521,7 +521,7 @@ export default function HotelDetailPage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <ShieldCheck size={14} aria-hidden style={{ flexShrink: 0, marginTop: '0.15rem' }} />
-                  <span>Free cancellation up to 24 hours before check-in</span>
+                  <span>{locale === 'ar' ? 'الإلغاء والاسترداد بالطلب — كل طلب يُراجع على حدة' : 'Cancellation and refunds are by request — each request is reviewed individually'}</span>
                 </div>
               </div>
             </div>

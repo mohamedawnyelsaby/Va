@@ -145,11 +145,15 @@ const book = (over: Record<string, unknown> = {}) =>
     }) as unknown as NextRequest
   );
 
-const hotelWith = (totalRooms?: number) => ({
+// A real listing: it names its supplier and that supplier's reference.
+const hotelWith = (totalRooms?: number, over: Record<string, unknown> = {}) => ({
   name: 'Test Hotel',
   pricePerNight: 100,
   currency: 'USD',
+  supplier: 'Test Supplier',
+  externalRef: 'TS-1',
   roomTypes: [{ type: 'Deluxe', price: 100, ...(totalRooms ? { totalRooms } : {}) }],
+  ...over,
 });
 
 describe('POST /api/bookings — overbooking protection', () => {
@@ -217,13 +221,51 @@ describe('POST /api/bookings — overbooking protection', () => {
     expect(ageMin).toBeLessThan(61);
   });
 
-  it('keeps today\'s behaviour for hotels that declare no totalRooms: no lock, no counting', async () => {
+  it('treats an undeclared inventory as ONE room, so the guard is always armed', async () => {
     m.hotelFindUnique.mockResolvedValue(hotelWith(undefined));
+    m.tx.booking.aggregate.mockResolvedValue({ _sum: { rooms: 0 } });
     const res = await book();
     expect(res.status).toBe(201);
-    expect(m.bookingCreate).toHaveBeenCalledTimes(1);
-    expect(m.tx.$executeRaw).not.toHaveBeenCalled();
-    expect(m.tx.booking.aggregate).not.toHaveBeenCalled();
+    expect(m.tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(m.tx.booking.aggregate).toHaveBeenCalledTimes(1);
+  });
+
+  it('sells one room, not two, when the room type declares no inventory', async () => {
+    m.hotelFindUnique.mockResolvedValue(hotelWith(undefined));
+    m.tx.booking.aggregate.mockResolvedValue({ _sum: { rooms: 0 } });
+    const res = await book({ rooms: 2 });
+    expect(res.status).toBe(409);
+    expect(m.tx.booking.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses to book a demo listing that names no supplier', async () => {
+    m.hotelFindUnique.mockResolvedValue(hotelWith(2, { supplier: null, externalRef: null }));
+    const res = await book();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/not available/i);
+    expect(m.tx.booking.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a stay whose check-out has already passed', async () => {
+    m.hotelFindUnique.mockResolvedValue(hotelWith(2));
+    const past = new Date(Date.now() - 4 * 3600_000).toISOString();
+    const res = await book({ checkInDate: past, checkOutDate: past });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/already ended/i);
+  });
+
+  it('does not book attractions or restaurants: they have no checkout', async () => {
+    const res = await book({ type: 'attraction', itemId: 'a1' });
+    expect(res.status).toBe(404);
+    expect(m.hotelFindUnique).not.toHaveBeenCalled();
+  });
+
+  it('never marks a booking confirmed on its own', async () => {
+    m.hotelFindUnique.mockResolvedValue(hotelWith(1, { pricePerNight: 0, roomTypes: [{ type: 'Deluxe', price: 0 }] }));
+    m.tx.booking.aggregate.mockResolvedValue({ _sum: { rooms: 0 } });
+    await book();
+    const created = m.tx.booking.create.mock.calls[0][0].data;
+    expect(created.status).toBe('pending');
   });
 });
 
