@@ -35,11 +35,16 @@ export const hotelBaseSchema = z.object({
         beds: z.number().int().min(1).max(20).optional(),
         guests: z.number().int().min(1).max(50).optional(),
         size: z.string().max(50).optional(),
+        // Inventory. Without it the booking guard treats the room type as one room.
+        totalRooms: z.number().int().min(1).max(1000).optional(),
       })
     )
     .max(50)
     .optional(),
   pricePerNight: z.number().positive().max(1_000_000),
+  // Provenance: without both, the listing stays hidden and cannot be booked.
+  supplier: z.string().trim().max(200).optional(),
+  externalRef: z.string().trim().max(200).optional(),
   currency: z.string().trim().length(3).toUpperCase(),
   images: z.array(httpsUrl).max(50).optional(),
   thumbnail: httpsUrl.optional(),
