@@ -3,8 +3,8 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useParams } from 'next/navigation';
 import { Search, Hotel, MapPin, Star, Ticket, Utensils, X } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { formatCurrency } from '@/lib/utils';
 import { VG } from '@/lib/tokens';
 import { t } from '@/lib/i18n/translations';
@@ -60,18 +60,20 @@ function SkeletonRow() {
 
 function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: string; locale: string; sr: ReturnType<typeof t>['search'] }) {
   const href = `/${locale}/${type}/${item.id}`;
-  const img = item.thumbnail || (
-    type === 'hotels' ? 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=200' :
-    type === 'restaurants' ? 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200' :
-    'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=200'
-  );
 
   return (
     <Link href={href} style={{ textDecoration: 'none', display: 'flex', gap: '1.1rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '1.1rem', transition: 'border-color 0.2s' }}
       onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-gold-border)'}
       onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-border)'}>
       <div style={{ width: '80px', height: '80px', flexShrink: 0, overflow: 'hidden', position: 'relative' }}>
-        <Image src={img} alt={item.name} fill style={{ objectFit: 'cover', filter: 'brightness(0.75) saturate(0.7)' }} />
+        {/* The result's own photo, or a designed placeholder, never a stock photo of another listing. */}
+        <ListingMedia
+          src={item.thumbnail}
+          alt={item.name}
+          variant="thumb"
+          sizes="80px"
+          imageStyle={{ objectFit: 'cover', filter: 'brightness(0.75) saturate(0.7)' }}
+        />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.15rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -119,11 +121,13 @@ function CityCard({ city, locale }: { city: SearchCityItem; locale: string }) {
       onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-gold-border)'}
       onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-border)'}>
       <div style={{ width: '80px', height: '80px', flexShrink: 0, overflow: 'hidden', position: 'relative' }}>
-        {city.thumbnail ? (
-          <Image src={city.thumbnail} alt={city.name} fill style={{ objectFit: 'cover', filter: 'brightness(0.65) saturate(0.6)' }} />
-        ) : (
-          <div style={{ width: '100%', height: '100%', background: 'var(--vg-bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--vg-gold)', fontFamily: 'var(--font-cormorant)', fontSize: '1.5rem' }}>✦</div>
-        )}
+        <ListingMedia
+          src={city.thumbnail}
+          alt={city.name}
+          variant="thumb"
+          sizes="80px"
+          imageStyle={{ objectFit: 'cover', filter: 'brightness(0.65) saturate(0.6)' }}
+        />
       </div>
       <div style={{ flex: 1 }}>
         <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.15rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem' }}>{city.name}</div>
