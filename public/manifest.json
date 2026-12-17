@@ -1,7 +1,7 @@
 {
   "name": "Va Travel - Your Travel Companion",
   "short_name": "Va Travel",
-  "description": "Book hotels, attractions, and restaurants worldwide with Pi Network integration",
+  "description": "Explore destinations and plan trips with Va Travel. Hotel bookings are not open yet.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -76,7 +76,7 @@
     {
       "name": "Search Hotels",
       "short_name": "Hotels",
-      "description": "Search and book hotels",
+      "description": "Explore hotel listings. Bookings are not open yet.",
       "url": "/hotels",
       "icons": [
         {
