@@ -78,6 +78,9 @@ describe('restaurant detail page: a restaurant with no photo', () => {
     const empty = page.container.querySelectorAll('[data-testid="listing-media-empty"]');
     expect(empty).toHaveLength(1);
     expect(empty[0].textContent).toMatch(/no photo/i);
+    const titleBlock = page.container.querySelector<HTMLElement>('[data-testid="detail-hero-title"]');
+    expect(titleBlock).not.toBeNull();
+    expect(titleBlock?.style.position).toBe('static');
   });
 
   it('still shows the restaurant\'s own photo when it has one', async () => {
