@@ -1821,6 +1821,1828 @@ const es: Translations = {
     cmpFood: '🍽️ Gastronomía',
     cmpBeaches: '🏖️ Playas',
     cmpCulture: '🏛️ Cultura',
+// Complete translations for all supported locales
+
+export type Locale = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'zh' | 'ja' | 'ru';
+
+export interface Translations {
+  // Nav
+  nav: {
+    hotels: string;
+    attractions: string;
+    restaurants: string;
+    cities: string;
+    favorites: string;
+    profile: string;
+    aiAssistant: string;
+    signIn: string;
+    signUp: string;
+    dashboard: string;
+    signOut: string;
+  };
+  // Header (logo subtitle, Pi Network pill, notification panel, live ticker)
+  header: {
+    subtitle: string;
+    piNetwork: string;
+    piConnected: string;
+    notifTitle: string;
+    notifMarkAllRead: string;
+    notifEmpty: string;
+  };
+  // Live ticker items shown under the header. Use **text** for the
+  // highlighted (gold) segment, e.g. "Cheapest Tokyo flight today: **$420**".
+  ticker: string[];
+  // Bottom mobile navigation (6 tabs)
+  bottomNav: {
+    home: string;
+    explore: string;
+    plan: string;
+    ai: string;
+    saved: string;
+    me: string;
+  };
+  // Hero
+  hero: {
+    tag: string;
+    heading1: string;
+    heading2: string;
+    heading3: string;
+    subheading: string;
+    searchPlaceholder: {
+      hotels: string;
+      attractions: string;
+      restaurants: string;
+      ai: string;
+    };
+    search: string;
+    stats: {
+      countries: string;
+      properties: string;
+      travelers: string;
+      payments: string;
+    };
+  };
+  // Features
+  features: {
+    sectionTag: string;
+    sectionTitle1: string;
+    sectionTitle2: string;
+    items: Array<{ title: string; desc: string }>;
+  };
+  // Popular Destinations
+  destinations: {
+    sectionTag: string;
+    sectionTitle1: string;
+    sectionTitle2: string;
+    viewAll: string;
+  };
+  // How It Works
+  howItWorks: {
+    sectionTag: string;
+    sectionTitle1: string;
+    sectionTitle2: string;
+    steps: Array<{ num: string; title: string; desc: string }>;
+    stats: {
+      bookingTime: string;
+      bookingTimeLabel: string;
+      hiddenFees: string;
+      hiddenFeesLabel: string;
+      support: string;
+      supportLabel: string;
+    };
+  };
+  // Pi Integration
+  piIntegration: {
+    sectionTag: string;
+    sectionTitle: string;
+    subheading: string;
+    pillars: Array<{ title: string; desc: string }>;
+    steps: string[];
+    connectBtn: string;
+    stats: Array<{ suffix: string; label: string }>;
+  };
+  // Footer
+  footer: {
+    description: string;
+    sections: {
+      explore: string;
+      account: string;
+      company: string;
+      legal: string;
+    };
+    companyLinks: string[];
+    legalLinks: string[];
+    newsletter: {
+      tag: string;
+      desc: string;
+      placeholder: string;
+      btn: string;
+    };
+    copyright: string;
+    poweredBy: string;
+    aiPowered: string;
+  };
+  // Homepage (hero, search widget, section headers — previously hardcoded ar/en only)
+  home: {
+    badge: string;
+    heroPart1: string; heroPart1Em: boolean;
+    heroPart2: string; heroPart2Em: boolean;
+    heroPart3: string; heroPart3Em: boolean;
+    heroPart4: string; heroPart4Em: boolean;
+    subtitle: string;
+    statDestinations: string;
+    statHotels: string;
+    statTravelers: string;
+    statLanguages: string;
+    tabHotels: string;
+    tabFlights: string;
+    tabPackages: string;
+    tabVisa: string;
+    soon: string;
+    destinationLabel: string;
+    destinationPlaceholder: string;
+    datesLabel: string;
+    selectDates: string;
+    guestsLabel: string;
+    guestsValue: string;
+    searchBtn: string;
+    flashDeals: string;
+    exchangeRates: string;
+    popularDestinations: string;
+    viewAll: string;
+    topHotels: string;
+    travelerReviews: string;
+    more: string;
+    aiFeatures: string;
+    phase2Features: string;
+    exclusiveToVa: string;
+    priceDrop: string;
+    freeCancel: string;
+    instantConfirm: string;
+    bookNow: string;
+    fromPrefix: string;
+    perNight: string;
+    ticker: string[];
+    categories: string[];
+  };
+  // Profile page
+  profile: {
+    title: string;
+    menuBookings: string;
+    menuPayments: string;
+    menuSettings: string;
+    menuSaved: string;
+    guestName: string;
+    welcomeBack: string;
+    signInPrompt: string;
+    signOut: string;
+    signInRegister: string;
+    loyalty: string;
+    goldMember: string;
+    points: string;
+    earnPoints: string;
+  };
+  // Favorites page
+  favorites: {
+    emptyTitle: string;
+    emptySub: string;
+    emptyBtn: string;
+    removeSaved: string;
+  };
+  // Phase 2 Features (AI Packing List, Destination Compare, Group Trip, Price Calendar)
+  phase2: {
+    packTitle: string;
+    packSub: string;
+    packDestPlaceholder: string;
+    days: string;
+    packGenerate: string;
+    packGenerating: string;
+    packReadyTemplate: string;
+    packError: string;
+    packStyles: string[];
+    cmpTitle: string;
+    cmpSub: string;
+    cmpNow: string;
+    cmpAnalyzing: string;
+    cmpWinnerTemplate: string;
+    cmpCriteria: string;
+    cmpPrice: string;
+    cmpWeather: string;
+    cmpFood: string;
+    cmpBeaches: string;
+    cmpCulture: string;
+    cmpSafety: string;
+    groupTitle: string;
+    groupSub: string;
+    memberName: string;
+    add: string;
+    destination: string;
+    totalBudget: string;
+    planGroupTrip: string;
+    groupPlanning: string;
+    costSplitTemplate: string;
+    perPerson: string;
+    defaultMembers: string[];
+    calTitle: string;
+    calSub: string;
+    openCalendar: string;
+    cheap: string;
+    mid: string;
+    high: string;
+    weekdayAbbrev: string[];
+    monthNames: string[];
+  };
+  // AI Feature Cards (Mood Concierge, Visa Checker, Predictive Pricing, Voice Translation, Budget Planner, Carbon Tracker)
+  aiCards: {
+    langName: string;
+    moodTitle: string;
+    moodSub: string;
+    moodPlaceholder: string;
+    discover: string;
+    moodFinding: string;
+    moodError: string;
+    visaTitle: string;
+    visaSub: string;
+    yourPassport: string;
+    destinationLabel: string;
+    checkVisa: string;
+    visaDisclaimer: string;
+    visaChecking: string;
+    visaError: string;
+    priceTitle: string;
+    priceSub: string;
+    predict: string;
+    priceAnalyzing: string;
+    priceErrorTemplate: string;
+    voiceTitle: string;
+    voiceSub: string;
+    speak: string;
+    translatePlaceholder: string;
+    translateBtn: string;
+    translationPlaceholder: string;
+    translating: string;
+    translateError: string;
+    budgetTitle: string;
+    budgetSub: string;
+    budgetPlaceholder: string;
+    plan: string;
+    enterBudgetPrompt: string;
+    budgetAnalyzing: string;
+    budgetError: string;
+    carbonTitle: string;
+    carbonSub: string;
+    from: string;
+    to: string;
+    economy: string;
+    business: string;
+    firstClass: string;
+    calculate: string;
+    kgCO2: string;
+    trees: string;
+    offset: string;
+    enterTripPrompt: string;
+  };
+  // Search page
+  search: {
+    overline: string;
+    titlePlain: string;
+    titleEm: string;
+    placeholder: string;
+    searchBtn: string;
+    startTitle: string;
+    startSub: string;
+    resultsTemplate: string;
+    noResultsTemplate: string;
+    nothingFoundTitle: string;
+    nothingFoundSub: string;
+    foundTemplate: string;
+    perNightUnit: string;
+    entryUnit: string;
+  };
+  // Common
+  common: {
+    bookNow: string;
+    viewAll: string;
+    perNight: string;
+    perPerson: string;
+    freeEntry: string;
+    loading: string;
+    notFound: string;
+    search: string;
+    filters: string;
+    apply: string;
+    reset: string;
+    back: string;
+    share: string;
+    save: string;
+    close: string;
+    next: string;
+    prev: string;
+    reviews: string;
+    writeReview: string;
+    featured: string;
+    popular: string;
+    comingSoon: string;
+  };
+  // Pages
+  pages: {
+    about: { title: string; subtitle: string };
+    hotels: { title: string; subtitle: string; searchPlaceholder: string };
+    attractions: { title: string; subtitle: string; searchPlaceholder: string };
+    restaurants: { title: string; subtitle: string; searchPlaceholder: string };
+    bookings: {
+      title: string;
+      empty: string;
+      emptyDesc: string;
+      overline: string;
+      titleEm: string;
+      emptyHint: string;
+      exploreAttractions: string;
+      cancel: string;
+      cancelling: string;
+      requestRefund: string;
+      requesting: string;
+      refundConfirm: string;
+      cancelError: string;
+      cancelFailed: string;
+    };
+    dashboard: {
+      title: string;
+      greeting: string;
+      overline: string;
+      welcomeTemplate: string;
+      loading: string;
+      statBookings: string;
+      statReviews: string;
+      statFavorites: string;
+      recentBookings: string;
+      quickActions: string;
+      findHotels: string;
+      myBookings: string;
+      emptyTitle: string;
+      emptyDesc: string;
+      testnetLink: string;
+    };
+    wallet: {
+      title: string;
+      connect: string;
+      connectDesc: string;
+      noBrowser: string;
+      overline: string;
+      titleEm: string;
+      piBrowserDesc: string;
+      connecting: string;
+      piUserLabel: string;
+      piAccount: string;
+      activePayment: string;
+      paymentHistory: string;
+      noTransactions: string;
+      noTransactionsDesc: string;
+    };
+  };
+  // Account pages (dashboard, bookings, profile, wallet)
+  account: {
+    signInTitle: string;
+    signInDesc: string;
+    signInCta: string;
+    loadErrorTitle: string;
+    loadErrorDesc: string;
+    retry: string;
+    unknown: string;
+    exploreHotels: string;
+    statusConfirmed: string;
+    statusPending: string;
+    statusApproved: string;
+    statusCompleted: string;
+    statusCancelled: string;
+    statusFailed: string;
+    statusRefundRequested: string;
+    typeHotel: string;
+    typeAttraction: string;
+    typeRestaurant: string;
+  };
+}
+
+const en: Translations = {
+  nav: {
+    hotels: 'Hotels',
+    attractions: 'Attractions',
+    restaurants: 'Restaurants',
+    cities: 'Cities',
+    favorites: 'Favorites',
+    profile: 'Profile',
+    aiAssistant: 'AI Assistant',
+    signIn: 'Sign In',
+    signUp: 'Sign Up',
+    dashboard: 'Dashboard',
+    signOut: 'Sign Out',
+  },
+  header: {
+    subtitle: 'World-Class Travel Platform',
+    piNetwork: 'Pi Network',
+    piConnected: 'Connected',
+    notifTitle: 'Notifications',
+    notifMarkAllRead: 'Mark all as read',
+    notifEmpty: 'No new notifications',
+  },
+  ticker: [
+    '✈️ Cheapest Tokyo flight today: **$420** from Cairo',
+    '🏨 **Burj Al Arab** Dubai: 35% off this week',
+    '🌡️ Maldives now: **29°C ☀️** — perfect travel time',
+    '🛂 Turkey visa-free for **90 countries** on arrival',
+    '💰 Best deal: Bali 7 days from **$1,200**',
+    '🌍 **Va Travel** now available in 180+ countries',
+  ],
+  bottomNav: {
+    home: 'Home',
+    explore: 'Explore',
+    plan: 'Plan',
+    ai: 'AI',
+    saved: 'Saved',
+    me: 'Me',
+  },
+  hero: {
+    tag: 'Pi-Powered · AI-First · Global',
+    heading1: 'The World',
+    heading2: 'Awaits',
+    heading3: 'You',
+    subheading: 'Discover extraordinary destinations. Book with Pi. AI-curated experiences for the discerning traveller.',
+    searchPlaceholder: {
+      hotels: 'Search hotels…',
+      attractions: 'Search attractions…',
+      restaurants: 'Search restaurants…',
+      ai: 'Ask AI anything…',
+    },
+    search: 'Search',
+    stats: {
+      countries: 'Countries',
+      properties: 'Properties',
+      travelers: 'Travelers',
+      payments: 'Pi Payments',
+    },
+  },
+  features: {
+    sectionTag: 'Why Va Travel',
+    sectionTitle1: 'Travel',
+    sectionTitle2: 'Reimagined',
+    items: [
+      { title: 'AI-Curated Travel', desc: 'Personalised recommendations powered by Claude AI, learning your preferences for every journey.' },
+      { title: 'Global Reach', desc: '180+ countries, 50,000+ properties, and millions of experiences available at your fingertips.' },
+      { title: 'Pi Payments', desc: 'Seamlessly book hotels, tours, and dining using Pi Network — the future of travel payments.' },
+      { title: 'Verified Listings', desc: 'Every property and attraction is manually reviewed to ensure the highest quality standards.' },
+      { title: 'Instant Booking', desc: 'Real-time availability and confirmed reservations in seconds, no waiting required.' },
+      { title: 'Concierge Support', desc: '24/7 multilingual support from human experts and AI to handle every travel request.' },
+    ],
+  },
+  destinations: {
+    sectionTag: 'Popular Destinations',
+    sectionTitle1: 'Where Will You',
+    sectionTitle2: 'Go?',
+    viewAll: 'View All',
+  },
+  howItWorks: {
+    sectionTag: 'How It Works',
+    sectionTitle1: 'Four Steps to',
+    sectionTitle2: 'Adventure',
+    steps: [
+      { num: '01', title: 'Create Account', desc: 'Sign up with your Pi Wallet in seconds. No credit card required.' },
+      { num: '02', title: 'Discover', desc: 'Browse AI-curated hotels, restaurants, and attractions worldwide.' },
+      { num: '03', title: 'Book with Pi', desc: "Pay seamlessly using Pi Network — the world's most accessible crypto." },
+      { num: '04', title: 'Travel & Earn', desc: 'Enjoy your trip and earn Pi rewards for every booking and review.' },
+    ],
+    stats: {
+      bookingTime: '< 60s',
+      bookingTimeLabel: 'Average booking time',
+      hiddenFees: '0%',
+      hiddenFeesLabel: 'Hidden fees',
+      support: '24/7',
+      supportLabel: 'Support available',
+    },
+  },
+  piIntegration: {
+    sectionTag: 'Pi Network Integration',
+    sectionTitle: 'Pay with Pi',
+    subheading: 'Va Travel is one of the first luxury travel platforms natively integrated with Pi Network payments.',
+    pillars: [
+      { title: 'Earn Pi Rewards', desc: 'Receive Pi for every booking, review, and referral you make on the platform.' },
+      { title: 'Secure Payments', desc: 'Pi Network blockchain ensures every transaction is transparent and tamper-proof.' },
+      { title: 'Global Acceptance', desc: 'Use Pi at thousands of verified properties and experiences worldwide.' },
+      { title: 'Growing Ecosystem', desc: "Be part of the world's largest crypto community with 47M+ active users." },
+    ],
+    steps: [
+      'Connect your Pi Wallet to your Va Travel account.',
+      'Browse and select from thousands of verified listings.',
+      'Confirm your booking — pay instantly with Pi.',
+      'Travel, earn rewards, and leave verified reviews.',
+    ],
+    connectBtn: 'Connect Pi Wallet',
+    stats: [
+      { suffix: 'M+', label: 'Pi Users' },
+      { suffix: '+', label: 'Countries' },
+      { suffix: '%', label: 'Transaction Fees' },
+      { suffix: '%', label: 'Blockchain Secured' },
+    ],
+  },
+  footer: {
+    description: 'AI-powered global travel platform built on the Pi Network. Book, explore, and earn Pi rewards.',
+    sections: { explore: 'Explore', account: 'Account', company: 'Company', legal: 'Legal' },
+    companyLinks: ['About', 'Blog', 'Careers', 'Press', 'Contact'],
+    legalLinks: ['Privacy', 'Terms', 'Cookies', 'Trust & Safety', 'Help Center'],
+    newsletter: {
+      tag: 'Travel Updates',
+      desc: 'Get exclusive Pi rewards and destination news.',
+      placeholder: 'your@email.com',
+      btn: 'Subscribe',
+    },
+    copyright: 'Va Travel. All rights reserved.',
+    poweredBy: 'Powered by π Pi Network',
+    aiPowered: 'AI-Powered',
+  },
+  profile: {
+    title: 'Profile',
+    menuBookings: 'My Bookings',
+    menuPayments: 'Payments & Wallet',
+    menuSettings: 'Settings',
+    menuSaved: 'Saved Places',
+    guestName: 'Guest Traveler',
+    welcomeBack: 'Welcome back',
+    signInPrompt: 'Sign in to unlock all features',
+    signOut: 'Sign Out',
+    signInRegister: 'Sign In / Register',
+    loyalty: 'Loyalty',
+    goldMember: 'Gold Member',
+    points: 'points',
+    earnPoints: 'Book to start earning points',
+  },
+  favorites: {
+    emptyTitle: 'No saved places yet',
+    emptySub: 'Tap ❤️ on any destination on the home page to save it here',
+    emptyBtn: 'Explore destinations',
+    removeSaved: 'Remove from saved',
+  },
+  phase2: {
+    packTitle: 'AI Packing List',
+    packSub: 'Tell AI your destination — get a personalized packing list.',
+    packDestPlaceholder: 'Destination (e.g. Bali)',
+    days: 'days',
+    packGenerate: 'Generate Packing List',
+    packGenerating: 'Generating your list…',
+    packReadyTemplate: '✓ List ready for your {days}-day trip to {dest}',
+    packError: 'Could not generate the list right now. Please try again.',
+    packStyles: ['🏖️ Beach', '🏙️ City', '🏔️ Mountain', '💼 Business'],
+    cmpTitle: 'Destination Compare',
+    cmpSub: 'Compare two destinations side by side.',
+    cmpNow: 'Compare Now',
+    cmpAnalyzing: 'Analyzing both destinations…',
+    cmpWinnerTemplate: '🏆 {winner} offers better overall value based on price.',
+    cmpCriteria: 'Criteria',
+    cmpPrice: '💰 Price/night',
+    cmpWeather: '🌡️ Weather',
+    cmpFood: '🍽️ Food',
+    cmpBeaches: '🏖️ Beaches',
+    cmpCulture: '🏛️ Culture',
+    cmpSafety: '🛡️ Safety',
+    groupTitle: 'Group Trip Planner',
+    groupSub: 'Add group members — split costs fairly.',
+    memberName: 'Member name',
+    add: 'Add',
+    destination: 'Destination',
+    totalBudget: 'Total budget $',
+    planGroupTrip: 'Plan Group Trip',
+    groupPlanning: 'Planning your group trip…',
+    costSplitTemplate: '✓ Cost split: ${amount}/person.',
+    perPerson: 'Per person',
+    defaultMembers: ['Ahmed', 'Sarah'],
+    calTitle: 'Smart Price Calendar',
+    calSub: 'See the cheapest dates on the calendar.',
+    openCalendar: 'Open Calendar',
+    cheap: 'Cheap',
+    mid: 'Mid',
+    high: 'High',
+    weekdayAbbrev: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+    monthNames: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  },
+  aiCards: {
+    langName: 'English',
+    moodTitle: 'Emotional AI Concierge',
+    moodSub: 'Tell me how you feel — AI finds your perfect destination.',
+    moodPlaceholder: 'Or describe your mood freely…',
+    discover: 'Discover',
+    moodFinding: 'Finding your perfect destination…',
+    moodError: 'Could not reach the AI service. Please try again.',
+    visaTitle: 'Smart Visa Checker',
+    visaSub: 'Instantly know visa requirements for any passport & destination.',
+    yourPassport: 'Your passport',
+    destinationLabel: 'Destination',
+    checkVisa: 'Check Visa',
+    visaDisclaimer: 'AI estimate, may not be current — verify with the embassy before traveling.',
+    visaChecking: 'Checking visa requirements…',
+    visaError: 'Could not reach the AI service.',
+    priceTitle: 'Predictive Pricing AI',
+    priceSub: '30-day price forecast with AI-generated booking advice.',
+    predict: 'Predict',
+    priceAnalyzing: 'Analyzing price patterns…',
+    priceErrorTemplate: 'Best booking window: day {bestIdx} — save up to {saving}%.',
+    voiceTitle: 'Voice AI + Translation',
+    voiceSub: 'Speak or type — AI translates instantly.',
+    speak: 'Speak',
+    translatePlaceholder: 'Or type text to translate…',
+    translateBtn: 'Translate',
+    translationPlaceholder: 'Translation will appear here.',
+    translating: 'Translating…',
+    translateError: 'Translation unavailable right now.',
+    budgetTitle: 'AI Budget Planner',
+    budgetSub: 'Enter your budget — AI allocates it smartly.',
+    budgetPlaceholder: 'Your budget in USD',
+    plan: 'Plan',
+    enterBudgetPrompt: 'Enter your budget to see the breakdown',
+    budgetAnalyzing: 'Analyzing…',
+    budgetError: 'Could not reach the AI service.',
+    carbonTitle: 'Carbon Footprint Tracker',
+    carbonSub: "Calculate your trip's emissions and offset them.",
+    from: 'From',
+    to: 'To',
+    economy: 'Economy ✈️',
+    business: 'Business 🎩',
+    firstClass: 'First Class 👑',
+    calculate: 'Calculate',
+    kgCO2: 'kg CO₂',
+    trees: 'Trees',
+    offset: 'Offset',
+    enterTripPrompt: 'Enter your trip to calculate its footprint',
+  },
+  search: {
+    overline: 'Search',
+    titlePlain: 'Search',
+    titleEm: 'Results',
+    placeholder: 'Search everything...',
+    searchBtn: 'Search',
+    startTitle: 'Start Searching',
+    startSub: 'Type a destination, hotel name, or attraction above.',
+    resultsTemplate: '{count} results for "{query}"',
+    noResultsTemplate: 'No results found for "{query}"',
+    nothingFoundTitle: 'Nothing Found',
+    nothingFoundSub: 'Try a different search term.',
+    foundTemplate: '{count} found',
+    perNightUnit: '/ NIGHT',
+    entryUnit: 'ENTRY',
+  },
+  home: {
+    badge: 'Real AI · Real Bookings · Pay with Pi',
+    heroPart1: 'Travel', heroPart1Em: true,
+    heroPart2: 'Smarter.', heroPart2Em: false,
+    heroPart3: 'Live', heroPart3Em: true,
+    heroPart4: 'Bolder.', heroPart4Em: false,
+    subtitle: 'AI-powered planning, real-time prices, seamless end-to-end booking — the most complete travel platform in the world.',
+    statDestinations: 'Destinations',
+    statHotels: 'Hotels',
+    statTravelers: 'Travelers',
+    statLanguages: 'Languages',
+    tabHotels: 'Hotels',
+    tabFlights: 'Flights',
+    tabPackages: 'Packages',
+    tabVisa: 'Visa',
+    soon: 'Soon',
+    destinationLabel: 'Destination',
+    destinationPlaceholder: 'Where to?',
+    datesLabel: 'Dates',
+    selectDates: 'Select dates',
+    guestsLabel: 'Guests',
+    guestsValue: '2 Adults · 1 Room',
+    searchBtn: 'Search with AI',
+    flashDeals: 'Flash Deals',
+    exchangeRates: 'Live Exchange Rates',
+    popularDestinations: 'Popular Destinations',
+    viewAll: 'View all →',
+    topHotels: 'Top Rated Hotels',
+    travelerReviews: 'Traveler Reviews',
+    more: 'More →',
+    aiFeatures: 'Exclusive AI Features',
+    phase2Features: 'Phase 2 Features',
+    exclusiveToVa: 'Exclusive to Va Travel',
+    priceDrop: 'Price Drop',
+    freeCancel: 'Free cancel',
+    instantConfirm: 'Instant confirm',
+    bookNow: 'Book →',
+    fromPrefix: 'From ',
+    perNight: '/night',
+    ticker: [
+      '✈️ Cheapest Tokyo flight today: <strong>$420</strong> from Cairo',
+      '🏨 <strong>Burj Al Arab</strong> Dubai: 35% off this week',
+      '🌡️ Maldives now: <strong>29°C ☀️</strong> — perfect travel time',
+      '🛂 Turkey visa-free for <strong>90 countries</strong> on arrival',
+      '💰 Best deal: Bali 7 days from <strong>$1,200</strong>',
+      '🌍 <strong>Va Travel</strong> now available in 180+ countries',
+    ],
+    categories: ['🔥 Trending', '🏖️ Beaches', '🏔️ Mountains', '🏙️ Cities', '🌿 Nature', '🎭 Culture', '🍽️ Culinary'],
+  },
+  common: {
+    bookNow: 'Book Now',
+    viewAll: 'View All',
+    perNight: '/night',
+    perPerson: 'Per Person',
+    freeEntry: 'Free Entry',
+    loading: 'Loading',
+    notFound: 'Not Found',
+    search: 'Search',
+    filters: 'Filters',
+    apply: 'Apply',
+    reset: 'Reset',
+    back: 'Back',
+    share: 'Share',
+    save: 'Save',
+    close: 'Close',
+    next: 'Next',
+    prev: 'Prev',
+    reviews: 'Reviews',
+    writeReview: 'Write Review',
+    featured: 'Featured',
+    popular: 'Popular',
+    comingSoon: 'Coming Soon',
+  },
+  pages: {
+    about: { title: 'About Va Travel', subtitle: 'Our Story' },
+    hotels: { title: 'Find Your Perfect Hotel', subtitle: 'Explore', searchPlaceholder: 'Search hotels, cities...' },
+    attractions: { title: 'Amazing Attractions', subtitle: 'Discover', searchPlaceholder: 'Search attractions...' },
+    restaurants: { title: 'Discover Great Restaurants', subtitle: 'Dining', searchPlaceholder: 'Search restaurants, cuisines...' },
+    bookings: {
+      title: 'My Bookings',
+      empty: 'No Bookings Yet',
+      emptyDesc: 'Your upcoming trips will appear here.',
+      overline: 'Account',
+      titleEm: 'Bookings',
+      emptyHint: 'Start exploring destinations and make your first booking.',
+      exploreAttractions: 'Attractions',
+      cancel: 'Cancel',
+      cancelling: 'Cancelling…',
+      requestRefund: 'Request Refund',
+      requesting: 'Requesting…',
+      refundConfirm: 'Request a refund for this booking? This is processed manually and may take a few days.',
+      cancelError: 'This booking can no longer be cancelled.',
+      cancelFailed: 'Failed to cancel booking.',
+    },
+    dashboard: {
+      title: 'Dashboard',
+      greeting: 'Welcome',
+      overline: 'Dashboard',
+      welcomeTemplate: 'Welcome, {name}',
+      loading: 'Loading Dashboard',
+      statBookings: 'Total Bookings',
+      statReviews: 'Reviews Written',
+      statFavorites: 'Saved Places',
+      recentBookings: 'Recent Bookings',
+      quickActions: 'Quick Actions',
+      findHotels: 'Find Hotels',
+      myBookings: 'My Bookings',
+      emptyTitle: 'No Bookings Yet',
+      emptyDesc: 'Start exploring and book your first trip.',
+      testnetLink: 'A2U Test (Testnet)',
+    },
+    wallet: {
+      title: 'My Wallet',
+      connect: 'Connect Pi Wallet',
+      connectDesc: 'Sign in with Pi to see your payment history.',
+      noBrowser: 'Pi Browser Required',
+      overline: 'Pi Network',
+      titleEm: 'Wallet',
+      piBrowserDesc: 'Please open Va Travel in Pi Browser to access your wallet.',
+      connecting: 'Connecting…',
+      piUserLabel: 'Pi Network User',
+      piAccount: 'Pi Network Account',
+      activePayment: 'Active Payment',
+      paymentHistory: 'Payment History',
+      noTransactions: 'No Transactions',
+      noTransactionsDesc: 'Your Pi payments will appear here after your first booking.',
+    },
+  },
+  account: {
+    signInTitle: 'Sign in to continue',
+    signInDesc: 'This page shows your own account: your bookings and the places you saved. Sign in and everything will be here.',
+    signInCta: 'Sign In',
+    loadErrorTitle: 'This page did not load',
+    loadErrorDesc: 'The request failed. Nothing was changed. Try again in a moment.',
+    retry: 'Try Again',
+    unknown: '—',
+    exploreHotels: 'Explore Hotels',
+    statusConfirmed: 'Confirmed',
+    statusPending: 'Pending',
+    statusApproved: 'Approved',
+    statusCompleted: 'Completed',
+    statusCancelled: 'Cancelled',
+    statusFailed: 'Failed',
+    statusRefundRequested: 'Refund Requested',
+    typeHotel: 'Hotel',
+    typeAttraction: 'Attraction',
+    typeRestaurant: 'Restaurant',
+  },
+};
+
+const ar: Translations = {
+  nav: {
+    hotels: 'الفنادق',
+    attractions: 'المعالم',
+    restaurants: 'المطاعم',
+    cities: 'المدن',
+    favorites: 'المفضلة',
+    profile: 'الملف الشخصي',
+    aiAssistant: 'مساعد الذكاء الاصطناعي',
+    signIn: 'تسجيل الدخول',
+    signUp: 'إنشاء حساب',
+    dashboard: 'لوحة التحكم',
+    signOut: 'تسجيل الخروج',
+  },
+  header: {
+    subtitle: 'المنصة العالمية للسفر',
+    piNetwork: 'شبكة Pi',
+    piConnected: 'متصل',
+    notifTitle: 'الإشعارات',
+    notifMarkAllRead: 'تحديد الكل كمقروء',
+    notifEmpty: 'لا توجد إشعارات جديدة',
+  },
+  ticker: [
+    '✈️ أرخص رحلة لطوكيو اليوم: **$420** من القاهرة',
+    '🏨 **فندق برج العرب** دبي: خصم 35% هذا الأسبوع',
+    '🌡️ طقس المالديف الآن: **29°C ☀️**',
+    '🛂 تأشيرة تركيا مجانية لـ **90 دولة**',
+    '💰 بالي 7 أيام بـ **$1,200** — أفضل عرض الشهر',
+    '🌍 **Va Travel** متاح الآن في 180+ دولة',
+  ],
+  bottomNav: {
+    home: 'الرئيسية',
+    explore: 'استكشف',
+    plan: 'خطط',
+    ai: 'AI',
+    saved: 'محفوظ',
+    me: 'أنا',
+  },
+  hero: {
+    tag: 'مدعوم بـ Pi · الذكاء الاصطناعي أولاً · عالمي',
+    heading1: 'العالم',
+    heading2: 'ينتظرك',
+    heading3: '',
+    subheading: 'اكتشف وجهات استثنائية. احجز بـ Pi. تجارب مُختارة بالذكاء الاصطناعي للمسافر الراقي.',
+    searchPlaceholder: {
+      hotels: 'ابحث عن فنادق…',
+      attractions: 'ابحث عن معالم…',
+      restaurants: 'ابحث عن مطاعم…',
+      ai: 'اسأل الذكاء الاصطناعي…',
+    },
+    search: 'بحث',
+    stats: {
+      countries: 'دولة',
+      properties: 'عقار',
+      travelers: 'مسافر',
+      payments: 'مدفوعات Pi',
+    },
+  },
+  features: {
+    sectionTag: 'لماذا Va Travel',
+    sectionTitle1: 'السفر',
+    sectionTitle2: 'يُعاد تشكيله',
+    items: [
+      { title: 'سفر بالذكاء الاصطناعي', desc: 'توصيات مخصصة مدعومة بـ Claude AI، تتعلم تفضيلاتك في كل رحلة.' },
+      { title: 'وصول عالمي', desc: 'أكثر من 180 دولة، 50,000+ عقار، وملايين التجارب في متناول يدك.' },
+      { title: 'الدفع بـ Pi', desc: 'احجز الفنادق والجولات والمطاعم بسلاسة باستخدام شبكة Pi — مستقبل مدفوعات السفر.' },
+      { title: 'قوائم موثّقة', desc: 'كل عقار ومعلم يُراجع يدوياً لضمان أعلى معايير الجودة.' },
+      { title: 'حجز فوري', desc: 'توفر في الوقت الفعلي وحجوزات مؤكدة في ثوانٍ، دون انتظار.' },
+      { title: 'دعم الكونسيرج', desc: 'دعم متعدد اللغات على مدار الساعة من خبراء بشريين وذكاء اصطناعي.' },
+    ],
+  },
+  destinations: {
+    sectionTag: 'الوجهات الشائعة',
+    sectionTitle1: 'إلى أين ستذهب',
+    sectionTitle2: 'اليوم؟',
+    viewAll: 'عرض الكل',
+  },
+  howItWorks: {
+    sectionTag: 'كيف يعمل',
+    sectionTitle1: 'أربع خطوات نحو',
+    sectionTitle2: 'المغامرة',
+    steps: [
+      { num: '٠١', title: 'أنشئ حسابك', desc: 'سجّل بمحفظة Pi في ثوانٍ. لا بطاقة ائتمانية مطلوبة.' },
+      { num: '٠٢', title: 'اكتشف', desc: 'تصفّح فنادق ومطاعم ومعالم مُختارة بالذكاء الاصطناعي حول العالم.' },
+      { num: '٠٣', title: 'احجز بـ Pi', desc: 'ادفع بسلاسة باستخدام شبكة Pi — العملة المشفرة الأكثر سهولة في العالم.' },
+      { num: '٠٤', title: 'سافر واكسب', desc: 'استمتع برحلتك واكسب مكافآت Pi مقابل كل حجز وتقييم.' },
+    ],
+    stats: {
+      bookingTime: '< 60ث',
+      bookingTimeLabel: 'متوسط وقت الحجز',
+      hiddenFees: '٠٪',
+      hiddenFeesLabel: 'رسوم مخفية',
+      support: '٢٤/٧',
+      supportLabel: 'دعم متاح',
+    },
+  },
+  piIntegration: {
+    sectionTag: 'تكامل شبكة Pi',
+    sectionTitle: 'ادفع بـ Pi',
+    subheading: 'Va Travel واحدة من أولى منصات السفر الراقية المتكاملة أصلاً مع مدفوعات شبكة Pi.',
+    pillars: [
+      { title: 'اكسب مكافآت Pi', desc: 'احصل على Pi مقابل كل حجز وتقييم وإحالة على المنصة.' },
+      { title: 'مدفوعات آمنة', desc: 'تضمن بلوكتشين Pi أن كل معاملة شفافة ومحمية من التلاعب.' },
+      { title: 'قبول عالمي', desc: 'استخدم Pi في آلاف العقارات والتجارب الموثقة حول العالم.' },
+      { title: 'نظام بيئي متنامٍ', desc: 'كن جزءاً من أكبر مجتمع عملات مشفرة في العالم بأكثر من 47 مليون مستخدم.' },
+    ],
+    steps: [
+      'اربط محفظة Pi بحساب Va Travel الخاص بك.',
+      'تصفّح واختر من بين آلاف القوائم الموثقة.',
+      'أكّد حجزك — ادفع فوراً بـ Pi.',
+      'سافر، اكسب المكافآت، واترك تقييمات موثقة.',
+    ],
+    connectBtn: 'ربط محفظة Pi',
+    stats: [
+      { suffix: 'م+', label: 'مستخدمي Pi' },
+      { suffix: '+', label: 'دولة' },
+      { suffix: '٪', label: 'رسوم المعاملات' },
+      { suffix: '٪', label: 'مؤمَّن بالبلوكتشين' },
+    ],
+  },
+  footer: {
+    description: 'منصة سفر عالمية مدعومة بالذكاء الاصطناعي مبنية على شبكة Pi. احجز واستكشف واكسب مكافآت Pi.',
+    sections: { explore: 'استكشف', account: 'الحساب', company: 'الشركة', legal: 'قانوني' },
+    companyLinks: ['من نحن', 'المدونة', 'الوظائف', 'الصحافة', 'تواصل معنا'],
+    legalLinks: ['الخصوصية', 'الشروط', 'ملفات تعريف الارتباط', 'الثقة والأمان', 'مركز المساعدة'],
+    newsletter: {
+      tag: 'تحديثات السفر',
+      desc: 'احصل على مكافآت Pi حصرية وأخبار الوجهات.',
+      placeholder: 'بريدك@example.com',
+      btn: 'اشترك',
+    },
+    copyright: 'Va Travel. جميع الحقوق محفوظة.',
+    poweredBy: 'مدعوم من π شبكة Pi',
+    aiPowered: 'مدعوم بالذكاء الاصطناعي',
+  },
+  profile: {
+    title: 'الملف الشخصي',
+    menuBookings: 'حجوزاتي',
+    menuPayments: 'وسائل الدفع والمحفظة',
+    menuSettings: 'الإعدادات',
+    menuSaved: 'الأماكن المحفوظة',
+    guestName: 'مسافر ضيف',
+    welcomeBack: 'مرحباً بعودتك',
+    signInPrompt: 'سجّل دخولك لتفعيل كل المميزات',
+    signOut: 'تسجيل الخروج',
+    signInRegister: 'تسجيل الدخول / إنشاء حساب',
+    loyalty: 'الولاء',
+    goldMember: 'عضو ذهبي',
+    points: 'نقطة',
+    earnPoints: 'ابدأ الحجز لكسب النقاط',
+  },
+  favorites: {
+    emptyTitle: 'لا توجد أماكن محفوظة بعد',
+    emptySub: 'اضغط ❤️ على أي وجهة في الصفحة الرئيسية لحفظها هنا',
+    emptyBtn: 'استكشف الوجهات',
+    removeSaved: 'إزالة من المحفوظات',
+  },
+  phase2: {
+    packTitle: 'مولّد قائمة الحقيبة',
+    packSub: 'أخبر الذكاء الاصطناعي بوجهتك — يولّد قائمة حزم مخصصة.',
+    packDestPlaceholder: 'الوجهة (مثال: بالي)',
+    days: 'أيام',
+    packGenerate: 'توليد قائمة الحقيبة',
+    packGenerating: 'يولّد الذكاء الاصطناعي قائمتك…',
+    packReadyTemplate: '✓ قائمة جاهزة لرحلة {days} أيام في {dest}',
+    packError: 'تعذر توليد القائمة الآن. حاول مرة أخرى.',
+    packStyles: ['🏖️ شاطئ', '🏙️ مدينة', '🏔️ جبال', '💼 أعمال'],
+    cmpTitle: 'مقارنة الوجهات',
+    cmpSub: 'قارن بين وجهتين جنباً إلى جنب.',
+    cmpNow: 'قارن الآن',
+    cmpAnalyzing: 'يحلل الذكاء الاصطناعي الوجهتين…',
+    cmpWinnerTemplate: '🏆 {winner} أفضل قيمة بشكل عام بناءً على السعر.',
+    cmpCriteria: 'المعيار',
+    cmpPrice: '💰 السعر/ليلة',
+    cmpWeather: '🌡️ الطقس',
+    cmpFood: '🍽️ المطبخ',
+    cmpBeaches: '🏖️ الشواطئ',
+    cmpCulture: '🏛️ الثقافة',
+    cmpSafety: '🛡️ الأمان',
+    groupTitle: 'مخطط الرحلات الجماعية',
+    groupSub: 'أضف أعضاء المجموعة — وزّع التكاليف بعدالة.',
+    memberName: 'اسم العضو',
+    add: 'إضافة',
+    destination: 'الوجهة',
+    totalBudget: 'إجمالي الميزانية $',
+    planGroupTrip: 'خطط الرحلة الجماعية',
+    groupPlanning: 'يخطط الذكاء الاصطناعي رحلتكم…',
+    costSplitTemplate: '✓ تقسيم التكلفة: {amount}$ للشخص.',
+    perPerson: 'لكل شخص',
+    defaultMembers: ['أحمد', 'سارة'],
+    calTitle: 'تقويم الأسعار الذكي',
+    calSub: 'اعرف أرخص التواريخ في التقويم.',
+    openCalendar: 'فتح التقويم',
+    cheap: 'رخيص',
+    mid: 'متوسط',
+    high: 'مرتفع',
+    weekdayAbbrev: ['أح', 'إث', 'ثل', 'أر', 'خم', 'جم', 'سب'],
+    monthNames: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+  },
+  aiCards: {
+    langName: 'Arabic',
+    moodTitle: 'مستشار AI العاطفي',
+    moodSub: 'أخبرني كيف تشعر — يجد لك الذكاء الاصطناعي وجهتك المثالية.',
+    moodPlaceholder: 'أو صف مزاجك بحرية…',
+    discover: 'اكتشف',
+    moodFinding: 'يبحث الذكاء الاصطناعي عن وجهتك المثالية…',
+    moodError: 'تعذر الاتصال بالخدمة الآن. حاول مرة أخرى.',
+    visaTitle: 'فاحص التأشيرة الذكي',
+    visaSub: 'اعرف متطلبات التأشيرة فورياً لأي جواز سفر ووجهة.',
+    yourPassport: 'جواز سفرك',
+    destinationLabel: 'الوجهة',
+    checkVisa: 'فحص التأشيرة',
+    visaDisclaimer: 'معلومات تقديرية وقد لا تكون محدّثة — تأكد من السفارة قبل السفر.',
+    visaChecking: 'جاري التحقق من متطلبات التأشيرة…',
+    visaError: 'تعذر الاتصال بالخدمة الآن.',
+    priceTitle: 'توقع الأسعار بالذكاء الاصطناعي',
+    priceSub: 'توقع أسعار 30 يوماً مع نصيحة الحجز المثلى.',
+    predict: 'توقع',
+    priceAnalyzing: 'يحلل الذكاء الاصطناعي أنماط الأسعار…',
+    priceErrorTemplate: 'أفضل توقيت للحجز: بعد {bestIdx} يوماً — وفر حتى {saving}%.',
+    voiceTitle: 'الترجمة الصوتية الفورية',
+    voiceSub: 'تحدث أو اكتب — يترجم الذكاء الاصطناعي فورياً.',
+    speak: 'تحدث',
+    translatePlaceholder: 'أو اكتب نصاً للترجمة…',
+    translateBtn: 'ترجم',
+    translationPlaceholder: 'ستظهر الترجمة هنا.',
+    translating: 'جاري الترجمة…',
+    translateError: 'تعذرت الترجمة الآن.',
+    budgetTitle: 'مخطط الميزانية الذكي',
+    budgetSub: 'أدخل ميزانيتك — يوزعها الذكاء الاصطناعي بذكاء.',
+    budgetPlaceholder: 'ميزانيتك بالدولار',
+    plan: 'خطط',
+    enterBudgetPrompt: 'أدخل ميزانيتك لرؤية التوزيع',
+    budgetAnalyzing: 'جاري التحليل…',
+    budgetError: 'تعذر الاتصال بالخدمة الآن.',
+    carbonTitle: 'تتبع البصمة الكربونية',
+    carbonSub: 'احسب انبعاثات رحلتك وتعوّض عنها.',
+    from: 'من',
+    to: 'إلى',
+    economy: 'اقتصادي ✈️',
+    business: 'رجال أعمال 🎩',
+    firstClass: 'درجة أولى 👑',
+    calculate: 'احسب',
+    kgCO2: 'كجم CO₂',
+    trees: 'أشجار',
+    offset: 'تعويض',
+    enterTripPrompt: 'أدخل رحلتك لحساب البصمة الكربونية',
+  },
+  search: {
+    overline: 'بحث',
+    titlePlain: 'نتائج',
+    titleEm: 'البحث',
+    placeholder: 'ابحث عن أي شيء...',
+    searchBtn: 'بحث',
+    startTitle: 'ابدأ البحث',
+    startSub: 'اكتب وجهة أو اسم فندق أو معلم سياحي بالأعلى.',
+    resultsTemplate: '{count} نتيجة لـ "{query}"',
+    noResultsTemplate: 'لا توجد نتائج لـ "{query}"',
+    nothingFoundTitle: 'لا توجد نتائج',
+    nothingFoundSub: 'جرّب كلمة بحث مختلفة.',
+    foundTemplate: '{count} نتيجة',
+    perNightUnit: '/ ليلة',
+    entryUnit: 'دخول',
+  },
+  home: {
+    badge: 'ذكاء اصطناعي حقيقي · حجوزات حقيقية · الدفع بعملة Pi',
+    heroPart1: 'سافر', heroPart1Em: false,
+    heroPart2: 'بذكاء.', heroPart2Em: true,
+    heroPart3: 'عِش', heroPart3Em: false,
+    heroPart4: 'بجرأة.', heroPart4Em: true,
+    subtitle: 'تخطيط مدعوم بالذكاء الاصطناعي، أسعار لحظية، حجز متكامل من البداية للنهاية — كل ما تحتاجه في منصة واحدة عالمية.',
+    statDestinations: 'وجهة',
+    statHotels: 'فندق',
+    statTravelers: 'مسافر',
+    statLanguages: 'لغة',
+    tabHotels: 'فنادق',
+    tabFlights: 'رحلات',
+    tabPackages: 'باقات',
+    tabVisa: 'تأشيرة',
+    soon: 'قريباً',
+    destinationLabel: 'الوجهة',
+    destinationPlaceholder: 'إلى أين تريد السفر؟',
+    datesLabel: 'تواريخ',
+    selectDates: 'اختر التواريخ',
+    guestsLabel: 'ضيوف',
+    guestsValue: '2 بالغين · غرفة',
+    searchBtn: 'بحث بالذكاء الاصطناعي',
+    flashDeals: 'عروض فلاش',
+    exchangeRates: 'أسعار الصرف اللحظية',
+    popularDestinations: 'الوجهات الأكثر شعبية',
+    viewAll: 'عرض الكل ←',
+    topHotels: 'أفضل الفنادق تقييماً',
+    travelerReviews: 'آراء المسافرين',
+    more: 'المزيد ←',
+    aiFeatures: 'مميزات الذكاء الاصطناعي الحصرية',
+    phase2Features: 'ميزات المرحلة الثانية',
+    exclusiveToVa: 'حصرياً في Va Travel',
+    priceDrop: 'انخفض السعر',
+    freeCancel: 'إلغاء مجاني',
+    instantConfirm: 'تأكيد فوري',
+    bookNow: 'احجز →',
+    fromPrefix: 'من ',
+    perNight: '/ليلة',
+    ticker: [
+      '✈️ أرخص رحلة لطوكيو اليوم: <strong>$420</strong> من القاهرة',
+      '🏨 <strong>برج العرب</strong> دبي: خصم 35% هذا الأسبوع',
+      '🌡️ طقس المالديف الآن: <strong>29°C ☀️</strong>',
+      '🛂 تأشيرة تركيا مجانية لـ <strong>90 دولة</strong>',
+      '💰 بالي 7 أيام بـ <strong>$1,200</strong> — أفضل عرض الشهر',
+      '🌍 <strong>Va Travel</strong> متاح الآن في 180+ دولة',
+    ],
+    categories: ['🔥 الأكثر طلباً', '🏖️ شواطئ', '🏔️ جبال', '🏙️ مدن', '🌿 طبيعة', '🎭 ثقافة', '🍽️ مأكولات'],
+  },
+  common: {
+    bookNow: 'احجز الآن',
+    viewAll: 'عرض الكل',
+    perNight: '/ليلة',
+    perPerson: 'للشخص',
+    freeEntry: 'دخول مجاني',
+    loading: 'جاري التحميل',
+    notFound: 'غير موجود',
+    search: 'بحث',
+    filters: 'تصفية',
+    apply: 'تطبيق',
+    reset: 'إعادة تعيين',
+    back: 'رجوع',
+    share: 'مشاركة',
+    save: 'حفظ',
+    close: 'إغلاق',
+    next: 'التالي',
+    prev: 'السابق',
+    reviews: 'التقييمات',
+    writeReview: 'كتابة تقييم',
+    featured: 'مميز',
+    popular: 'شائع',
+    comingSoon: 'قريباً',
+  },
+  pages: {
+    about: { title: 'عن Va Travel', subtitle: 'قصتنا' },
+    hotels: { title: 'ابحث عن فندقك المثالي', subtitle: 'استكشف', searchPlaceholder: 'ابحث عن فنادق، مدن...' },
+    attractions: { title: 'معالم رائعة', subtitle: 'اكتشف', searchPlaceholder: 'ابحث عن معالم...' },
+    restaurants: { title: 'اكتشف مطاعم رائعة', subtitle: 'المطاعم', searchPlaceholder: 'ابحث عن مطاعم، مطابخ...' },
+    bookings: {
+      title: 'حجوزاتي',
+      empty: 'لا توجد حجوزات بعد',
+      emptyDesc: 'ستظهر رحلاتك القادمة هنا.',
+      overline: 'الحساب',
+      titleEm: 'حجوزاتي',
+      emptyHint: 'ابدأ باستكشاف الوجهات ثم قم بأول حجز لك.',
+      exploreAttractions: 'المعالم',
+      cancel: 'إلغاء',
+      cancelling: 'جارٍ الإلغاء…',
+      requestRefund: 'طلب استرداد',
+      requesting: 'جارٍ الطلب…',
+      refundConfirm: 'هل تريد طلب استرداد لهذا الحجز؟ يُعالج يدوياً وقد يستغرق بضعة أيام.',
+      cancelError: 'لم يعد بالإمكان إلغاء هذا الحجز.',
+      cancelFailed: 'تعذّر إلغاء الحجز.',
+    },
+    dashboard: {
+      title: 'لوحة التحكم',
+      greeting: 'مرحباً',
+      overline: 'لوحة التحكم',
+      welcomeTemplate: 'أهلاً، {name}',
+      loading: 'جارٍ تحميل لوحة التحكم',
+      statBookings: 'إجمالي الحجوزات',
+      statReviews: 'التقييمات المكتوبة',
+      statFavorites: 'الأماكن المحفوظة',
+      recentBookings: 'أحدث الحجوزات',
+      quickActions: 'إجراءات سريعة',
+      findHotels: 'ابحث عن فنادق',
+      myBookings: 'حجوزاتي',
+      emptyTitle: 'لا توجد حجوزات بعد',
+      emptyDesc: 'ابدأ الاستكشاف واحجز رحلتك الأولى.',
+      testnetLink: 'اختبار A2U (الشبكة التجريبية)',
+    },
+    wallet: {
+      title: 'محفظتي',
+      connect: 'ربط محفظة Pi',
+      connectDesc: 'اربط محفظة Pi للاطلاع على رصيدك وكسب مكافآت على كل حجز.',
+      noBrowser: 'متصفح Pi مطلوب',
+      overline: 'شبكة Pi',
+      titleEm: 'محفظتي',
+      piBrowserDesc: 'افتح Va Travel في متصفح Pi للوصول إلى محفظتك.',
+      connecting: 'جارٍ الاتصال…',
+      piUserLabel: 'مستخدم شبكة Pi',
+      piAccount: 'حساب شبكة Pi',
+      activePayment: 'دفعة نشطة',
+      paymentHistory: 'سجل المدفوعات',
+      noTransactions: 'لا توجد معاملات',
+      noTransactionsDesc: 'ستظهر مدفوعات Pi هنا بعد أول حجز لك.',
+    },
+  },
+  account: {
+    signInTitle: 'سجّل دخولك للمتابعة',
+    signInDesc: 'هذه الصفحة تعرض حسابك أنت: حجوزاتك والأماكن التي حفظتها. سجّل الدخول وستجد كل شيء هنا.',
+    signInCta: 'تسجيل الدخول',
+    loadErrorTitle: 'لم يتم تحميل هذه الصفحة',
+    loadErrorDesc: 'فشل الطلب ولم يتغيّر شيء. جرّب مرة أخرى بعد قليل.',
+    retry: 'إعادة المحاولة',
+    unknown: '—',
+    exploreHotels: 'استكشف الفنادق',
+    statusConfirmed: 'مؤكد',
+    statusPending: 'قيد الانتظار',
+    statusApproved: 'تمت الموافقة',
+    statusCompleted: 'مكتمل',
+    statusCancelled: 'ملغي',
+    statusFailed: 'فشل',
+    statusRefundRequested: 'طلب استرداد',
+    typeHotel: 'فندق',
+    typeAttraction: 'معلم',
+    typeRestaurant: 'مطعم',
+  },
+};
+
+const fr: Translations = {
+  nav: {
+    hotels: 'Hôtels',
+    attractions: 'Attractions',
+    restaurants: 'Restaurants',
+    cities: 'Villes',
+    favorites: 'Favoris',
+    profile: 'Profil',
+    aiAssistant: 'Assistant IA',
+    signIn: 'Connexion',
+    signUp: 'S\'inscrire',
+    dashboard: 'Tableau de bord',
+    signOut: 'Déconnexion',
+  },
+  header: {
+    subtitle: 'Plateforme de voyage mondiale',
+    piNetwork: 'Réseau Pi',
+    piConnected: 'Connecté',
+    notifTitle: 'Notifications',
+    notifMarkAllRead: 'Tout marquer comme lu',
+    notifEmpty: 'Aucune nouvelle notification',
+  },
+  ticker: [
+    '✈️ Vol Tokyo le moins cher aujourd\'hui : **420 $** depuis Le Caire',
+    '🏨 **Burj Al Arab** Dubaï : 35% de réduction cette semaine',
+    '🌡️ Météo aux Maldives : **29°C ☀️**',
+    '🛂 Visa gratuit pour la Turquie pour **90 pays**',
+    '💰 Bali 7 jours à partir de **1 200 $**',
+    '🌍 **Va Travel** disponible dans 180+ pays',
+  ],
+  bottomNav: {
+    home: 'Accueil',
+    explore: 'Explorer',
+    plan: 'Planifier',
+    ai: 'IA',
+    saved: 'Favoris',
+    me: 'Moi',
+  },
+  hero: {
+    tag: 'Propulsé par Pi · IA en premier · Mondial',
+    heading1: 'Le Monde',
+    heading2: 'Vous Attend',
+    heading3: '',
+    subheading: 'Découvrez des destinations extraordinaires. Réservez avec Pi. Des expériences sélectionnées par IA.',
+    searchPlaceholder: {
+      hotels: 'Rechercher des hôtels…',
+      attractions: 'Rechercher des attractions…',
+      restaurants: 'Rechercher des restaurants…',
+      ai: 'Demandez à l\'IA…',
+    },
+    search: 'Rechercher',
+    stats: {
+      countries: 'Pays',
+      properties: 'Propriétés',
+      travelers: 'Voyageurs',
+      payments: 'Paiements Pi',
+    },
+  },
+  features: {
+    sectionTag: 'Pourquoi Va Travel',
+    sectionTitle1: 'Voyage',
+    sectionTitle2: 'Réinventé',
+    items: [
+      { title: 'Voyage par IA', desc: 'Recommandations personnalisées par Claude AI, apprenant vos préférences.' },
+      { title: 'Portée Mondiale', desc: '180+ pays, 50 000+ propriétés et des millions d\'expériences à portée de main.' },
+      { title: 'Paiements Pi', desc: 'Réservez hôtels, circuits et restaurants avec Pi Network — l\'avenir des paiements.' },
+      { title: 'Annonces Vérifiées', desc: 'Chaque propriété est examinée manuellement pour garantir les meilleurs standards.' },
+      { title: 'Réservation Instantanée', desc: 'Disponibilité en temps réel et réservations confirmées en quelques secondes.' },
+      { title: 'Support Concierge', desc: 'Assistance multilingue 24h/24 par des experts humains et l\'IA.' },
+    ],
+  },
+  destinations: {
+    sectionTag: 'Destinations Populaires',
+    sectionTitle1: 'Où Allez-Vous',
+    sectionTitle2: 'Partir ?',
+    viewAll: 'Tout Voir',
+  },
+  howItWorks: {
+    sectionTag: 'Comment ça Marche',
+    sectionTitle1: 'Quatre Étapes vers',
+    sectionTitle2: 'l\'Aventure',
+    steps: [
+      { num: '01', title: 'Créer un Compte', desc: 'Inscrivez-vous avec votre Pi Wallet en quelques secondes.' },
+      { num: '02', title: 'Découvrir', desc: 'Parcourez les hôtels, restaurants et attractions sélectionnés par IA.' },
+      { num: '03', title: 'Réserver avec Pi', desc: 'Payez facilement avec Pi Network — la crypto la plus accessible.' },
+      { num: '04', title: 'Voyager & Gagner', desc: 'Profitez de votre voyage et gagnez des récompenses Pi.' },
+    ],
+    stats: {
+      bookingTime: '< 60s',
+      bookingTimeLabel: 'Temps de réservation moyen',
+      hiddenFees: '0%',
+      hiddenFeesLabel: 'Frais cachés',
+      support: '24/7',
+      supportLabel: 'Support disponible',
+    },
+  },
+  piIntegration: {
+    sectionTag: 'Intégration Pi Network',
+    sectionTitle: 'Payez avec Pi',
+    subheading: 'Va Travel est l\'une des premières plateformes de voyage de luxe intégrée nativement avec Pi Network.',
+    pillars: [
+      { title: 'Gagnez des Récompenses Pi', desc: 'Recevez des Pi pour chaque réservation, avis et parrainage.' },
+      { title: 'Paiements Sécurisés', desc: 'La blockchain Pi garantit que chaque transaction est transparente.' },
+      { title: 'Acceptation Mondiale', desc: 'Utilisez Pi dans des milliers de propriétés vérifiées dans le monde.' },
+      { title: 'Écosystème Croissant', desc: 'Faites partie de la plus grande communauté crypto avec 47M+ utilisateurs.' },
+    ],
+    steps: [
+      'Connectez votre Pi Wallet à votre compte Va Travel.',
+      'Parcourez et sélectionnez parmi des milliers d\'annonces vérifiées.',
+      'Confirmez votre réservation — payez instantanément avec Pi.',
+      'Voyagez, gagnez des récompenses, et laissez des avis vérifiés.',
+    ],
+    connectBtn: 'Connecter Pi Wallet',
+    stats: [
+      { suffix: 'M+', label: 'Utilisateurs Pi' },
+      { suffix: '+', label: 'Pays' },
+      { suffix: '%', label: 'Frais de Transaction' },
+      { suffix: '%', label: 'Sécurisé Blockchain' },
+    ],
+  },
+  footer: {
+    description: 'Plateforme de voyage mondiale propulsée par l\'IA sur Pi Network. Réservez, explorez et gagnez.',
+    sections: { explore: 'Explorer', account: 'Compte', company: 'Entreprise', legal: 'Légal' },
+    companyLinks: ['À propos', 'Blog', 'Carrières', 'Presse', 'Contact'],
+    legalLinks: ['Confidentialité', 'Conditions', 'Cookies', 'Confiance et sécurité', "Centre d'aide"],
+    newsletter: {
+      tag: 'Actualités Voyages',
+      desc: 'Obtenez des récompenses Pi exclusives et des actualités de destinations.',
+      placeholder: 'votre@email.com',
+      btn: 'S\'abonner',
+    },
+    copyright: 'Va Travel. Tous droits réservés.',
+    poweredBy: 'Propulsé par π Pi Network',
+    aiPowered: 'Propulsé par IA',
+  },
+  profile: {
+    title: 'Profil',
+    menuBookings: 'Mes Réservations',
+    menuPayments: 'Paiements et Portefeuille',
+    menuSettings: 'Paramètres',
+    menuSaved: 'Lieux Enregistrés',
+    guestName: 'Voyageur Invité',
+    welcomeBack: 'Bon retour',
+    signInPrompt: 'Connectez-vous pour débloquer toutes les fonctionnalités',
+    signOut: 'Déconnexion',
+    signInRegister: "Se connecter / S'inscrire",
+    loyalty: 'Fidélité',
+    goldMember: 'Membre Or',
+    points: 'points',
+    earnPoints: 'Réservez pour commencer à gagner des points',
+  },
+  favorites: {
+    emptyTitle: 'Aucun lieu enregistré pour le moment',
+    emptySub: "Appuyez sur ❤️ sur n'importe quelle destination sur la page d'accueil pour l'enregistrer ici",
+    emptyBtn: 'Explorer les destinations',
+    removeSaved: 'Retirer des favoris',
+  },
+  phase2: {
+    packTitle: 'Liste de Bagages IA',
+    packSub: "Indiquez votre destination à l'IA — obtenez une liste de bagages personnalisée.",
+    packDestPlaceholder: 'Destination (ex. Bali)',
+    days: 'jours',
+    packGenerate: 'Générer la Liste',
+    packGenerating: 'Génération de votre liste…',
+    packReadyTemplate: '✓ Liste prête pour votre voyage de {days} jours à {dest}',
+    packError: 'Impossible de générer la liste pour le moment. Réessayez.',
+    packStyles: ['🏖️ Plage', '🏙️ Ville', '🏔️ Montagne', '💼 Affaires'],
+    cmpTitle: 'Comparer les Destinations',
+    cmpSub: 'Comparez deux destinations côte à côte.',
+    cmpNow: 'Comparer Maintenant',
+    cmpAnalyzing: 'Analyse des deux destinations…',
+    cmpWinnerTemplate: '🏆 {winner} offre un meilleur rapport qualité-prix.',
+    cmpCriteria: 'Critère',
+    cmpPrice: '💰 Prix/nuit',
+    cmpWeather: '🌡️ Météo',
+    cmpFood: '🍽️ Cuisine',
+    cmpBeaches: '🏖️ Plages',
+    cmpCulture: '🏛️ Culture',
+    cmpSafety: '🛡️ Sécurité',
+    groupTitle: 'Planificateur de Voyage en Groupe',
+    groupSub: 'Ajoutez des membres du groupe — répartissez les coûts équitablement.',
+    memberName: 'Nom du membre',
+    add: 'Ajouter',
+    destination: 'Destination',
+    totalBudget: 'Budget total $',
+    planGroupTrip: 'Planifier le Voyage en Groupe',
+    groupPlanning: 'Planification de votre voyage en groupe…',
+    costSplitTemplate: '✓ Répartition des coûts : {amount}$/personne.',
+    perPerson: 'Par personne',
+    defaultMembers: ['Lucas', 'Emma'],
+    calTitle: 'Calendrier de Prix Intelligent',
+    calSub: 'Consultez les dates les moins chères sur le calendrier.',
+    openCalendar: 'Ouvrir le Calendrier',
+    cheap: 'Économique',
+    mid: 'Moyen',
+    high: 'Élevé',
+    weekdayAbbrev: ['Di','Lu','Ma','Me','Je','Ve','Sa'],
+    monthNames: ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'],
+  },
+  aiCards: {
+    langName: 'French',
+    moodTitle: 'Concierge IA Émotionnel',
+    moodSub: "Dites-moi comment vous vous sentez — l'IA trouve votre destination idéale.",
+    moodPlaceholder: 'Ou décrivez votre humeur librement…',
+    discover: 'Découvrir',
+    moodFinding: "L'IA recherche votre destination idéale…",
+    moodError: 'Impossible de contacter le service. Réessayez.',
+    visaTitle: 'Vérificateur de Visa Intelligent',
+    visaSub: 'Connaissez instantanément les exigences de visa pour tout passeport et destination.',
+    yourPassport: 'Votre passeport',
+    destinationLabel: 'Destination',
+    checkVisa: 'Vérifier le Visa',
+    visaDisclaimer: "Estimation IA, peut ne pas être à jour — vérifiez auprès de l'ambassade avant de voyager.",
+    visaChecking: 'Vérification des exigences de visa…',
+    visaError: 'Impossible de contacter le service actuellement.',
+    priceTitle: 'IA de Prévision des Prix',
+    priceSub: 'Prévision des prix sur 30 jours avec conseil de réservation IA.',
+    predict: 'Prédire',
+    priceAnalyzing: "L'IA analyse les tendances de prix…",
+    priceErrorTemplate: "Meilleure période de réservation : jour {bestIdx} — économisez jusqu'à {saving}%.",
+    voiceTitle: 'Traduction Vocale IA',
+    voiceSub: "Parlez ou tapez — l'IA traduit instantanément.",
+    speak: 'Parler',
+    translatePlaceholder: 'Ou tapez le texte à traduire…',
+    translateBtn: 'Traduire',
+    translationPlaceholder: 'La traduction apparaîtra ici.',
+    translating: 'Traduction…',
+    translateError: 'Traduction indisponible pour le moment.',
+    budgetTitle: 'Planificateur de Budget IA',
+    budgetSub: "Indiquez votre budget — l'IA le répartit intelligemment.",
+    budgetPlaceholder: 'Votre budget en USD',
+    plan: 'Planifier',
+    enterBudgetPrompt: 'Indiquez votre budget pour voir la répartition',
+    budgetAnalyzing: 'Analyse en cours…',
+    budgetError: 'Impossible de contacter le service actuellement.',
+    carbonTitle: 'Suivi de l\'Empreinte Carbone',
+    carbonSub: 'Calculez les émissions de votre voyage et compensez-les.',
+    from: 'De',
+    to: 'À',
+    economy: 'Économique ✈️',
+    business: 'Affaires 🎩',
+    firstClass: 'Première Classe 👑',
+    calculate: 'Calculer',
+    kgCO2: 'kg CO₂',
+    trees: 'Arbres',
+    offset: 'Compensation',
+    enterTripPrompt: 'Indiquez votre voyage pour calculer son empreinte',
+  },
+  search: {
+    overline: 'Recherche',
+    titlePlain: 'Résultats de',
+    titleEm: 'Recherche',
+    placeholder: 'Rechercher n\'importe quoi...',
+    searchBtn: 'Rechercher',
+    startTitle: 'Commencez la Recherche',
+    startSub: 'Tapez une destination, un nom d\'hôtel ou une attraction ci-dessus.',
+    resultsTemplate: '{count} résultats pour « {query} »',
+    noResultsTemplate: 'Aucun résultat pour « {query} »',
+    nothingFoundTitle: 'Aucun Résultat',
+    nothingFoundSub: 'Essayez un autre terme de recherche.',
+    foundTemplate: '{count} trouvés',
+    perNightUnit: '/ NUIT',
+    entryUnit: 'ENTRÉE',
+  },
+  home: {
+    badge: 'IA Réelle · Réservations Réelles · Paiement en Pi',
+    heroPart1: 'Voyagez', heroPart1Em: true,
+    heroPart2: 'Plus Malin.', heroPart2Em: false,
+    heroPart3: 'Vivez', heroPart3Em: true,
+    heroPart4: 'Plus Fort.', heroPart4Em: false,
+    subtitle: 'Planification par IA, prix en temps réel, réservation fluide de bout en bout — la plateforme de voyage la plus complète au monde.',
+    statDestinations: 'Destinations',
+    statHotels: 'Hôtels',
+    statTravelers: 'Voyageurs',
+    statLanguages: 'Langues',
+    tabHotels: 'Hôtels',
+    tabFlights: 'Vols',
+    tabPackages: 'Forfaits',
+    tabVisa: 'Visa',
+    soon: 'Bientôt',
+    destinationLabel: 'Destination',
+    destinationPlaceholder: 'Où allez-vous ?',
+    datesLabel: 'Dates',
+    selectDates: 'Choisir les dates',
+    guestsLabel: 'Voyageurs',
+    guestsValue: '2 Adultes · 1 Chambre',
+    searchBtn: "Rechercher avec l'IA",
+    flashDeals: 'Offres Flash',
+    exchangeRates: 'Taux de Change en Direct',
+    popularDestinations: 'Destinations Populaires',
+    viewAll: 'Voir tout →',
+    topHotels: 'Hôtels les Mieux Notés',
+    travelerReviews: 'Avis des Voyageurs',
+    more: 'Plus →',
+    aiFeatures: 'Fonctionnalités IA Exclusives',
+    phase2Features: 'Fonctionnalités Phase 2',
+    exclusiveToVa: 'Exclusif à Va Travel',
+    priceDrop: 'Baisse de Prix',
+    freeCancel: 'Annulation gratuite',
+    instantConfirm: 'Confirmation instantanée',
+    bookNow: 'Réserver →',
+    fromPrefix: 'À partir de ',
+    perNight: '/nuit',
+    ticker: [
+      "✈️ Vol Tokyo le moins cher aujourd'hui : <strong>420 $</strong> depuis Le Caire",
+      '🏨 <strong>Burj Al Arab</strong> Dubaï : 35% de réduction cette semaine',
+      '🌡️ Maldives maintenant : <strong>29°C ☀️</strong> — moment idéal',
+      "🛂 Visa gratuit pour la Turquie pour <strong>90 pays</strong> à l'arrivée",
+      '💰 Meilleure offre : Bali 7 jours dès <strong>1 200 $</strong>',
+      '🌍 <strong>Va Travel</strong> désormais disponible dans 180+ pays',
+    ],
+    categories: ['🔥 Tendance', '🏖️ Plages', '🏔️ Montagnes', '🏙️ Villes', '🌿 Nature', '🎭 Culture', '🍽️ Gastronomie'],
+  },
+  common: {
+    bookNow: 'Réserver',
+    viewAll: 'Tout Voir',
+    perNight: '/nuit',
+    perPerson: 'Par Personne',
+    freeEntry: 'Entrée Gratuite',
+    loading: 'Chargement',
+    notFound: 'Non Trouvé',
+    search: 'Rechercher',
+    filters: 'Filtres',
+    apply: 'Appliquer',
+    reset: 'Réinitialiser',
+    back: 'Retour',
+    share: 'Partager',
+    save: 'Sauvegarder',
+    close: 'Fermer',
+    next: 'Suivant',
+    prev: 'Précédent',
+    reviews: 'Avis',
+    writeReview: 'Écrire un Avis',
+    featured: 'En Vedette',
+    popular: 'Populaire',
+    comingSoon: 'Bientôt Disponible',
+  },
+  pages: {
+    about: { title: 'À Propos de Va Travel', subtitle: 'Notre Histoire' },
+    hotels: { title: 'Trouvez Votre Hôtel Idéal', subtitle: 'Explorer', searchPlaceholder: 'Rechercher hôtels, villes...' },
+    attractions: { title: 'Attractions Incroyables', subtitle: 'Découvrir', searchPlaceholder: 'Rechercher attractions...' },
+    restaurants: { title: 'Découvrez de Super Restaurants', subtitle: 'Gastronomie', searchPlaceholder: 'Rechercher restaurants, cuisines...' },
+    bookings: {
+      title: 'Mes Réservations',
+      empty: 'Pas Encore de Réservations',
+      emptyDesc: 'Vos prochains voyages apparaîtront ici.',
+      overline: 'Compte',
+      titleEm: 'Réservations',
+      emptyHint: 'Commencez à explorer les destinations et faites votre première réservation.',
+      exploreAttractions: 'Attractions',
+      cancel: 'Annuler',
+      cancelling: 'Annulation…',
+      requestRefund: 'Demander un remboursement',
+      requesting: 'Demande en cours…',
+      refundConfirm: 'Demander le remboursement de cette réservation ? Traitement manuel, quelques jours peuvent être nécessaires.',
+      cancelError: 'Cette réservation ne peut plus être annulée.',
+      cancelFailed: 'Annulation impossible.',
+    },
+    dashboard: {
+      title: 'Tableau de Bord',
+      greeting: 'Bienvenue',
+      overline: 'Tableau de bord',
+      welcomeTemplate: 'Bienvenue, {name}',
+      loading: 'Chargement du tableau de bord',
+      statBookings: 'Réservations',
+      statReviews: 'Avis rédigés',
+      statFavorites: 'Lieux enregistrés',
+      recentBookings: 'Réservations récentes',
+      quickActions: 'Actions rapides',
+      findHotels: 'Trouver des hôtels',
+      myBookings: 'Mes réservations',
+      emptyTitle: 'Aucune réservation',
+      emptyDesc: 'Commencez à explorer et réservez votre premier voyage.',
+      testnetLink: 'Test A2U (testnet)',
+    },
+    wallet: {
+      title: 'Mon Portefeuille',
+      connect: 'Connecter Pi Wallet',
+      connectDesc: 'Connectez votre portefeuille Pi pour voir votre solde et gagner des récompenses.',
+      noBrowser: 'Pi Browser Requis',
+      overline: 'Pi Network',
+      titleEm: 'Portefeuille',
+      piBrowserDesc: 'Ouvrez Va Travel dans Pi Browser pour accéder à votre portefeuille.',
+      connecting: 'Connexion…',
+      piUserLabel: 'Utilisateur Pi Network',
+      piAccount: 'Compte Pi Network',
+      activePayment: 'Paiement actif',
+      paymentHistory: 'Historique des paiements',
+      noTransactions: 'Aucune transaction',
+      noTransactionsDesc: 'Vos paiements Pi apparaîtront ici après votre première réservation.',
+    },
+  },
+  account: {
+    signInTitle: 'Connectez-vous pour continuer',
+    signInDesc: 'Cette page affiche votre compte : vos réservations et les lieux enregistrés. Connectez-vous et tout sera là.',
+    signInCta: 'Se connecter',
+    loadErrorTitle: 'Chargement impossible',
+    loadErrorDesc: 'La requête a échoué. Aucun changement effectué. Réessayez dans un instant.',
+    retry: 'Réessayer',
+    unknown: '—',
+    exploreHotels: 'Explorer les hôtels',
+    statusConfirmed: 'Confirmée',
+    statusPending: 'En attente',
+    statusApproved: 'Approuvé',
+    statusCompleted: 'Terminé',
+    statusCancelled: 'Annulée',
+    statusFailed: 'Échoué',
+    statusRefundRequested: 'Remboursement demandé',
+    typeHotel: 'Hôtel',
+    typeAttraction: 'Attraction',
+    typeRestaurant: 'Restaurant',
+  },
+};
+
+const es: Translations = {
+  nav: {
+    hotels: 'Hoteles',
+    attractions: 'Atracciones',
+    restaurants: 'Restaurantes',
+    cities: 'Ciudades',
+    favorites: 'Favoritos',
+    profile: 'Perfil',
+    aiAssistant: 'Asistente IA',
+    signIn: 'Iniciar Sesión',
+    signUp: 'Registrarse',
+    dashboard: 'Panel',
+    signOut: 'Cerrar Sesión',
+  },
+  header: {
+    subtitle: 'Plataforma de viajes global',
+    piNetwork: 'Red Pi',
+    piConnected: 'Conectado',
+    notifTitle: 'Notificaciones',
+    notifMarkAllRead: 'Marcar todo como leído',
+    notifEmpty: 'No hay notificaciones nuevas',
+  },
+  ticker: [
+    '✈️ Vuelo más barato a Tokio hoy: **$420** desde El Cairo',
+    '🏨 **Burj Al Arab** Dubái: 35% de descuento esta semana',
+    '🌡️ Clima en Maldivas: **29°C ☀️**',
+    '🛂 Visa gratis para Turquía en **90 países**',
+    '💰 Bali 7 días desde **$1,200**',
+    '🌍 **Va Travel** ya disponible en más de 180 países',
+  ],
+  bottomNav: {
+    home: 'Inicio',
+    explore: 'Explorar',
+    plan: 'Planear',
+    ai: 'IA',
+    saved: 'Guardados',
+    me: 'Yo',
+  },
+  hero: {
+    tag: 'Impulsado por Pi · IA Primero · Global',
+    heading1: 'El Mundo',
+    heading2: 'Te Espera',
+    heading3: '',
+    subheading: 'Descubre destinos extraordinarios. Reserva con Pi. Experiencias curadas por IA para el viajero exigente.',
+    searchPlaceholder: {
+      hotels: 'Buscar hoteles…',
+      attractions: 'Buscar atracciones…',
+      restaurants: 'Buscar restaurantes…',
+      ai: 'Pregunta a la IA…',
+    },
+    search: 'Buscar',
+    stats: {
+      countries: 'Países',
+      properties: 'Propiedades',
+      travelers: 'Viajeros',
+      payments: 'Pagos Pi',
+    },
+  },
+  features: {
+    sectionTag: 'Por Qué Va Travel',
+    sectionTitle1: 'Viaje',
+    sectionTitle2: 'Reinventado',
+    items: [
+      { title: 'Viaje con IA', desc: 'Recomendaciones personalizadas por Claude AI, aprendiendo tus preferencias.' },
+      { title: 'Alcance Global', desc: 'Más de 180 países, 50.000+ propiedades y millones de experiencias disponibles.' },
+      { title: 'Pagos Pi', desc: 'Reserva hoteles, tours y restaurantes con Pi Network — el futuro de los pagos de viaje.' },
+      { title: 'Listados Verificados', desc: 'Cada propiedad es revisada manualmente para garantizar los más altos estándares.' },
+      { title: 'Reserva Instantánea', desc: 'Disponibilidad en tiempo real y reservas confirmadas en segundos.' },
+      { title: 'Soporte Concierge', desc: 'Soporte multilingüe 24/7 de expertos humanos e IA.' },
+    ],
+  },
+  destinations: {
+    sectionTag: 'Destinos Populares',
+    sectionTitle1: '¿A Dónde Vas',
+    sectionTitle2: 'a Ir?',
+    viewAll: 'Ver Todo',
+  },
+  howItWorks: {
+    sectionTag: 'Cómo Funciona',
+    sectionTitle1: 'Cuatro Pasos hacia',
+    sectionTitle2: 'la Aventura',
+    steps: [
+      { num: '01', title: 'Crear Cuenta', desc: 'Regístrate con tu Pi Wallet en segundos. Sin tarjeta de crédito.' },
+      { num: '02', title: 'Descubrir', desc: 'Explora hoteles, restaurantes y atracciones curados por IA en todo el mundo.' },
+      { num: '03', title: 'Reservar con Pi', desc: 'Paga fácilmente con Pi Network — la cripto más accesible del mundo.' },
+      { num: '04', title: 'Viajar y Ganar', desc: 'Disfruta tu viaje y gana recompensas Pi por cada reserva y reseña.' },
+    ],
+    stats: {
+      bookingTime: '< 60s',
+      bookingTimeLabel: 'Tiempo promedio de reserva',
+      hiddenFees: '0%',
+      hiddenFeesLabel: 'Tarifas ocultas',
+      support: '24/7',
+      supportLabel: 'Soporte disponible',
+    },
+  },
+  piIntegration: {
+    sectionTag: 'Integración Pi Network',
+    sectionTitle: 'Paga con Pi',
+    subheading: 'Va Travel es una de las primeras plataformas de viajes de lujo integrada nativamente con Pi Network.',
+    pillars: [
+      { title: 'Gana Recompensas Pi', desc: 'Recibe Pi por cada reserva, reseña y referido en la plataforma.' },
+      { title: 'Pagos Seguros', desc: 'La blockchain de Pi garantiza que cada transacción sea transparente.' },
+      { title: 'Aceptación Global', desc: 'Usa Pi en miles de propiedades y experiencias verificadas en todo el mundo.' },
+      { title: 'Ecosistema en Crecimiento', desc: 'Sé parte de la comunidad cripto más grande con 47M+ usuarios activos.' },
+    ],
+    steps: [
+      'Conecta tu Pi Wallet a tu cuenta de Va Travel.',
+      'Explora y selecciona entre miles de listados verificados.',
+      'Confirma tu reserva — paga instantáneamente con Pi.',
+      'Viaja, gana recompensas y deja reseñas verificadas.',
+    ],
+    connectBtn: 'Conectar Pi Wallet',
+    stats: [
+      { suffix: 'M+', label: 'Usuarios Pi' },
+      { suffix: '+', label: 'Países' },
+      { suffix: '%', label: 'Tarifas de Transacción' },
+      { suffix: '%', label: 'Seguridad Blockchain' },
+    ],
+  },
+  footer: {
+    description: 'Plataforma de viajes global con IA construida sobre Pi Network. Reserva, explora y gana.',
+    sections: { explore: 'Explorar', account: 'Cuenta', company: 'Empresa', legal: 'Legal' },
+    companyLinks: ['Sobre nosotros', 'Blog', 'Empleo', 'Prensa', 'Contacto'],
+    legalLinks: ['Privacidad', 'Términos', 'Cookies', 'Confianza y seguridad', 'Centro de ayuda'],
+    newsletter: {
+      tag: 'Actualizaciones de Viaje',
+      desc: 'Obtén recompensas Pi exclusivas y noticias de destinos.',
+      placeholder: 'tu@email.com',
+      btn: 'Suscribirse',
+    },
+    copyright: 'Va Travel. Todos los derechos reservados.',
+    poweredBy: 'Impulsado por π Pi Network',
+    aiPowered: 'Con IA',
+  },
+  profile: {
+    title: 'Perfil',
+    menuBookings: 'Mis Reservas',
+    menuPayments: 'Pagos y Billetera',
+    menuSettings: 'Configuración',
+    menuSaved: 'Lugares Guardados',
+    guestName: 'Viajero Invitado',
+    welcomeBack: 'Bienvenido de nuevo',
+    signInPrompt: 'Inicia sesión para desbloquear todas las funciones',
+    signOut: 'Cerrar Sesión',
+    signInRegister: 'Iniciar Sesión / Registrarse',
+    loyalty: 'Fidelidad',
+    goldMember: 'Miembro Oro',
+    points: 'puntos',
+    earnPoints: 'Reserva para empezar a ganar puntos',
+  },
+  favorites: {
+    emptyTitle: 'Aún no hay lugares guardados',
+    emptySub: 'Toca ❤️ en cualquier destino de la página principal para guardarlo aquí',
+    emptyBtn: 'Explorar destinos',
+    removeSaved: 'Quitar de guardados',
+  },
+  phase2: {
+    packTitle: 'Lista de Equipaje con IA',
+    packSub: 'Dile a la IA tu destino — obtén una lista de equipaje personalizada.',
+    packDestPlaceholder: 'Destino (ej. Bali)',
+    days: 'días',
+    packGenerate: 'Generar Lista de Equipaje',
+    packGenerating: 'Generando tu lista…',
+    packReadyTemplate: '✓ Lista lista para tu viaje de {days} días a {dest}',
+    packError: 'No se pudo generar la lista ahora. Inténtalo de nuevo.',
+    packStyles: ['🏖️ Playa', '🏙️ Ciudad', '🏔️ Montaña', '💼 Negocios'],
+    cmpTitle: 'Comparar Destinos',
+    cmpSub: 'Compara dos destinos uno al lado del otro.',
+    cmpNow: 'Comparar Ahora',
+    cmpAnalyzing: 'Analizando ambos destinos…',
+    cmpWinnerTemplate: '🏆 {winner} ofrece mejor relación calidad-precio.',
+    cmpCriteria: 'Criterio',
+    cmpPrice: '💰 Precio/noche',
+    cmpWeather: '🌡️ Clima',
+    cmpFood: '🍽️ Gastronomía',
+    cmpBeaches: '🏖️ Playas',
+    cmpCulture: '🏛️ Cultura',
     cmpSafety: '🛡️ Seguridad',
     groupTitle: 'Planificador de Viajes en Grupo',
     groupSub: 'Añade miembros del grupo — divide los costos de forma justa.',
