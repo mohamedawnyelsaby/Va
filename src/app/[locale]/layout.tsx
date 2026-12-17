@@ -97,9 +97,30 @@ function siteUrl(): URL {
   try { return new URL(raw); } catch { return new URL('https://va-pied.vercel.app'); }
 }
 
-export const metadata: Metadata = {
-  title: { default: 'Va Travel — Beyond Every Horizon', template: '%s | Va Travel' },
-  description: 'Trip planning with Va Travel. Hotel bookings are not open yet.',
+// The title and the description follow the page's language: an Arabic page
+// used to carry the English title in the tab, in search results and in every
+// link preview.
+const SITE_COPY = {
+  en: {
+    title: 'Va Travel — Beyond Every Horizon',
+    description: 'Trip planning with Va Travel. Hotel bookings are not open yet.',
+  },
+  ar: {
+    title: 'Va Travel — أبعد من كل أفق',
+    description: 'تخطيط الرحلات مع Va Travel. حجوزات الفنادق غير متاحة بعد.',
+  },
+} as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const copy = SITE_COPY[locale === 'ar' ? 'ar' : 'en'];
+  return buildMetadata(copy);
+}
+
+function buildMetadata(copy: { title: string; description: string }): Metadata {
+  return {
+  title: { default: copy.title, template: '%s | Va Travel' },
+  description: copy.description,
   manifest: '/manifest.json',
   // Each deployment (Testnet / Mainnet) advertises its own address in link previews.
   metadataBase: siteUrl(),
@@ -108,7 +129,8 @@ export const metadata: Metadata = {
     'apple-mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-status-bar-style': 'black-translucent',
   },
-};
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
