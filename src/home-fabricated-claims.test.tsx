@@ -86,7 +86,7 @@ describe('the home page shows no invented carbon figure', () => {
 
     // The cards that are real are still there — this is a deletion, not a wipe.
     expect(text).toContain('Emotional AI Concierge');
-    expect(text).toContain('AI Budget Planner');
+    expect(text).not.toContain('AI Budget Planner');
 
     for (const pattern of CARBON_EN) {
       expect(text, `homepage still shows ${pattern}`).not.toMatch(pattern);
@@ -97,7 +97,7 @@ describe('the home page shows no invented carbon figure', () => {
     const text = await renderHome('ar', 'مميزات الذكاء الاصطناعي الحصرية');
 
     expect(text).toContain('مستشار AI العاطفي');
-    expect(text).toContain('مخطط الميزانية الذكي');
+    expect(text).not.toContain('مخطط الميزانية الذكي');
 
     for (const pattern of CARBON_AR) {
       expect(text, `homepage still shows ${pattern}`).not.toMatch(pattern);
