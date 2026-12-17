@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { getA2UNetworkConfig, sendA2UPayment } from '@/lib/pi-network/a2u';
+import { A2UPostSubmitError, getA2UNetworkConfig, sendA2UPayment } from '@/lib/pi-network/a2u';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -66,5 +66,90 @@ describe('a2u refuses to run when misconfigured (before any network call)', () =
     vi.stubEnv('PI_TESTNET_WALLET_SEED', 'x');
     await expect(sendA2UPayment({ ...params, amount: -5 })).rejects.toThrow('Invalid amount');
     await expect(sendA2UPayment({ ...params, amount: Number.NaN })).rejects.toThrow('Invalid amount');
+  });
+});
+
+// ── submit failures ────────────────────────────────────────────────────────
+// A submit that fails after the transaction was handed to the network cannot
+// be told apart from one that went through: a timeout, a reset or a 5xx all
+// look the same. The caller must keep its refund claim in that case, so this
+// module must never report "nothing was transferred" and must never cancel the
+// Pi payment on the assumption that nothing moved.
+const net = vi.hoisted(() => ({
+  post: vi.fn(),
+  submit: vi.fn(),
+  loadAccount: vi.fn(),
+}));
+
+vi.mock('axios', () => ({ default: { post: net.post, isAxiosError: () => false } }));
+
+vi.mock('stellar-sdk', () => {
+  class Server {
+    loadAccount(...args: unknown[]) {return net.loadAccount(...args);}
+    fetchBaseFee() {return Promise.resolve(100);}
+    fetchTimebounds() {return Promise.resolve({});}
+    submitTransaction(...args: unknown[]) {return net.submit(...args);}
+  }
+  class TransactionBuilder {
+    addOperation() {return this;}
+    addMemo() {return this;}
+    build() {return { sign: () => undefined };}
+  }
+  return {
+    Horizon: { Server },
+    Keypair: {
+      fromSecret: (secret: string) => {
+        if (!/^S[A-Z2-7]{55}$/.test(secret)) {throw new Error('invalid secret');}
+        return { publicKey: () => 'GAPPWALLET' };
+      },
+    },
+    TransactionBuilder,
+    Operation: { payment: () => ({}) },
+    Asset: { native: () => ({}) },
+    Memo: { text: () => ({}) },
+  };
+});
+
+describe('a2u submit failures', () => {
+  const params = { uid: 'some-uid', amount: 0.01, memo: 'refund' };
+  const setup = () => {
+    vi.stubEnv('PI_SANDBOX', 'true');
+    vi.stubEnv('PI_API_KEY', 'key');
+    vi.stubEnv('PI_TESTNET_WALLET_SEED', `S${'A'.repeat(55)}`);
+    net.post.mockReset();
+    net.post.mockResolvedValue({ data: { identifier: 'pi-pay-1', to_address: 'GDEST' } });
+    net.submit.mockReset();
+    net.loadAccount.mockReset();
+    net.loadAccount.mockResolvedValue({});
+  };
+  const cancelled = () => net.post.mock.calls.some((c) => String(c[0]).endsWith('/cancel'));
+
+  it('an ambiguous submit keeps the money claim: A2UPostSubmitError, no cancel', async () => {
+    setup();
+    net.submit.mockRejectedValue(new Error('timeout of 20000ms exceeded'));
+
+    const err = await sendA2UPayment(params).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(A2UPostSubmitError);
+    expect((err as A2UPostSubmitError).identifier).toBe('pi-pay-1');
+    expect(cancelled()).toBe(false);
+  });
+
+  it('a submit that returns without a txid is treated the same way, not as a clean failure', async () => {
+    setup();
+    net.submit.mockResolvedValue({});
+
+    const err = await sendA2UPayment(params).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(A2UPostSubmitError);
+    expect(cancelled()).toBe(false);
+  });
+
+  it('a failure BEFORE the submit is still a clean failure: plain error and the Pi payment is cancelled', async () => {
+    setup();
+    net.loadAccount.mockRejectedValue(new Error('horizon unreachable'));
+
+    const err = await sendA2UPayment(params).catch((e: Error) => e);
+    expect(err).not.toBeInstanceOf(A2UPostSubmitError);
+    expect((err as Error).message).toContain('Blockchain submission failed');
+    expect(cancelled()).toBe(true);
   });
 });
