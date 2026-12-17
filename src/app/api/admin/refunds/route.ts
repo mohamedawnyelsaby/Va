@@ -5,6 +5,15 @@
 //
 //   GET  /api/admin/refunds?state=requested|processing|refunded|all
 //   POST /api/admin/refunds  { paymentId, action: 'send' | 'mark_manual', txid?, note? }
+//   POST /api/admin/refunds  { bookingId, action: 'request', reason }
+//   POST /api/admin/refunds  { bookingId, action: 'refund_manual', txid, reason }
+//
+// The booking forms exist because the user-facing cancel path only accepts a
+// refund request while the stay is still in the future, so a booking that has
+// already started had no way to be refunded by anyone. 'request' records the
+// request for a booking in any state; 'refund_manual' records it and then hands
+// the txid of a refund sent from the Pi Wallet to the same manual refund path
+// the paymentId form uses.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -12,7 +21,13 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { RefundError, markRefundedManually, processRefund } from '@/lib/payments/refund';
+import {
+  RefundError,
+  markRefundedManually,
+  processRefund,
+  refundBookingManually,
+  requestRefundForBooking,
+} from '@/lib/payments/refund';
 
 export const dynamic = 'force-dynamic';
 // A refund sends Pi on-chain (create payment + submit + complete), which can
@@ -28,6 +43,17 @@ const bodySchema = z.discriminatedUnion('action', [
     paymentId: z.string().min(1).max(64),
     txid: z.string().min(8).max(200),
     note: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    action: z.literal('request'),
+    bookingId: z.string().min(1).max(64),
+    reason: z.string().trim().min(3).max(500),
+  }),
+  z.object({
+    action: z.literal('refund_manual'),
+    bookingId: z.string().min(1).max(64),
+    txid: z.string().min(8).max(200),
+    reason: z.string().trim().min(3).max(500),
   }),
 ]);
 
@@ -82,12 +108,25 @@ export async function POST(request: NextRequest) {
     const result =
       body.action === 'send'
         ? await processRefund({ paymentId: body.paymentId, adminId: guard.userId })
-        : await markRefundedManually({
-            paymentId: body.paymentId,
-            adminId: guard.userId,
-            txid: body.txid,
-            note: body.note,
-          });
+        : body.action === 'mark_manual'
+          ? await markRefundedManually({
+              paymentId: body.paymentId,
+              adminId: guard.userId,
+              txid: body.txid,
+              note: body.note,
+            })
+          : body.action === 'request'
+            ? await requestRefundForBooking({
+                bookingId: body.bookingId,
+                adminId: guard.userId,
+                reason: body.reason,
+              })
+            : await refundBookingManually({
+                bookingId: body.bookingId,
+                adminId: guard.userId,
+                txid: body.txid,
+                reason: body.reason,
+              });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     if (error instanceof RefundError) {
