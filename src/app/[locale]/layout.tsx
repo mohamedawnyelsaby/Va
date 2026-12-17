@@ -99,7 +99,8 @@ function siteUrl(): URL {
 
 export const metadata: Metadata = {
   title: { default: 'Va Travel — Beyond Every Horizon', template: '%s | Va Travel' },
-  description: 'AI-powered luxury travel platform with Pi Network payments.',
+  description: 'Trip planning with Va Travel. Hotel bookings are not open yet.',
+  manifest: '/manifest.json',
   // Each deployment (Testnet / Mainnet) advertises its own address in link previews.
   metadataBase: siteUrl(),
   other: {
