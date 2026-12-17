@@ -9,7 +9,6 @@
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './page.module.css';
-import { parseStayParams, stayQuery } from '@/lib/stay';
 
 interface Stay { destination: string; checkIn?: string; checkOut?: string; guests?: number }
 interface Message {
@@ -25,6 +24,7 @@ interface Words {
   subtitle: string; headline: string; sub: string; placeholder: string; newChat: string;
   copy: string; copied: string; retry: string; disclaimer: string; errorText: string; send: string;
   findHotels: (destination: string) => string;
+  planTrip?: (destination: string) => string;
   suggestions: string[];
 }
 
@@ -32,12 +32,12 @@ const WORDS: Record<string, Words> = {
   en: { subtitle: 'Your travel assistant', headline: 'Where to next?', sub: 'Ask about hotels, trips and plans. I answer in your language.',
     placeholder: 'Ask anything about your trip…', newChat: 'New chat', copy: 'Copy', copied: 'Copied', retry: 'Try again', send: 'Send',
     disclaimer: 'AI can make mistakes. Check prices and details before you travel.', errorText: 'Something went wrong. Please try again.',
-    findHotels: (d) => `Find hotels in ${d}`,
+    findHotels: (d) => `Find hotels in ${d}`, planTrip: (d) => `Build a 5-day plan for ${d}`,
     suggestions: ['🏖️ Plan a 3-day trip to Dubai', '🏨 Best hotels in Paris', '💸 Budget stays in Tokyo', '🗽 What to do in New York'] },
-  ar: { subtitle: 'مساعد السفر الذكي', headline: 'إلى أين الوجهة؟', sub: 'اسأل عن الفنادق والرحلات والخطط. أجيب بلغتك.',
+  ar: { subtitle: 'مساعد السفر الذكي', headline: 'إلى أين تسافر؟', sub: 'اسأل عن الفنادق والرحلات والخطط. أجيب بلغتك.',
     placeholder: 'اسأل عن رحلتك…', newChat: 'محادثة جديدة', copy: 'نسخ', copied: 'تم النسخ', retry: 'حاول مجدداً', send: 'إرسال',
     disclaimer: 'قد يخطئ الذكاء الاصطناعي. تحقق من الأسعار والتفاصيل قبل السفر.', errorText: 'حدث خطأ ما. حاول مرة أخرى.',
-    findHotels: (d) => `ابحث عن فنادق في ${d}`,
+    findHotels: (d) => `ابحث عن فنادق في ${d}`, planTrip: (d) => `ابنِ خطة ٥ أيام في ${d}`,
     suggestions: ['🏖️ خطط لي رحلة 3 أيام إلى دبي', '🏨 أفضل الفنادق في باريس', '💸 إقامة اقتصادية في طوكيو', '🗽 ماذا أفعل في نيويورك'] },
   fr: { subtitle: 'Votre assistant voyage', headline: 'Où partons-nous ?', sub: 'Posez vos questions sur les hôtels et les voyages. Je réponds dans votre langue.',
     placeholder: 'Posez une question sur votre voyage…', newChat: 'Nouveau chat', copy: 'Copier', copied: 'Copié', retry: 'Réessayer', send: 'Envoyer',
@@ -328,15 +328,16 @@ export default function AIPage({ params }: Props) {
     }
   };
 
-  const hotelsHref = (s: Stay): string => {
-    const stay = parseStayParams(new URLSearchParams({
-      ...(s.checkIn ? { checkIn: s.checkIn } : {}),
-      ...(s.checkOut ? { checkOut: s.checkOut } : {}),
-      ...(s.guests ? { guests: String(s.guests) } : {}),
-    }).toString());
-    const sp = new URLSearchParams(stayQuery(stay));
-    sp.set('q', s.destination);
-    return `/${locale}/hotels?${sp.toString()}`;
+  // The chat used to send the traveller to the hotel list, which has no
+  // listings while the catalogue is closed. It now hands the brief to the
+  // planner, which can actually do something with it.
+  const planHref = (s: Stay): string => {
+    const sp = new URLSearchParams();
+    if (s.destination) {sp.set('destination', s.destination);}
+    if (s.checkIn) {sp.set('start', s.checkIn);}
+    if (s.checkOut) {sp.set('end', s.checkOut);}
+    if (s.guests) {sp.set('travellers', String(Math.min(12, Math.max(1, s.guests))));}
+    return `/${locale}/plan?${sp.toString()}`;
   };
 
   const lastIndex = messages.length - 1;
@@ -396,7 +397,9 @@ export default function AIPage({ params }: Props) {
                       <span className={styles.time}>{m.time}</span>
                     </div>
                     {m.stay && idx === lastIndex && (
-                      <Link href={hotelsHref(m.stay)} className={styles.cta}>🏨 {w.findHotels(m.stay.destination)}</Link>
+                      <Link href={planHref(m.stay)} className={styles.cta}>
+                        ✨ {(w.planTrip ?? ((destination: string) => `Build a plan for ${destination}`))(m.stay.destination)}
+                      </Link>
                     )}
                   </div>
                 </div>
