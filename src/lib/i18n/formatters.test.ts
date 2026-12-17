@@ -83,11 +83,10 @@ describe('numbers and money follow the locale', () => {
     expect(formatList(['a', 'b'], 'en')).toBe('a and b');
   });
 
-  it('formats money in the locale, in the currency it is given', () => {
-    expect(formatCurrency(420, 'USD', 'en')).toBe('$420');
-    expect(formatCurrency(420, 'USD', 'ar')).toContain('US$');
-    expect(formatCurrency(420, 'USD', 'ar')).toContain('420');
-    expect(formatCurrency(19.99, 'EUR', 'en')).toBe('€19.99');
+  it('formats monetary values in Pi, never in the source fiat currency', () => {
+    expect(formatCurrency(420, 'USD', 'en')).toBe('π 420');
+    expect(formatCurrency(420, 'USD', 'ar')).toContain('π');
+    expect(formatCurrency(19.99, 'EUR', 'en')).toBe('π 19.99');
   });
 });
 
