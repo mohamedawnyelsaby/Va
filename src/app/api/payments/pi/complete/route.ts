@@ -115,6 +115,9 @@ export async function POST(request: NextRequest) {
     if (!piPayment.status?.developer_approved) {problems.push('not approved on Pi');}
     if (!piPayment.transaction?.txid) {problems.push('no transaction recorded yet');}
     else if (piPayment.transaction.txid !== txid) {problems.push('txid mismatch');}
+    // Same bar the webhook and the reconciler already apply: a txid Pi has not
+    // verified is not money that moved, and must never mark a booking paid.
+    else if (!piPayment.transaction.verified) {problems.push('transaction not verified');}
 
     if (problems.length > 0) {
       logger.warn(`[${requestId}] Completion rejected: ${problems.join(', ')}`);
