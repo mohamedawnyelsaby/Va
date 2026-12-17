@@ -83,6 +83,61 @@ export function computeHotelTotal(params: {
   return round2(subtotal * (1 + TAX_RATE));
 }
 
+/**
+ * A fully priced hotel stay: the amount charged plus the lines that add up to it.
+ * `total` is computeHotelTotal()'s result, unchanged and never re-derived here.
+ */
+export interface HotelQuote {
+  /** The room the price was resolved for (an unknown type throws, it never guesses). */
+  roomType: string;
+  nightlyPrice: number;
+  nights: number;
+  rooms: number;
+  /** nightlyPrice x nights x rooms, to the cent. Display line only. */
+  subtotal: number;
+  /** What the service fee adds, to the cent: total - subtotal. Display line only. */
+  tax: number;
+  /** THE amount charged for this stay. */
+  total: number;
+  /** Declared inventory for the room type, when the catalogue declares one. */
+  totalRooms?: number;
+}
+
+/**
+ * Prices one stay, once. The hotel page renders what this returns and
+ * /api/bookings charges what this returns, so the number a visitor reads and
+ * the number taken for the same booking cannot drift apart: they are the same
+ * call, on the same catalogue row, with the same room resolution.
+ *
+ * The room price comes from the hotel row (resolveNightlyPrice), never from a
+ * price the caller supplies, so a tampered or stale client can't move the
+ * number either way.
+ */
+export function computeHotelQuote(params: {
+  hotel: { pricePerNight: number; roomTypes: unknown[] };
+  roomType?: string;
+  nights: number;
+  rooms: number;
+}): HotelQuote {
+  const room = resolveNightlyPrice(params.hotel, params.roomType);
+  const total = computeHotelTotal({
+    nightlyPrice: room.price,
+    nights: params.nights,
+    rooms: params.rooms,
+  });
+  const subtotal = round2(room.price * params.nights * params.rooms);
+  return {
+    roomType: room.roomType,
+    nightlyPrice: room.price,
+    nights: params.nights,
+    rooms: params.rooms,
+    subtotal,
+    tax: round2(total - subtotal),
+    total,
+    totalRooms: room.totalRooms,
+  };
+}
+
 const warnedRates = new Set<string>();
 
 /**
