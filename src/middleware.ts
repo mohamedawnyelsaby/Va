@@ -211,7 +211,7 @@ export async function middleware(request: NextRequest) {
   // Allow framing from Pi Browser
   response.headers.set(
     'Content-Security-Policy',
-    "frame-ancestors 'self' https://*.minepi.com https://app-cdn.minepi.com"
+    "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://app-cdn.minepi.com"
   );
 
   return response;
