@@ -335,6 +335,7 @@ html[lang="ar"] :lang(ar):not([lang="en"]):not([dir="ltr"]){letter-spacing:norma
 .ticker-item strong{color:var(--g)}
 
 /* ══ BTNS ══ */
+button:disabled{opacity:.55;cursor:not-allowed}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:var(--p-1);background:var(--s2);border:1px solid var(--bd);border-radius:var(--rPill);font-size:var(--fs-sm);font-weight:600;cursor:pointer;color:var(--t);transition:.18s;user-select:none;font-family:inherit}
 .pill:hover{background:var(--gdim);border-color:var(--gglow);color:var(--g)}
 .tgl{width:40px;height:22px;background:var(--s3);border-radius:var(--rPill);position:relative;cursor:pointer;border:1px solid var(--bd);flex-shrink:0}

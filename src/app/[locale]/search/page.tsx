@@ -38,6 +38,7 @@ interface SearchResults {
   cities: SearchCityItem[];
   attractions: SearchResultItem[];
   restaurants: SearchResultItem[];
+  catalogueOpen?: boolean;
 }
 
 function SkeletonRow() {
@@ -106,9 +107,6 @@ function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: 
             <div className="vg-stat-num" style={{ fontSize: '0.9rem' }}>{formatCurrency(item.ticketPrice, item.currency)}</div>
             <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: 'var(--vg-text-3)' }}>{sr.entryUnit}</div>
           </div>
-        )}
-        {item.priceRange && (
-          <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.9rem', color: 'var(--vg-gold)' }}>{item.priceRange}</div>
         )}
       </div>
     </Link>
@@ -225,6 +223,9 @@ function SearchContent() {
           <div style={{ textAlign: 'center', padding: '5rem 2rem' }}>
             <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>{sr.startTitle}</div>
             <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>{sr.startSub}</p>
+            <p role="status" style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>
+              {ar ? 'يمكنك استكشاف الوجهات. حجوزات الفنادق غير متاحة حالياً.' : 'Explore destinations and plan your trip. Hotel bookings are not open yet.'}
+            </p>
           </div>
         )}
 
@@ -232,6 +233,12 @@ function SearchContent() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
             {Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)}
           </div>
+        )}
+
+        {!loading && results && currentQuery && results.catalogueOpen === false && (
+          <p role="status" aria-live="polite" style={{ color: 'var(--vg-text-3)', marginBottom: '1rem' }}>
+            {ar ? 'قوائم الفنادق والحجوزات غير متاحة حالياً.' : 'Hotel listings and bookings are not open yet.'}
+          </p>
         )}
 
         {!loading && results && currentQuery && (
@@ -249,13 +256,21 @@ function SearchContent() {
 
             {total === 0 && (
               <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-                <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>{sr.nothingFoundTitle}</div>
-                <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>{sr.nothingFoundSub}</p>
+                <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>
+                  {results.catalogueOpen === false
+                    ? (ar ? 'حجوزات الفنادق غير متاحة بعد' : 'Hotel bookings are not open yet')
+                    : sr.nothingFoundTitle}
+                </div>
+                <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>
+                  {results.catalogueOpen === false
+                    ? (ar ? 'لا توجد قوائم فندقية قابلة للحجز حالياً.' : 'There are no bookable hotel listings right now.')
+                    : sr.nothingFoundSub}
+                </p>
               </div>
             )}
 
             {SECTIONS.map(({ key, label, icon: Icon }) => {
-              const items = results[key as keyof Omit<SearchResults, 'query'>];
+              const items: SearchResultItem[] | SearchCityItem[] = results[key as 'hotels' | 'cities' | 'attractions' | 'restaurants'] || [];
               if (!items?.length) {return null;}
               return (
                 <div key={key} style={{ marginBottom: '2.5rem' }}>
@@ -268,8 +283,8 @@ function SearchContent() {
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
                     {key === 'cities'
-                      ? items.map((item) => <CityCard key={item.id} city={item as SearchCityItem} locale={locale} />)
-                      : items.map((item) => <ResultCard key={item.id} item={item as SearchResultItem} type={key} locale={locale} sr={sr} />)
+                      ? (items as SearchCityItem[]).map((item) => <CityCard key={item.id} city={item} locale={locale} />)
+                      : (items as SearchResultItem[]).map((item) => <ResultCard key={item.id} item={item} type={key} locale={locale} sr={sr} />)
                     }
                   </div>
                 </div>

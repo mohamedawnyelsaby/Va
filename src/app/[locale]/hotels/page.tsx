@@ -47,6 +47,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [catalogueOpen, setCatalogueOpen] = useState<boolean | null>(null);
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -104,6 +105,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
       setHotels(data.hotels || []);
       setTotal(data.pagination?.total ?? 0);
       setTotalPages(data.pagination?.totalPages ?? 1);
+      setCatalogueOpen(data.pagination?.limit !== 0);
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {return;}
       setError(true);
@@ -198,8 +200,10 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
       )}
 
       {!loading && !error && hotels.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--vg-text-3)' }}>
-          {isAr ? 'لا توجد فنادق مطابقة لبحثك.' : 'No hotels match your search.'}
+        <div role="status" aria-live="polite" style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--vg-text-3)' }}>
+          {catalogueOpen === false
+            ? (isAr ? 'قوائم الفنادق والحجوزات غير متاحة حالياً.' : 'Hotel listings and bookings are not open yet.')
+            : (isAr ? 'لا توجد فنادق مطابقة لبحثك.' : 'No hotels match your search.')}
         </div>
       )}
 

@@ -7,8 +7,7 @@
 // (nothing was changed, retry), and only a real, empty 200 says "no bookings".
 
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, CheckCircle, Clock, AlertCircle, ArrowRight, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
-import Link from 'next/link';
+import { Calendar, CheckCircle, Clock, AlertCircle, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils';
 import { formatShortDate } from '@/lib/i18n/formatters';
@@ -236,17 +235,9 @@ export default function BookingsPage() {
             <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1rem', lineHeight: 1.7 }}>
               {bk.emptyDesc}
             </p>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '2rem' }}>
+            <p role="status" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '0', lineHeight: 1.7 }}>
               {bk.emptyHint}
             </p>
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link href={`/${locale}/hotels`} className="vg-btn-primary" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                {acct.exploreHotels} <ArrowRight size={13} />
-              </Link>
-              <Link href={`/${locale}/attractions`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>
-                {bk.exploreAttractions}
-              </Link>
-            </div>
           </div>
         ) : (
           <>

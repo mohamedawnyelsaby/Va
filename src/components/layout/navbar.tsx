@@ -67,14 +67,6 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
     window.location.href = segments.join('/') || `/${code}`;
   }
 
-  function handlePiClick() {
-    if (!pi.isAuthenticated) {
-      pi.authenticate().catch(() => {
-        /* surfaced via toast provider elsewhere; nothing else to do here */
-      });
-    }
-  }
-
   return (
     <header className="hdr">
       <Link href={`/${locale}`} className="logo">
@@ -149,13 +141,13 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           )}
         </div>
 
-        <button
+        <Link
+          href={pi.isAuthenticated ? `/${locale}/dashboard` : `/${locale}/auth/signin`}
           className={`pill${pi.isAuthenticated ? ' pill-on' : ''}`}
-          onClick={handlePiClick}
           aria-label={pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}
         >
           <span aria-hidden>π</span> <span className="pill-txt">{pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}</span>
-        </button>
+        </Link>
 
         <div
           className="tgl"

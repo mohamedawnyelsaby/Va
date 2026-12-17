@@ -83,7 +83,7 @@ describe('bookings', () => {
     page = await mount(<BookingsPage />, () => document.body.textContent!.includes('فندق النيل'));
 
     const text = page.text();
-    expect(text).toContain('مؤكد');
+    expect(text).toContain('تم الدفع · لم يتأكد حجز');
     expect(text).toContain('فندق');
 
     const arabicDate = new Intl.DateTimeFormat('ar', { year: 'numeric', month: 'short', day: 'numeric' })

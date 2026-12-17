@@ -33,21 +33,16 @@ function StatCard({ num, label, icon: Icon, accent = false }: { num: number | st
   );
 }
 
-function EmptyBookings({ locale, title, desc, cta }: { locale: string; title: string; desc: string; cta: string }) {
+function EmptyBookings({ title, desc }: { title: string; desc: string }) {
   return (
     <div style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
       <div style={{ width: '52px', height: '52px', border: '1px solid var(--vg-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.2rem', color: 'var(--vg-text-3)' }}>
         <Calendar size={22} />
       </div>
       <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{title}</div>
-      <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1.5rem', lineHeight: 1.7 }}>
+      <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', margin: 0, lineHeight: 1.7 }}>
         {desc}
       </p>
-      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Link href={`/${locale}/hotels`} className="vg-btn-primary" style={{ textDecoration: 'none' }}>
-          {cta}
-        </Link>
-      </div>
     </div>
   );
 }
@@ -252,7 +247,7 @@ export default function DashboardPage() {
           </div>
 
           {recentBookings.length === 0 ? (
-            <EmptyBookings locale={locale} title={d.emptyTitle} desc={d.emptyDesc} cta={acct.exploreHotels} />
+            <EmptyBookings title={d.emptyTitle} desc={d.emptyDesc} />
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
               {recentBookings.map((booking) => {

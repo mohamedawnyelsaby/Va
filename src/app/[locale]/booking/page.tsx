@@ -118,8 +118,14 @@ export default function BookingPage() {
   const initBooking = useCallback(async () => {
     try {
       setLoading(true);
+      const catalogueRes = await fetch('/api/hotels?limit=1');
+      if (!catalogueRes.ok) {throw new Error('BOOKING_CHECK_FAILED');}
+      const catalogue = await catalogueRes.json();
+      if (catalogue.pagination?.limit === 0) {throw new Error('CATALOG_CLOSED');}
+      if (typeof catalogue.pagination?.limit !== 'number') {throw new Error('BOOKING_CHECK_FAILED');}
+
       const hotelRes = await fetch(`/api/hotels/${itemId}`);
-      if (!hotelRes.ok) { throw new Error('Hotel not found'); }
+      if (!hotelRes.ok) {throw new Error('HOTEL_UNAVAILABLE');}
       const hotelData = await hotelRes.json();
       setHotel(hotelData);
 
@@ -136,7 +142,9 @@ export default function BookingPage() {
         }),
       });
       const bookingData = await bookingRes.json();
-      if (!bookingRes.ok) { throw new Error(bookingData.error || 'Failed to create booking'); }
+      if (!bookingRes.ok) {
+        throw new Error(bookingRes.status === 409 ? 'BOOKING_UNAVAILABLE' : 'BOOKING_FAILED');
+      }
 
       const nights = bookingData.nights ?? Math.max(1, Math.ceil((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000));
       setBooking({
@@ -150,9 +158,17 @@ export default function BookingPage() {
         hotelName: hotelData.name,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : w.failed);
+      const code = e instanceof Error ? e.message : '';
+      const safeMessages: Record<string, string> = {
+        CATALOG_CLOSED: locale === 'ar' ? 'حجوزات الفنادق غير متاحة بعد.' : 'Hotel bookings are not open yet.',
+        BOOKING_UNAVAILABLE: locale === 'ar' ? 'تعذر إكمال هذا الحجز. لا توجد حالياً قوائم فندقية قابلة للحجز.' : 'This booking could not be completed. There are no bookable hotel listings right now.',
+        HOTEL_UNAVAILABLE: locale === 'ar' ? 'هذا الفندق غير متاح للحجز.' : 'This hotel is not available to book.',
+        BOOKING_CHECK_FAILED: w.failed,
+        BOOKING_FAILED: w.failed,
+      };
+      setError(safeMessages[code] ?? w.failed);
     } finally { setLoading(false); }
-  }, [itemId, checkIn, checkOut, roomType, guests, rooms, w.failed]);
+  }, [itemId, checkIn, checkOut, roomType, guests, rooms, locale, w.failed]);
 
   useEffect(() => {
     if (status === 'loading') { return; }

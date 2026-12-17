@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   const sections = [
     {
       title: 'About This Policy',
-      body: 'Va Travel is a travel booking platform with an AI assistant and payments through Pi Network. This policy explains what data we collect and how we use it.',
+      body: 'Va Travel is an early-stage travel-planning project. Hotel bookings are not open yet. This policy explains what data we collect and how we use it.',
     },
     {
       title: 'Data We Collect',
@@ -13,11 +13,11 @@ export default function PrivacyPage() {
     },
     {
       title: 'Pi Network Data',
-      body: 'When you sign in with Pi, we receive your Pi username and user ID, plus your wallet address if you approve it. We use this data to identify your account and process Pi payments. We never ask for or receive your Pi password, passphrase, or private keys. We do not sell Pi Network user data.',
+      body: 'When you sign in with Pi, we receive your Pi username and user ID, plus your wallet address if you approve it. We use this data to identify your account. Payments are not currently accepted. If that changes, payment data would be processed only to complete the booking you ask for. We never ask for or receive your Pi password, passphrase, or private keys. We do not sell Pi Network user data.',
     },
     {
       title: 'How We Use Your Data',
-      body: 'We use your data to sign you in, create and manage your bookings, process Pi payments and refunds, show your booking history, and keep the service secure and working.',
+      body: 'We use your data to sign you in, keep the service secure and working, and maintain records related to any past account activity or payments.',
     },
     {
       title: 'AI Assistant',
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
     },
     {
       title: 'Service Providers',
-      body: 'We use third-party services to run Va Travel, such as hosting, database, AI, hotel data, image, email, and error-monitoring providers. They receive only the data needed for their function. Pi payments are processed by Pi Network under its own terms and privacy policy. Payments recorded on the Pi blockchain are public and cannot be deleted by us.',
+      body: 'We use third-party services to run Va Travel, such as hosting, database, AI, hotel data, image, email, and error-monitoring providers. They receive only the data needed for their function. Any Pi payments recorded on the Pi blockchain are public and cannot be deleted by us.',
     },
     {
       title: 'Cookies and Local Storage',
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
     },
     {
       title: 'Security',
-      body: 'We use encrypted connections (HTTPS) and verify every Pi sign-in and payment on our server with the Pi Network API. No system is completely secure.',
+      body: 'We use encrypted connections (HTTPS) and verify every Pi sign-in on our server with the Pi Network API. No system is completely secure.',
     },
     {
       title: 'Access and Deletion Requests',

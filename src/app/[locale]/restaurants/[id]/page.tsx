@@ -8,15 +8,12 @@ import { ListingMedia } from '@/components/ui/ListingMedia';
 import { VG } from '@/lib/tokens';
 import { useFavorite } from '@/hooks/use-favorite';
 
-const PRICE_COLOR: Record<string, string> = { '$': '#10b981', '$$': '#C9A227', '$$$': '#f59e0b', '$$$$': '#ef4444' };
-const PRICE_LABEL: Record<string, string> = { '$': 'Budget', '$$': 'Moderate', '$$$': 'Upscale', '$$$$': 'Fine Dining' };
 
 interface RestaurantDetail {
   id: string;
   name: string;
   description: string;
   cuisine: string[];
-  priceRange: string;
   city: string;
   country: string;
   openingHours?: unknown;
@@ -67,7 +64,6 @@ export default function RestaurantDetailPage() {
   );}
 
   const cuisine = Array.isArray(restaurant.cuisine) ? restaurant.cuisine : [restaurant.cuisine].filter(Boolean);
-  const priceColor = PRICE_COLOR[restaurant.priceRange] || 'var(--vg-gold)';
   // This page has one photo (no gallery), so the hero is either that photo or
   // the designed empty state.
   const hasPhotos = Boolean(restaurant.thumbnail?.trim());
@@ -149,14 +145,6 @@ export default function RestaurantDetailPage() {
                   </span>
                   <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>
                     ({restaurant.reviewCount || 0})
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.9rem', color: priceColor }}>
-                    {restaurant.priceRange}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>
-                    {PRICE_LABEL[restaurant.priceRange]}
                   </span>
                 </div>
               </div>
@@ -244,14 +232,6 @@ export default function RestaurantDetailPage() {
             <div style={{ padding: '1.8rem' }}>
               <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>Make a Reservation</div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem' }}>
-                <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '1.4rem', color: priceColor }}>
-                  {restaurant.priceRange || '$$'}
-                </span>
-                <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-3)' }}>
-                  {PRICE_LABEL[restaurant.priceRange] || 'Moderate'}
-                </span>
-              </div>
 
               <div style={{ height: '1px', background: 'var(--vg-border)', marginBottom: '1.5rem' }} />
 

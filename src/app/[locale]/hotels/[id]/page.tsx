@@ -74,7 +74,7 @@ interface RoomType {
    amount charged is untouched.
    Scoped to the lines that carry the amount paid (the total, the Book Now
    button, the mobile CTA, and the breakdown that has to add up to it). */
-function ceilPi2(amount: number, currency: string): number | null {
+function ceilPi2(amount: number, currency?: string): number | null {
   const pi = toPiDisplay(amount, currency);
   if (pi === null) {return null;}
   // -1e-9 keeps an exact 2-decimal amount from being pushed up a cent by float noise.
@@ -152,6 +152,7 @@ export default function HotelDetailPage() {
 
   const [hotel,        setHotel]        = useState<HotelDetail | null>(null);
   const [loading,      setLoading]      = useState(true);
+  const [catalogueClosed, setCatalogueClosed] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
   const [reviewOpen,   setReviewOpen]   = useState(false);
   const [reviewsKey, setReviewsKey] = useState(0);
@@ -203,8 +204,16 @@ export default function HotelDetailPage() {
 
   const fetchHotel = useCallback(async () => {
     try {
+      const catalogueRes = await fetch('/api/hotels?limit=1');
+      if (!catalogueRes.ok) {throw new Error('Catalogue status unavailable');}
+      const catalogue = await catalogueRes.json();
+      if (catalogue.pagination?.limit === 0) {
+        setCatalogueClosed(true);
+        return;
+      }
+
       const res = await fetch(`/api/hotels/${params.id}`);
-      if (!res.ok) {throw new Error('Not found');}
+      if (!res.ok) {throw new Error('Hotel not found');}
       const data = await res.json();
       setHotel(data);
       if (data.roomTypes?.length > 0) {setSelectedRoom(data.roomTypes[0]);}
@@ -300,13 +309,28 @@ export default function HotelDetailPage() {
   // The card's three π figures, all rounded the same way so the lines add up to
   // the total exactly: the total is never below the charge, and the fee line is
   // the difference, not a separately rounded number.
-  const piSubtotal = quote ? ceilPi2(quote.subtotal, hotel?.currency ?? 'USD') : null;
-  const piTotal    = quote ? ceilPi2(quote.total, hotel?.currency ?? 'USD') : null;
+  const piSubtotal = quote ? ceilPi2(quote.subtotal, hotel?.currency) : null;
+  const piTotal    = quote ? ceilPi2(quote.total, hotel?.currency) : null;
   const piFee      = piSubtotal !== null && piTotal !== null
     ? Math.round((piTotal - piSubtotal) * 100) / 100
     : null;
 
   if (loading) {return <Spinner />;}
+  if (catalogueClosed) {return (
+    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6rem 1.5rem 2rem', textAlign: 'center' }}>
+      <div role="status" aria-live="polite" style={{ maxWidth: '520px' }}>
+        <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '1rem' }}>
+          {locale === 'ar' ? 'حجوزات الفنادق غير متاحة بعد' : 'Hotel bookings are not open yet'}
+        </h1>
+        <p style={{ color: 'var(--vg-text-2)', lineHeight: 1.7, marginBottom: '1.5rem' }}>
+          {locale === 'ar' ? 'لا توجد حالياً قوائم فندقية قابلة للحجز.' : 'There are no bookable hotel listings right now.'}
+        </p>
+        <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>
+          {locale === 'ar' ? 'العودة إلى الفنادق' : 'Back to hotels'}
+        </Link>
+      </div>
+    </main>
+  );}
   if (!hotel) {return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
       <div style={{ textAlign: 'center' }}>

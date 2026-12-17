@@ -93,18 +93,10 @@ function PaginationBar({
   );
 }
 
-const PRICE_COLORS: Record<string, string> = {
-  '$': '#10b981', '$$': 'var(--vg-gold)', '$$$': '#f59e0b', '$$$$': '#ef4444',
-};
-const PRICE_LABELS: Record<string, string> = {
-  '$': 'Budget', '$$': 'Moderate', '$$$': 'Upscale', '$$$$': 'Fine Dining',
-};
-
 interface Restaurant {
   id: string;
   name: string;
   cuisine: string | string[];
-  priceRange: string;
   thumbnail?: string | null;
   isFeatured?: boolean;
   city: string;
@@ -126,15 +118,9 @@ export default function RestaurantsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [filters, setFilters] = useState({ cuisine: '', priceRange: '', sortBy: 'rating', order: 'desc' });
+  const [filters, setFilters] = useState({ cuisine: '', sortBy: 'rating', order: 'desc' });
 
   const CUISINES = ['Italian','Chinese','Japanese','Mexican','French','Indian','Thai','Mediterranean','American','Arabic','Korean','Vietnamese','Greek','Spanish'];
-  const PRICE_RANGES = [
-    { value: '$', label: '$ — Budget' },
-    { value: '$$', label: '$$ — Moderate' },
-    { value: '$$$', label: '$$$ — Upscale' },
-    { value: '$$$$', label: '$$$$ — Fine Dining' },
-  ];
 
   const searchTermRef = useRef(searchTerm);
   useEffect(() => { searchTermRef.current = searchTerm; }, [searchTerm]);
@@ -236,13 +222,6 @@ export default function RestaurantsPage() {
               </select>
             </div>
             <div>
-              <label style={labelStyle}>Price Range</label>
-              <select value={filters.priceRange} onChange={e => setFilters({ ...filters, priceRange: e.target.value })} style={{ ...inputStyle, cursor: 'pointer' }}>
-                <option value="">Any Price</option>
-                {PRICE_RANGES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
-            </div>
-            <div>
               <label style={labelStyle}>Sort By</label>
               <select value={`${filters.sortBy}-${filters.order}`} onChange={e => { const [s, o] = e.target.value.split('-'); setFilters({ ...filters, sortBy: s, order: o }); }} style={{ ...inputStyle, cursor: 'pointer' }}>
                 <option value="rating-desc">Top Rated</option>
@@ -253,7 +232,7 @@ export default function RestaurantsPage() {
           </div>
           <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem' }}>
             <button onClick={() => { setCurrentPage(1); fetchRestaurants(); setShowFilters(false); }} className="vg-btn-primary" style={{ padding: '0.65rem 1.5rem' }}>Apply</button>
-            <button onClick={() => { setFilters({ cuisine: '', priceRange: '', sortBy: 'rating', order: 'desc' }); setCurrentPage(1); }} className="vg-btn-outline" style={{ padding: '0.65rem 1.2rem' }}>Reset</button>
+            <button onClick={() => { setFilters({ cuisine: '', sortBy: 'rating', order: 'desc' }); setCurrentPage(1); }} className="vg-btn-outline" style={{ padding: '0.65rem 1.2rem' }}>Reset</button>
           </div>
         </div>
       )}
@@ -267,13 +246,12 @@ export default function RestaurantsPage() {
         ) : restaurants.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '6rem 2rem' }}>
             <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>No Restaurants Found</div>
-            <button onClick={() => { setFilters({ cuisine: '', priceRange: '', sortBy: 'rating', order: 'desc' }); setSearchTerm(''); }} className="vg-btn-outline">Clear Filters</button>
+            <button onClick={() => { setFilters({ cuisine: '', sortBy: 'rating', order: 'desc' }); setSearchTerm(''); }} className="vg-btn-outline">Clear Filters</button>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
             {restaurants.map(restaurant => {
               const cuisineLabel = Array.isArray(restaurant.cuisine) ? restaurant.cuisine[0] : restaurant.cuisine;
-              const priceColor = PRICE_COLORS[restaurant.priceRange] || 'var(--vg-gold)';
               return (
                 <Link key={restaurant.id} href={`/${locale}/restaurants/${restaurant.id}`}
                   style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--vg-bg-card)' }}
@@ -336,14 +314,6 @@ export default function RestaurantsPage() {
                   </div>
 
                   <div style={{ borderTop: '1px solid var(--vg-border)', padding: '0.75rem 1.1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.9rem', color: priceColor, letterSpacing: '0.05em' }}>
-                        {restaurant.priceRange || '$$'}
-                      </span>
-                      <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
-                        {PRICE_LABELS[restaurant.priceRange] || 'Moderate'}
-                      </span>
-                    </div>
                     <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>
                       View →
                     </span>

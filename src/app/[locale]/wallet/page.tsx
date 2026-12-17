@@ -7,9 +7,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import { usePi } from '@/components/providers/pi-provider';
-import { History, CheckCircle, XCircle, Clock, ArrowRight } from 'lucide-react';
+import { History, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { formatNumber, formatShortDate } from '@/lib/i18n/formatters';
 import { t } from '@/lib/i18n/translations';
 import { VG } from '@/lib/tokens';
@@ -132,9 +131,6 @@ export default function WalletPage() {
               <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.82rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>
                 {w.noTransactionsDesc}
               </p>
-              <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                {acct.exploreHotels} <ArrowRight size={12} />
-              </Link>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>

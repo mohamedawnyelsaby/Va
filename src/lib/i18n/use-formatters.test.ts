@@ -15,14 +15,14 @@ describe('buildFormatters', () => {
     const ar = buildFormatters('ar');
     expect(ar.locale).toBe('ar');
     expect(ar.shortDate(DATE)).toBe('17 ديسمبر 2026');
-    expect(ar.currency(420)).toContain('US$');
+    expect(ar.currency(420)).toContain('π');
   });
 
   it('leaves English output exactly as it was', () => {
     const en = buildFormatters('en');
     expect(en.locale).toBe('en');
     expect(en.shortDate(DATE)).toBe('Dec 17, 2026');
-    expect(en.currency(420)).toBe('$420');
+    expect(en.currency(420)).toBe('π 420');
   });
 
   it('resolves an unknown locale to English instead of throwing', () => {

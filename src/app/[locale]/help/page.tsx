@@ -2,10 +2,10 @@ import { SUPPORT_EMAIL } from '@/lib/contact';
 // PATH: src/app/[locale]/help/page.tsx
 export default function HelpPage() {
   const FAQS = [
-    { q: 'How do I book a hotel?', a: 'Search for your destination, select dates, choose a room type, and complete payment with Pi Network.' },
-    { q: 'How do Pi payments work?', a: 'Open the app in Pi Browser, sign in with Pi, and confirm the payment in the Pi screen. Completed payments carry a Pi blockchain transaction ID.' },
-    { q: 'Can I cancel my booking?', a: `Pending bookings can be cancelled from your dashboard. To cancel or ask for a refund on a paid booking, email ${SUPPORT_EMAIL} with your booking ID. Each request is reviewed individually.` },
-    { q: 'Which payment methods do you accept?', a: 'Payments are made in Pi through Pi Network only. Prices are shown in Pi.' },
+    { q: 'How do I book a hotel?', a: 'Hotel bookings are not open yet, so you cannot make a hotel reservation through Va Travel.' },
+    { q: 'How do Pi payments work?', a: 'Pi Network sign-in is available, but Va Travel is not currently accepting payments for hotel bookings.' },
+    { q: 'Can I cancel my booking?', a: 'If a payment is ever recorded on your account, contact us and we will look into it.' },
+    { q: 'Can I pay for hotel bookings?', a: 'Va Travel is not currently accepting payments for hotel bookings.' },
   ];
 
   return (

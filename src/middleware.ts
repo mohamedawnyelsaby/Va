@@ -15,6 +15,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
+import { hostPiNetwork } from '@/lib/security/deployment';
 import {
   classifyApi,
   getAllowedOrigins,
@@ -60,6 +61,11 @@ async function readSession(request: NextRequest) {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const unlocalizedPath = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, '').replace(/\/+$/, '') || '/';
+  if (unlocalizedPath === '/dev/a2u-test' && hostPiNetwork(request.headers.get('host')) === 'mainnet') {
+    return new NextResponse('Not Found', { status: 404 });
+  }
 
   // ✅ Serve the correct per-domain Pi validation key before any of the
   // generic static-file/dotted-path skip logic below would otherwise

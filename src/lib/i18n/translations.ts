@@ -36,9 +36,6 @@ export interface Translations {
     notifMarkAllRead: string;
     notifEmpty: string;
   };
-  // Live ticker items shown under the header. Use **text** for the
-  // highlighted (gold) segment, e.g. "Cheapest Tokyo flight today: **$420**".
-  ticker: string[];
   // Bottom mobile navigation (6 tabs)
   bottomNav: {
     home: string;
@@ -169,7 +166,6 @@ export interface Translations {
     bookNow: string;
     fromPrefix: string;
     perNight: string;
-    ticker: string[];
     categories: string[];
   };
   // Profile page
@@ -220,10 +216,8 @@ export interface Translations {
     memberName: string;
     add: string;
     destination: string;
-    totalBudget: string;
     planGroupTrip: string;
     groupPlanning: string;
-    costSplitTemplate: string;
     perPerson: string;
     defaultMembers: string[];
     calTitle: string;
@@ -265,13 +259,6 @@ export interface Translations {
     translationPlaceholder: string;
     translating: string;
     translateError: string;
-    budgetTitle: string;
-    budgetSub: string;
-    budgetPlaceholder: string;
-    plan: string;
-    enterBudgetPrompt: string;
-    budgetAnalyzing: string;
-    budgetError: string;
   };
   // Search page
   search: {

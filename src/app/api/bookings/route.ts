@@ -474,7 +474,7 @@ export async function PATCH(request: NextRequest) {
 
     const [withUser, payment] = await Promise.all([
       prisma.booking.findUnique({ where: { id: bookingId }, include: { user: true } }),
-      prisma.payment.findFirst({ where: { bookingId, status: 'completed' }, orderBy: { createdAt: 'desc' } }),
+      prisma.payment.findFirst({ where: { bookingId, status: 'completed', currency: 'PI' }, orderBy: { createdAt: 'desc' } }),
     ]);
 
     const adminEmail = process.env.ADMIN_EMAIL;
@@ -487,8 +487,8 @@ export async function PATCH(request: NextRequest) {
           userEmail: withUser.user.email,
           userName: withUser.user.name || withUser.user.email,
           userPiWalletId: withUser.user.piWalletId,
-          amount: withUser.totalPrice,
-          currency: withUser.currency,
+          amount: payment?.amount ?? 0,
+          currency: 'PI',
           piTxid: payment?.piTxid,
         })
       );

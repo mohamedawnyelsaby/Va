@@ -5,7 +5,7 @@
    real /api/ai/travel endpoint (chat action) — no mock responses.
    ============================================================ */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styles from '@/app/[locale]/page.module.css';
 import { t as getTranslations } from '@/lib/i18n/translations';
 
@@ -38,16 +38,25 @@ declare global {
 const isAr = (locale: string) => locale === 'ar';
 
 async function askAI(message: string): Promise<string> {
-  const res = await fetch('/api/ai/travel', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, history: [] }),
-  });
-  const data = await res.json();
-  if (!res.ok || data.error) {
-    throw new Error(data.message || 'AI service unavailable');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const res = await fetch('/api/ai/travel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history: [] }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || data?.error) {throw new Error('AI service unavailable');}
+    const answer = typeof data?.message === 'string' ? data.message.trim() : '';
+    if (!answer || /^\s*["']?\{\s*["']?message\b/i.test(answer) || /I am a bit busy\. Please try again/i.test(answer)) {
+      throw new Error('AI service unavailable');
+    }
+    return answer;
+  } finally {
+    clearTimeout(timeout);
   }
-  return data.message as string;
 }
 
 const PASSPORTS = [
@@ -134,6 +143,11 @@ export function AIFeatureCards({ locale }: Props) {
   const [translateOut, setTranslateOut] = useState('');
   const [translateLoading, setTranslateLoading] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speechAvailable, setSpeechAvailable] = useState(false);
+
+  useEffect(() => {
+    setSpeechAvailable(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
+  }, []);
 
   async function runTranslate(text: string) {
     if (!text.trim()) {return;}
@@ -160,39 +174,14 @@ export function AIFeatureCards({ locale }: Props) {
       runTranslate(text);
     };
     rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
+    rec.onerror = () => {
+      setListening(false);
+      setTranslateOut(ar ? 'الميكروفون غير متاح. اكتب النص بدلاً من ذلك.' : 'Microphone unavailable. Type instead.');
+    };
     setListening(true);
     rec.start();
   }
 
-  /* ── 5. Budget Planner ── */
-  const [budget, setBudget] = useState('');
-  const [days, setDays] = useState(7);
-  const [budgetTip, setBudgetTip] = useState('');
-  const [budgetLoading, setBudgetLoading] = useState(false);
-
-  const SPLITS = [
-    { key: 'stay', pct: 40, ar: '🏨 إقامة', en: '🏨 Accommodation' },
-    { key: 'flights', pct: 28, ar: '✈️ طيران', en: '✈️ Flights' },
-    { key: 'food', pct: 16, ar: '🍽️ طعام', en: '🍽️ Food' },
-    { key: 'activities', pct: 10, ar: '🎭 أنشطة', en: '🎭 Activities' },
-    { key: 'transport', pct: 6, ar: '🚕 مواصلات', en: '🚕 Transport' },
-  ];
-  const budgetNum = parseFloat(budget) || 0;
-
-  async function runBudget() {
-    if (!budgetNum) {return;}
-    setBudgetLoading(true);
-    setBudgetTip(ac.budgetAnalyzing);
-    try {
-      const prompt = `Budget of $${budgetNum} for ${days} days. Write one short practical money-saving tip in ${lang}, max 2 sentences.`;
-      setBudgetTip(await askAI(prompt));
-    } catch {
-      setBudgetTip(ac.budgetError);
-    } finally {
-      setBudgetLoading(false);
-    }
-  }
 
   return (
     <div className={styles.fcGrid}>
@@ -223,7 +212,7 @@ export function AIFeatureCards({ locale }: Props) {
             value={moodText}
             onChange={e => { setMoodText(e.target.value); setMood(''); }}
           />
-          <button className="btn btn-g" style={{ padding: '9px 14px', borderRadius: 'var(--rM)' }} onClick={runMood} disabled={moodLoading}>
+          <button className="btn btn-g" style={{ padding: '9px 14px', borderRadius: 'var(--rM)' }} onClick={runMood} disabled={moodLoading || !(moodText.trim() || mood)}>
             ✨ {ac.discover}
           </button>
         </div>
@@ -272,7 +261,9 @@ export function AIFeatureCards({ locale }: Props) {
           <button
             className={`mic-btn${listening ? ' active' : ''}`}
             onClick={startListening}
-            title={ac.speak}
+            disabled={!speechAvailable}
+            title={speechAvailable ? ac.speak : (ar ? 'الإدخال الصوتي غير متاح في هذا المتصفح' : 'Voice input is not available in this browser')}
+            style={!speechAvailable ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
           >
             🎤
           </button>
@@ -286,7 +277,7 @@ export function AIFeatureCards({ locale }: Props) {
             onChange={e => setTranslateIn(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') {runTranslate(translateIn);} }}
           />
-          <button className="btn btn-g" style={{ padding: '9px 12px', borderRadius: 'var(--rM)', fontSize: '.76rem' }} onClick={() => runTranslate(translateIn)} disabled={translateLoading}>
+          <button className="btn btn-g" style={{ padding: '9px 12px', borderRadius: 'var(--rM)', fontSize: '.76rem' }} onClick={() => runTranslate(translateIn)} disabled={translateLoading || !translateIn.trim()}>
             {ac.translateBtn}
           </button>
         </div>
@@ -295,42 +286,8 @@ export function AIFeatureCards({ locale }: Props) {
         </div>
       </div>
 
-      {/* 5. AI Budget Planner */}
-      <div className={styles.fc}>
-        <div className={styles.fcHead}>
-          <div className={styles.fcTitle}>💰 {ac.budgetTitle}</div>
-        </div>
-        <div className={styles.fcSub}>{ac.budgetSub}</div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 9 }}>
-          <div className="sfield" style={{ flex: 1, padding: '8px 11px' }}>
-            <span>💵</span>
-            <input type="number" placeholder={ac.budgetPlaceholder} value={budget} onChange={e => setBudget(e.target.value)} />
-          </div>
-          <select className="finput" style={{ maxWidth: 90, fontSize: '.79rem' }} value={days} onChange={e => setDays(Number(e.target.value))}>
-            {[3, 5, 7, 10, 14].map(d => <option key={d} value={d}>{d} {tr.phase2.days}</option>)}
-          </select>
-          <button className="btn btn-g" style={{ padding: '8px 13px', borderRadius: 'var(--rM)', fontSize: '.76rem' }} onClick={runBudget} disabled={budgetLoading}>
-            ✨ {ac.plan}
-          </button>
-        </div>
-        {budgetNum > 0 ? (
-          <div className="budget-items">
-            {SPLITS.map(s => (
-              <div key={s.key} className="bitem-row">
-                <div style={{ flex: 1, fontSize: '.73rem', fontWeight: 600 }}>{ar ? s.ar : s.en}</div>
-                <div className="bitem-bar"><div className="bitem-fill" style={{ width: `${s.pct}%` }} /></div>
-                <div className="bitem-pct">${Math.round((budgetNum * s.pct) / 100)}</div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', padding: 16, fontSize: '.78rem', color: 'var(--tm)' }}>
-            {ac.enterBudgetPrompt}
-          </div>
-        )}
-        {budgetTip && <div className={`ai-resp${budgetLoading ? ' loading' : ''}`} style={{ marginTop: 9 }}>{budgetTip}</div>}
-      </div>
+      {/* Budget planner removed: it accepted fiat amounts and displayed dollar allocations. */}
 
     </div>
   );
-}
+       }

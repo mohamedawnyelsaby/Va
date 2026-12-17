@@ -52,6 +52,7 @@ interface HomeData {
   hotels: HomeHotel[];
   cityTotal: number;
   hotelTotal: number;
+  hotelCatalogueOpen: boolean;
 }
 
 async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
@@ -77,10 +78,10 @@ interface SearchWords {
   ai: (dest: string, dates: string, guests: number, rooms: number) => string;
 }
 const SEARCH_WORDS: Record<string, SearchWords> = {
-  en: { chip: 'Pay with Pi', h1a: 'Where to', h1b: 'next?', sub: 'Search hotels and pay with Pi — in your language.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
-    ai: (d, dt, g, r) => d ? `Plan a trip to ${d}${dt} for ${g} guests, ${r} room(s). Suggest the best hotels and activities.` : `Suggest the best destinations and hotels${dt} for ${g} guests, ${r} room(s).` },
-  ar: { chip: 'الدفع بعملة Pi', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'ابحث عن فندقك وادفع بـ Pi — بلغتك.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
-    ai: (d, dt, g, r) => d ? `خطط لي رحلة إلى ${d}${dt} لعدد ${g} أفراد و${r} غرفة. اقترح أفضل الفنادق والأنشطة.` : `اقترح لي أفضل الوجهات والفنادق${dt} لعدد ${g} أفراد و${r} غرفة.` },
+  en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy. Hotel bookings are not open yet.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
+    ai: (d, dt, g, r) => d ? `Plan a trip to ${d}${dt} for ${g} guests, ${r} room(s). Suggest destinations and activities, not live hotel availability.` : `Suggest trip ideas and destinations${dt} for ${g} guests, ${r} room(s). Do not claim live hotel availability.` },
+  ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy. حجوزات الفنادق غير متاحة حالياً.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
+    ai: (d, dt, g, r) => d ? `خطط لي رحلة إلى ${d}${dt} لعدد ${g} أفراد و${r} غرفة. اقترح وجهات وأنشطة، ولا تدّعِ توفر فنادق لحظياً.` : `اقترح أفكاراً ووجهات للرحلة${dt} لعدد ${g} أفراد و${r} غرفة. لا تدّعِ توفر فنادق لحظياً.` },
   fr: { chip: 'Paiement en Pi', h1a: 'Où partir', h1b: 'ensuite ?', sub: 'Cherchez un hôtel et payez en Pi — dans votre langue.', checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
     ai: (d, dt, g, r) => d ? `Planifie un voyage à ${d}${dt} pour ${g} personnes, ${r} chambre(s). Propose les meilleurs hôtels et activités.` : `Propose les meilleures destinations et hôtels${dt} pour ${g} personnes, ${r} chambre(s).` },
   es: { chip: 'Pago con Pi', h1a: '¿A dónde', h1b: 'vamos?', sub: 'Busca tu hotel y paga con Pi, en tu idioma.', checkIn: 'Entrada', checkOut: 'Salida', pick: 'Elegir fecha', adults: 'Adultos', rooms: 'Habitaciones', done: 'Listo',
@@ -144,7 +145,7 @@ export default function HomePage({ params }: Props) {
     const controller = new AbortController();
     Promise.all([
       getJson<{ cities: HomeCity[]; pagination?: { total?: number } }>('/api/cities?limit=6', controller.signal),
-      getJson<{ hotels: HomeHotel[]; pagination?: { total?: number } }>('/api/hotels?limit=4&sortBy=rating', controller.signal),
+      getJson<{ hotels: HomeHotel[]; pagination?: { total?: number; limit?: number } }>('/api/hotels?limit=4&sortBy=rating', controller.signal),
     ])
       .then(([c, hs]) =>
         setData({
@@ -152,6 +153,7 @@ export default function HomePage({ params }: Props) {
           hotels: hs.hotels ?? [],
           cityTotal: c.pagination?.total ?? (c.cities ?? []).length,
           hotelTotal: hs.pagination?.total ?? (hs.hotels ?? []).length,
+          hotelCatalogueOpen: hs.pagination?.limit !== 0,
         })
       )
       .catch((err) => {
@@ -346,10 +348,18 @@ export default function HomePage({ params }: Props) {
       </div>
 
       {/* ── Hotels ── */}
-      <div className={styles.sh}>
-        <div className={styles.st}>🏆 {h.topHotels}</div>
-        <Link href={`/${locale}/hotels`} className={styles.sl}>{h.viewAll}</Link>
-      </div>
+      {data?.hotelCatalogueOpen !== true ? (
+        <div role="status" aria-live="polite" className={styles.sh}>
+          <div className={styles.st}>
+            {ar ? 'قوائم الفنادق والحجوزات غير متاحة حالياً.' : 'Hotel listings and bookings are not open yet.'}
+          </div>
+        </div>
+      ) : (
+        <div className={styles.sh}>
+          <div className={styles.st}>🏆 {h.topHotels}</div>
+          <Link href={`/${locale}/hotels`} className={styles.sl}>{h.viewAll}</Link>
+        </div>
+      )}
       <div className={styles.hs}>
         {!data && !failed && Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className={styles.hc} aria-hidden style={{ height: 300, background: 'var(--s2)' }} />

@@ -173,6 +173,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ...results,
       totalResults,
+      catalogueOpen,
     });
   } catch (error) {
     logger.error('Search API error:', error);
