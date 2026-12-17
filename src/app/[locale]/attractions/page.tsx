@@ -5,8 +5,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { Search, MapPin, Star, Clock, Ticket, Heart, SlidersHorizontal, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { formatCurrency } from '@/lib/utils';
 import { VG } from '@/lib/tokens';
 
@@ -315,13 +315,14 @@ export default function AttractionsPage() {
                 className="vg-hotel-card"
               >
                 <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
-                  <Image
-                    src={attraction.thumbnail || 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=600'}
+                  {/* The attraction's own photo, or a designed placeholder, never a stock photo of another place. */}
+                  <ListingMedia
+                    src={attraction.thumbnail || null}
                     alt={attraction.name}
-                    fill
+                    variant="card"
                     sizes="(max-width:768px)100vw,33vw"
                     className="vg-hotel-thumb"
-                    style={{ position: 'absolute' }}
+                    imageStyle={{ position: 'absolute' }}
                   />
                   <button
                     onClick={e => toggleFav(e, attraction.id)}
