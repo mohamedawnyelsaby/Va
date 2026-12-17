@@ -85,7 +85,10 @@ export default function AttractionDetailPage() {
     </div>
   );}
 
-  const images = attraction.images?.length > 0 ? attraction.images : [attraction.thumbnail].filter((img): img is string => Boolean(img));
+  const listingImages = attraction.images?.filter((img) => Boolean(img?.trim())) ?? [];
+  const images = listingImages.length > 0
+    ? listingImages
+    : attraction.thumbnail?.trim() ? [attraction.thumbnail] : [];
   const hasPhotos = images.length > 0;
   // Over the photo the title sits on a dark scrim (light text); over the empty
   // state it sits on the page surface, so it uses the theme's own text colours.
@@ -112,11 +115,13 @@ export default function AttractionDetailPage() {
       </div>
 
       {/* Hero image, clickable when there is a photo */}
-      <div style={{ position: 'relative', height: 'clamp(260px,45vw,480px)', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
+      <div data-testid="detail-hero" style={{ position: 'relative', height: hasPhotos ? 'clamp(260px,45vw,480px)' : 'auto', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
         onClick={() => { if (hasPhotos) { lightbox.openAt(0); } }}>
         {/* The attraction's own photo, or a designed placeholder, never a stock photo of another place. */}
-        <ListingMedia src={images[0] ?? null} alt={attraction.name} variant="hero" priority
-          imageStyle={{ objectFit: 'cover', filter: 'brightness(0.5) saturate(0.65)' }} />
+        <div style={hasPhotos ? { position: 'absolute', inset: 0 } : { position: 'relative', height: '200px' }}>
+          <ListingMedia src={images[0] ?? null} alt={attraction.name} variant="hero" priority
+            imageStyle={{ objectFit: 'cover', filter: 'brightness(0.5) saturate(0.65)' }} />
+        </div>
         {hasPhotos && (
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.92) 0%, transparent 55%)' }} />
         )}
@@ -127,7 +132,7 @@ export default function AttractionDetailPage() {
           </div>
         )}
 
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: `2rem ${VG.section.x}`, zIndex: 2 }}>
+        <div data-testid="detail-hero-title" style={{ position: hasPhotos ? 'absolute' : 'static', ...(hasPhotos ? { bottom: 0, left: 0, right: 0, zIndex: 2 } : {}), padding: `2rem ${VG.section.x}` }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               {attraction.category && (
