@@ -81,7 +81,7 @@ export default async function SharedPlanPage({ params }: Props) {
           </div>
         </div>
 
-        <PlanView plan={plan} locale={locale} words={words} />
+        <PlanView plan={plan} locale={locale} />
 
         {plan.checks.length > 0 ? (
           <div className={s.checks}>

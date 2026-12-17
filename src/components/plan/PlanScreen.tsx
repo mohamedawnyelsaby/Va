@@ -213,7 +213,7 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
 
         {error ? <p className={s.error}>{error}</p> : null}
 
-        <PlanView plan={plan} locale={locale} words={words} editable={Boolean(tripId)} onEdit={edit} />
+        <PlanView plan={plan} locale={locale} editable={Boolean(tripId)} onEdit={edit} />
 
         {plan.checks.length > 0 ? (
           <div className={s.checks}>

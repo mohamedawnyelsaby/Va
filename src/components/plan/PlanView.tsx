@@ -10,7 +10,7 @@
 import { useState, type ReactNode } from 'react';
 import type { PlanDocument, PlanItem, TimeOfDay } from '@/lib/plan/schema';
 import { TIME_OF_DAY } from '@/lib/plan/schema';
-import type { PlanWords } from './words';
+import { planWords } from './words';
 import s from './plan.module.css';
 
 export interface EditOutcome {
@@ -22,7 +22,6 @@ export interface EditOutcome {
 interface Props {
   plan: PlanDocument;
   locale: string;
-  words: PlanWords;
   editable?: boolean;
   onEdit?: (op: Record<string, unknown>) => Promise<EditOutcome>;
 }
@@ -45,7 +44,11 @@ function amount(value: number, locale: string): string {
   }
 }
 
-export function PlanView({ plan, locale, words, editable = false, onEdit }: Props) {
+export function PlanView({ plan, locale, editable = false, onEdit }: Props) {
+  // The words are built here, from the locale, rather than handed in: a page
+  // that renders this from the server cannot pass an object that contains
+  // functions across the server/client boundary.
+  const words = planWords(locale);
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [openDay, setOpenDay] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
