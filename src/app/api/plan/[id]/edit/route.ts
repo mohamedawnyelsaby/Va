@@ -1,0 +1,224 @@
+// PATH: src/app/api/plan/[id]/edit/route.ts
+// One change at a time, applied to the plan that is already saved.
+//
+// Nothing the traveller did not touch is regenerated: four of the six edits
+// never call a model at all, and the two that do are scoped to a single item
+// or a single day. An untouched day cannot change here.
+
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { z } from 'zod';
+import { authOptions } from '@/lib/auth/options';
+import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { todayIn } from '@/lib/ai/travel-prompt';
+import { FAILURE_STATUS, generateAddedItem, generateDay, generateReplacementItem } from '@/lib/plan/generate';
+import {
+  addItem,
+  editOpSchema,
+  findItem,
+  moveItem,
+  removeItem,
+  replaceDay,
+  replaceItem,
+  setBudget,
+  setDates,
+  setItemTime,
+  type EditFailure,
+} from '@/lib/plan/edit';
+import { allTitles, planDocumentSchema, type PlanDocument } from '@/lib/plan/schema';
+
+export const dynamic = 'force-dynamic';
+
+const metaSchema = z.object({
+  language: z.string().max(30).optional(),
+  timezone: z.string().max(64).optional(),
+});
+
+const FAILURE_HTTP: Record<EditFailure, number> = {
+  not_found: 404,
+  duplicate_item: 409,
+  day_full: 409,
+  out_of_range: 422,
+  invalid: 422,
+};
+
+interface Params {
+  params: Promise<{ id: string }>;
+}
+
+export async function POST(request: NextRequest, { params }: Params) {
+  const limited = await checkRateLimit(request, 'ai');
+  if (limited) {return limited;}
+
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
+
+  const { id } = await params;
+  const raw = await request.json().catch(() => null);
+  const op = editOpSchema.safeParse(raw);
+  if (!op.success) {
+    return NextResponse.json({ error: 'op_invalid', issues: op.error.issues.slice(0, 5) }, { status: 422 });
+  }
+  const meta = metaSchema.safeParse(raw);
+  const edit = op.data;
+
+  let trip;
+  try {
+    trip = await prisma.trip.findFirst({
+      where: { id, userId, status: 'active' },
+      select: { id: true, plan: true },
+    });
+  } catch (error) {
+    logger.error('[plan/edit] could not read the trip');
+    logger.error(error);
+    return NextResponse.json({ error: 'load_failed' }, { status: 500 });
+  }
+  if (!trip) {return NextResponse.json({ error: 'not_found' }, { status: 404 });}
+
+  const stored = planDocumentSchema.safeParse(trip.plan as unknown as PlanDocument);
+  if (!stored.success) {
+    // A stored plan that no longer matches the schema is not something to
+    // guess at. Say so instead of rendering or editing half of it.
+    logger.error('[plan/edit] stored plan does not match the schema');
+    return NextResponse.json({ error: 'invalid_plan' }, { status: 422 });
+  }
+  let plan: PlanDocument = stored.data;
+
+  const timezone = (
+    request.headers.get('x-vercel-ip-timezone') ||
+    (meta.success ? meta.data.timezone : undefined) ||
+    'UTC'
+  ).slice(0, 64);
+  const language = (meta.success ? meta.data.language : undefined) || 'English';
+  const today = todayIn(timezone);
+
+  let droppedDays: number[] | undefined;
+
+  switch (edit.op) {
+    case 'item.remove': {
+      const result = removeItem(plan, edit.itemId);
+      if (!result.ok) {return fail(result.code);}
+      plan = result.plan;
+      break;
+    }
+    case 'item.time': {
+      const result = setItemTime(plan, edit.itemId, edit.timeOfDay);
+      if (!result.ok) {return fail(result.code);}
+      plan = result.plan;
+      break;
+    }
+    case 'item.move': {
+      const result = moveItem(plan, edit.itemId, edit.toDayNumber);
+      if (!result.ok) {return fail(result.code, result.detail);}
+      plan = result.plan;
+      break;
+    }
+    case 'trip.dates': {
+      const result = setDates(plan, edit.startDate, edit.endDate);
+      if (!result.ok) {return fail(result.code, result.detail);}
+      plan = result.plan;
+      droppedDays = result.droppedDays;
+      break;
+    }
+    case 'trip.budget': {
+      const result = setBudget(plan, edit.amount, edit.unit);
+      if (!result.ok) {return fail(result.code);}
+      plan = result.plan;
+      break;
+    }
+    case 'item.replace': {
+      const found = findItem(plan, edit.itemId);
+      if (!found) {return fail('not_found');}
+      const usedElsewhere = allTitles(plan).filter((title) => title !== found.item.title);
+      const generated = await generateReplacementItem({
+        plan,
+        dayNumber: found.day.dayNumber,
+        replaceTitle: found.item.title,
+        instruction: edit.instruction,
+        usedElsewhere,
+        language,
+        today,
+        timezone,
+      });
+      if (!generated.ok || !generated.value) {
+        return NextResponse.json(
+          { error: generated.reason ?? 'ai_malformed' },
+          { status: FAILURE_STATUS[generated.reason ?? 'ai_malformed'] }
+        );
+      }
+      const result = replaceItem(plan, edit.itemId, generated.value);
+      if (!result.ok) {return fail(result.code, result.detail);}
+      plan = result.plan;
+      break;
+    }
+    case 'item.add': {
+      const day = plan.days.find((candidate) => candidate.dayNumber === edit.dayNumber);
+      if (!day) {return fail('out_of_range');}
+      const generated = await generateAddedItem({
+        plan,
+        dayNumber: edit.dayNumber,
+        instruction: edit.instruction,
+        usedElsewhere: allTitles(plan),
+        language,
+        today,
+        timezone,
+      });
+      if (!generated.ok || !generated.value) {
+        return NextResponse.json(
+          { error: generated.reason ?? 'ai_malformed' },
+          { status: FAILURE_STATUS[generated.reason ?? 'ai_malformed'] }
+        );
+      }
+      const result = addItem(plan, edit.dayNumber, generated.value);
+      if (!result.ok) {return fail(result.code, result.detail);}
+      plan = result.plan;
+      break;
+    }
+    case 'day.regenerate': {
+      const day = plan.days.find((candidate) => candidate.dayNumber === edit.dayNumber);
+      if (!day) {return fail('out_of_range');}
+      const usedElsewhere = plan.days
+        .filter((candidate) => candidate.dayNumber !== edit.dayNumber)
+        .flatMap((candidate) => candidate.items.map((item) => item.title));
+      const generated = await generateDay({
+        plan,
+        dayNumber: edit.dayNumber,
+        instruction: edit.instruction,
+        usedElsewhere,
+        language,
+        today,
+        timezone,
+      });
+      if (!generated.ok || !generated.value) {
+        return NextResponse.json(
+          { error: generated.reason ?? 'ai_malformed' },
+          { status: FAILURE_STATUS[generated.reason ?? 'ai_malformed'] }
+        );
+      }
+      const result = replaceDay(plan, edit.dayNumber, generated.value);
+      if (!result.ok) {return fail(result.code);}
+      plan = result.plan;
+      break;
+    }
+  }
+
+  try {
+    await prisma.trip.update({
+      where: { id: trip.id },
+      data: { plan: plan as unknown as object, title: plan.title },
+    });
+  } catch (error) {
+    logger.error('[plan/edit] could not save the plan');
+    logger.error(error);
+    return NextResponse.json({ error: 'save_failed' }, { status: 500 });
+  }
+
+  return NextResponse.json({ plan, droppedDays });
+
+  function fail(code: EditFailure, detail?: string) {
+    return NextResponse.json({ error: code, detail }, { status: FAILURE_HTTP[code] });
+  }
+}

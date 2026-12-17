@@ -13,7 +13,7 @@ import { Redis } from '@upstash/redis';
 import { logger } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 
-export type RateLimitTier = 'auth' | 'piVerify' | 'paymentIp' | 'payment' | 'ai' | 'search' | 'login' | 'loginEmail';
+export type RateLimitTier = 'auth' | 'piVerify' | 'paymentIp' | 'payment' | 'ai' | 'plan' | 'search' | 'login' | 'loginEmail';
 
 // tier -> [max requests, window in seconds]
 const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
@@ -29,6 +29,11 @@ const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
   paymentIp: [120, 60],
   payment: [20, 60],
   ai: [10, 60],
+  // Trip planning spends more tokens per request than the chat does, and a
+  // plan is a whole document: eight an hour per IP is generous for a person
+  // and tight enough to stop a script. Signed-in users also have the free
+  // daily cap in src/lib/plan/quota.ts.
+  plan: [8, 3600],
   search: [30, 60],
   // Password sign-in. `login` is per client IP; `loginEmail` is per target
   // account (15 min window) so a distributed attack on ONE account is

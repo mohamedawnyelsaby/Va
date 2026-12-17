@@ -448,7 +448,7 @@ export default function HotelDetailPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Star size={13} style={{ color: onMediaGold, fill: onMediaGold }} />
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: onMediaGold }}>{hotel.rating?.toFixed(1)}</span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>({hotel.reviewCount} reviews)</span>
+                  <span dir="ltr" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint, unicodeBidi: 'isolate' }}>({hotel.reviewCount} reviews)</span>
                 </div>
               </div>
             </div>
@@ -503,7 +503,7 @@ export default function HotelDetailPage() {
                       }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.15rem', fontWeight: 300, color: active ? 'var(--vg-gold)' : 'var(--vg-text)', marginBottom: '0.3rem' }}>{room.type}</div>
-                        <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{room.description || details}</div>
+                        <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}><bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>{room.description || details}</bdi></div>
                       </div>
                       <div style={{ textAlign: 'end', flexShrink: 0 }}>
                         <div className="vg-stat-num" style={{ fontSize: '1.3rem' }}>{formatCurrency(room.price, hotel.currency)}</div>

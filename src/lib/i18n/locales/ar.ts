@@ -72,7 +72,7 @@ export const ar: Translations = {
     sectionTag: 'الوجهات الشائعة',
     sectionTitle1: 'إلى أين ستذهب',
     sectionTitle2: 'اليوم؟',
-    viewAll: 'عرض الكل',
+    viewAll: 'عرض الكل ←',
   },
   howItWorks: {
     sectionTag: 'كيف يعمل',
@@ -157,7 +157,7 @@ export const ar: Translations = {
     days: 'أيام',
     packGenerate: 'توليد قائمة الحقيبة',
     packGenerating: 'يولّد الذكاء الاصطناعي قائمتك…',
-    packReadyTemplate: '✓ قائمة جاهزة لرحلة {days} أيام في {dest}',
+    packReadyTemplate: '✓ قائمة جاهزة لرحلة عدد أيامها {days} في {dest}',
     packError: 'تعذر توليد القائمة الآن. حاول مرة أخرى.',
     packStyles: ['🏖️ شاطئ', '🏙️ مدينة', '🏔️ جبال', '💼 أعمال'],
     cmpTitle: 'مقارنة الوجهات',
@@ -279,7 +279,7 @@ export const ar: Translations = {
   },
   common: {
     bookNow: 'عرض التفاصيل',
-    viewAll: 'عرض الكل',
+    viewAll: 'عرض الكل ←',
     perNight: '/ليلة',
     perPerson: 'للشخص',
     freeEntry: 'دخول مجاني',

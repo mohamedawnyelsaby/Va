@@ -13,7 +13,7 @@ import { AIFeatureCards } from '@/components/sections/ai-feature-cards';
 import { formatCurrency } from '@/lib/utils';
 import { t } from '@/lib/i18n/translations';
 import CounterRow from '@/components/ui/CounterRow';
-import { MAX_GUESTS, MAX_ROOMS, clamp, localISO, addDays, stayQuery } from '@/lib/stay';
+import { MAX_GUESTS, MAX_ROOMS, clamp, localISO, addDays } from '@/lib/stay';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -76,12 +76,13 @@ interface SearchWords {
   chip: string; h1a: string; h1b: string; sub: string;
   checkIn: string; checkOut: string; pick: string; adults: string; rooms: string; done: string;
   ai: (dest: string, dates: string, guests: number, rooms: number) => string;
+  plan?: string;
 }
 const SEARCH_WORDS: Record<string, SearchWords> = {
   en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy. Hotel bookings are not open yet.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
-    ai: (d, dt, g, r) => d ? `Plan a trip to ${d}${dt} for ${g} guests, ${r} room(s). Suggest destinations and activities, not live hotel availability.` : `Suggest trip ideas and destinations${dt} for ${g} guests, ${r} room(s). Do not claim live hotel availability.` },
+    ai: (d, dt, g, r) => d ? `Plan a trip to ${d}${dt} for ${g} guests, ${r} room(s). Suggest destinations and activities, not live hotel availability.` : `Suggest trip ideas and destinations${dt} for ${g} guests, ${r} room(s). Do not claim live hotel availability.`, plan: 'Plan this trip' },
   ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy. حجوزات الفنادق غير متاحة حالياً.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
-    ai: (d, dt, g, r) => d ? `خطط لي رحلة إلى ${d}${dt} لعدد ${g} أفراد و${r} غرفة. اقترح وجهات وأنشطة، ولا تدّعِ توفر فنادق لحظياً.` : `اقترح أفكاراً ووجهات للرحلة${dt} لعدد ${g} أفراد و${r} غرفة. لا تدّعِ توفر فنادق لحظياً.` },
+    ai: (d, dt, g, r) => d ? `خطط لي رحلة إلى ${d}${dt} لعدد ${g} أفراد و${r} غرفة. اقترح وجهات وأنشطة، ولا تدّعِ توفر فنادق لحظياً.` : `اقترح أفكاراً ووجهات للرحلة${dt} لعدد ${g} أفراد و${r} غرفة. لا تدّعِ توفر فنادق لحظياً.`, plan: 'خطط هذه الرحلة' },
   fr: { chip: 'Paiement en Pi', h1a: 'Où partir', h1b: 'ensuite ?', sub: 'Cherchez un hôtel et payez en Pi — dans votre langue.', checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
     ai: (d, dt, g, r) => d ? `Planifie un voyage à ${d}${dt} pour ${g} personnes, ${r} chambre(s). Propose les meilleurs hôtels et activités.` : `Propose les meilleures destinations et hôtels${dt} pour ${g} personnes, ${r} chambre(s).` },
   es: { chip: 'Pago con Pi', h1a: '¿A dónde', h1b: 'vamos?', sub: 'Busca tu hotel y paga con Pi, en tu idioma.', checkIn: 'Entrada', checkOut: 'Salida', pick: 'Elegir fecha', adults: 'Adultos', rooms: 'Habitaciones', done: 'Listo',
@@ -180,23 +181,20 @@ export default function HomePage({ params }: Props) {
   };
   const onRooms = (r: number) => setRooms(clamp(r, 1, Math.min(MAX_ROOMS, guests)));
 
-  const goHotels = () => {
-    const sp = new URLSearchParams(stayQuery({ checkIn, checkOut, guests, rooms }));
-    if (query.trim()) { sp.set('q', query.trim()); }
-    router.push(`/${locale}/hotels?${sp.toString()}`);
+  // The card starts a trip, not a hotel search: the catalogue is closed, so a
+  // search here would land on an empty list. /plan is where the product is.
+  const goPlan = () => {
+    const sp = new URLSearchParams();
+    if (query.trim()) { sp.set('destination', query.trim()); }
+    if (checkIn) { sp.set('start', checkIn); }
+    if (checkOut) { sp.set('end', checkOut); }
+    sp.set('travellers', String(guests));
+    router.push(`/${locale}/plan?${sp.toString()}`);
   };
   const goAI = () => {
     const dates = checkIn && checkOut ? ` (${checkIn} → ${checkOut})` : '';
     router.push(`/${locale}/ai?q=${encodeURIComponent(w.ai(query.trim(), dates, guests, rooms))}`);
   };
-
-  // Only Hotels exists today; the other tabs are announced, not clickable.
-  const TABS = [
-    { id: 'hotels', icon: '🏨', label: h.tabHotels, soon: false },
-    { id: 'flights', icon: '✈️', label: h.tabFlights, soon: true },
-    { id: 'pkgs', icon: '🎁', label: h.tabPackages, soon: true },
-    { id: 'visa', icon: '🛂', label: h.tabVisa, soon: true },
-  ];
 
   return (
     <main className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
@@ -218,27 +216,6 @@ export default function HomePage({ params }: Props) {
 
           {/* Search widget */}
           <div className={styles.sw}>
-            <div className={styles.stabs} role="tablist">
-              {TABS.map((tItem) => (
-                <button
-                  key={tItem.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={!tItem.soon}
-                  disabled={tItem.soon}
-                  aria-disabled={tItem.soon}
-                  className={`${styles.stab} ${!tItem.soon ? styles.on : ''}`}
-                  style={{
-                    flex: '1 1 0', minWidth: 0, minHeight: '54px', padding: '8px 4px',
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3px',
-                    ...(tItem.soon ? { opacity: 0.55, cursor: 'not-allowed' } : {}),
-                  }}
-                >
-                  <span>{tItem.icon} {tItem.label}</span>
-                  {tItem.soon && <span className={styles.soonBadge}>{h.soon}</span>}
-                </button>
-              ))}
-            </div>
             <div className={styles.sbody}>
               <label className={styles.sfield}>
                 <span aria-hidden>📍</span>
@@ -247,7 +224,7 @@ export default function HomePage({ params }: Props) {
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); goHotels(); } }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); goPlan(); } }}
                     placeholder={h.destinationPlaceholder}
                     enterKeyHint="search"
                     autoComplete="off"
@@ -289,7 +266,7 @@ export default function HomePage({ params }: Props) {
                 <span aria-hidden>👥</span>
                 <div style={{ flex: 1 }}>
                   <div className={styles.sfieldLbl}>{h.guestsLabel}</div>
-                  <div style={{ fontSize: '.85rem', color: 'var(--t)' }}>{guests} {locale === 'ar' ? (guests === 1 ? 'بالغ' : guests === 2 ? 'بالغان' : guests <= 10 ? 'بالغين' : 'بالغاً') : w.adults} · {rooms} {locale === 'ar' ? (rooms === 1 ? 'غرفة' : rooms === 2 ? 'غرفتان' : rooms <= 10 ? 'غرف' : 'غرفةً') : w.rooms}</div>
+                  <div style={{ fontSize: '.85rem', color: 'var(--t)' }}>{guests} {locale === 'ar' ? (guests === 1 ? 'بالغ' : guests === 2 ? 'بالغين' : guests <= 10 ? 'بالغين' : 'بالغاً') : w.adults} · {rooms} {locale === 'ar' ? (rooms === 1 ? 'غرفة' : rooms === 2 ? 'غرفتان' : rooms <= 10 ? 'غرف' : 'غرفةً') : w.rooms}</div>
                 </div>
                 <span aria-hidden style={{ color: 'var(--tm)', transition: '.18s', transform: guestsOpen ? 'rotate(180deg)' : 'none' }}>▾</span>
               </button>
@@ -306,8 +283,8 @@ export default function HomePage({ params }: Props) {
                   </button>
                 </div>
               )}
-              <button type="button" className={styles.sbtn} onClick={goHotels}>
-                🔍 {tr.hero.search}
+              <button type="button" className={styles.sbtn} onClick={goPlan}>
+                ✨ {w.plan ?? 'Plan this trip'}
               </button>
               <button
                 type="button"
@@ -315,7 +292,7 @@ export default function HomePage({ params }: Props) {
                 onClick={goAI}
                 style={{ background: 'transparent', color: 'var(--g)', border: '1px solid var(--g)' }}
               >
-                ✨ {h.searchBtn}
+                {h.searchBtn}
               </button>
             </div>
           </div>

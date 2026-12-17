@@ -19,7 +19,7 @@ export function BottomNav({ locale }: { locale: string }) {
   const items: Array<{ href: string; label: string; Icon: LucideIcon; dot?: boolean }> = [
     { href: `/${locale}`, label: tr.bottomNav.home, Icon: Home },
     { href: `/${locale}/cities`, label: tr.bottomNav.explore, Icon: Compass },
-    { href: `/${locale}/search`, label: tr.bottomNav.plan, Icon: Plane },
+    { href: `/${locale}/plan`, label: tr.bottomNav.plan, Icon: Plane },
     { href: `/${locale}/ai`, label: tr.bottomNav.ai, Icon: Sparkles, dot: true },
     { href: `/${locale}/favorites`, label: tr.bottomNav.saved, Icon: Heart },
     { href: `/${locale}/profile`, label: tr.bottomNav.me, Icon: User },

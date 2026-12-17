@@ -53,6 +53,7 @@ model User {
   favorites         Favorite[]
   payments          Payment[]
   preferences       Preference?
+  trips             Trip[]
   securityLogs      SecurityLog[]
   auditLogs         AuditLog[]
 
@@ -472,6 +473,49 @@ model Preference {
 
   // Relations
   user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// TRIP MODEL (Logy trip planner)
+// ============================================
+// One saved plan. The document is stored whole in `plan` (see
+// src/lib/plan/schema.ts) because a plan is always read, rendered and edited
+// as one thing. The scalar columns copy four values out of it so the Plan tab
+// can list and sort without parsing JSON.
+//
+// There is no supplier, no inventory and no money here: a Trip is a plan, not
+// a booking, and nothing in this row can be charged for.
+model Trip {
+  id           String   @id @default(cuid())
+  userId       String
+  title        String
+  destination  String
+  startDate    DateTime @db.Date
+  endDate      DateTime @db.Date
+  travellers   Int      @default(1)
+  budgetAmount Float?
+  budgetUnit   String?
+  plan         Json
+  // Not read or written anywhere yet. It is here for the one case the edit
+  // route cannot see: two tabs on the same trip, where the second save wins
+  // silently. Wiring it is a compare-and-set on the update the edit route
+  // already makes (updateMany where id and planVersion, set planVersion + 1,
+  // 409 when no row matched), and that needs a two-tab test before it ships.
+  planVersion  Int      @default(1)
+  shareEnabled Boolean  @default(false)
+  // Set when sharing is first turned on, and kept afterwards so a link can be
+  // re-enabled without minting a new one. A disabled share 404s immediately.
+  shareToken   String?  @unique
+  // active | archived
+  status       String   @default("active")
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([shareToken])
 }
 
 // ============================================
