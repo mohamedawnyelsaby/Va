@@ -1,0 +1,306 @@
+/* PATH: src/components/ui/loading-state.module.css
+ *
+ * Styles for <LoadingState>. Colours and fonts come only from the tokens that
+ * already exist (globals.css bridge, vg.css, responsive.css), so light/dark and
+ * Arabic/RTL need no extra rules here.
+ *
+ * The hairline grid (1px gaps over --vg-border) is the same construction the
+ * hotel, attraction and restaurant lists use, so a skeleton card and a real
+ * card occupy the same shape and the page does not jump when content lands.
+ */
+
+.wrap {
+  width: 100%;
+  min-height: 45vh;
+  display: flex;
+  align-items: flex-start;
+  padding: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 5vw, 3rem);
+  background: var(--vg-bg);
+}
+
+/* A spinner has nothing to line up with, so it sits in the middle. */
+.centerWrap {
+  align-items: center;
+  justify-content: center;
+}
+
+.panel {
+  width: 100%;
+  max-width: 1100px;
+}
+
+/* ── spinner (short waits: route transition, small panels) ── */
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.ring {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--vg-gold-border);
+  border-top-color: var(--vg-gold);
+  border-radius: 50%;
+  animation: ls-spin 0.9s linear infinite;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-space-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--vg-text-3);
+}
+
+[dir="rtl"] .label {
+  letter-spacing: 0;
+}
+
+/* Visible to screen readers only: sighted users get the shapes. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── skeleton block ── */
+.skel {
+  position: relative;
+  overflow: hidden;
+  /* --vg-skel-shine is one step lighter than the card it sits on, so the shape
+     stays visible on --vg-bg-card in both themes. --vg-skel-bg equals the card
+     colour in dark mode, which made every block disappear. */
+  background: var(--vg-skel-shine);
+  flex-shrink: 0;
+}
+
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(201, 162, 39, 0.16) 50%, transparent 100%);
+  animation: ls-shimmer 1.8s ease-in-out infinite;
+}
+
+.line {
+  height: 9px;
+}
+
+.lineLg {
+  height: 1.05rem;
+}
+
+/* ── cards ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1px;
+  background: var(--vg-border);
+  border: 1px solid var(--vg-border);
+}
+
+.card {
+  background: var(--vg-bg-card);
+  overflow: hidden;
+}
+
+.thumb {
+  height: 190px;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.1rem 1.15rem 1.25rem;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.45rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--vg-border);
+}
+
+/* ── list rows ── */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--vg-border);
+  border: 1px solid var(--vg-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  background: var(--vg-bg-card);
+}
+
+.rowIcon {
+  width: 34px;
+  height: 34px;
+}
+
+.rowBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rowEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+
+[dir="rtl"] .rowEnd {
+  align-items: flex-start;
+}
+
+/* ── detail (hotel / attraction / restaurant / checkout) ── */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1px;
+  background: var(--vg-border);
+  border: 1px solid var(--vg-border);
+}
+
+@media (max-width: 900px) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+}
+
+.detailMain {
+  background: var(--vg-bg-card);
+}
+
+.hero {
+  height: clamp(200px, 34vw, 320px);
+}
+
+.detailBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem 1.35rem 2rem;
+}
+
+.detailSide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1.5rem 1.35rem;
+  background: var(--vg-bg-surface);
+}
+
+/* ── stats (dashboard / wallet) ── */
+.statsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1px;
+  background: var(--vg-border);
+  border: 1px solid var(--vg-border);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.4rem 1.25rem;
+  background: var(--vg-bg-card);
+}
+
+.statTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statNum {
+  height: 1.9rem;
+  width: 64px;
+}
+
+/* ── chat (AI page) ── */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.bubbleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.bubbleRowEnd {
+  justify-content: flex-end;
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.bubble {
+  width: min(60%, 420px);
+  height: 3.2rem;
+}
+
+.bubbleShort {
+  width: min(38%, 260px);
+  height: 2.2rem;
+}
+
+@keyframes ls-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes ls-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+  .skel::after {
+    animation: none;
+  }
+}
