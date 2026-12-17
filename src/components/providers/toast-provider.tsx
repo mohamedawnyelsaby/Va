@@ -22,7 +22,7 @@ export default function ToastProvider({ dir = 'ltr' }: { dir?: 'ltr' | 'rtl' }) 
           // Sonner puts a system sans-serif stack on its container, which beat
           // the page font and made every Arabic toast look like a different
           // product. --app-font is the font of the page's locale (globals.css).
-          fontFamily: 'var(--app-font, var(--font-ar))',
+          fontFamily: 'var(--app-font)',
         },
       }}
     />
