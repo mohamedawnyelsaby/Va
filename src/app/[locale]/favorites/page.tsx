@@ -148,11 +148,9 @@ export default function FavoritesPage({ params }: Props) {
               <Link href={`/${locale}/${ITEM_PATH[item.itemType]}/${item.itemId}`} className={styles.di} style={{ textDecoration: 'none', color: 'inherit' }}>
                 <div className={styles.dn}>{item.name}</div>
                 <div className={styles.dc2}>{item.city}{item.country ? `, ${item.country}` : ''}</div>
-                {item.priceRange ? (
-                  <div className={styles.dp}>{item.priceRange}</div>
-                ) : item.price !== null && item.price !== undefined ? (
+                {item.price !== null && item.price !== undefined ? (
                   <div className={styles.dp}>
-                    {formatCurrency(item.price, item.currency || 'USD')}
+                    {formatCurrency(item.price, item.currency ?? undefined)}
                     {item.itemType === 'hotel' ? tr.home.perNight : ''}
                   </div>
                 ) : null}
