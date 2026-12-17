@@ -80,6 +80,24 @@ describe('restaurants page: a restaurant with no photo', () => {
     expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).toBeNull();
   });
 
+  it('keeps the search and filter controls shrinkable within the row', async () => {
+    page = await renderPage(<RestaurantsPage />);
+
+    const row = page.container.querySelector<HTMLElement>('[data-testid="list-search-filter-row"]');
+    const input = row?.querySelector('input');
+    const inputWrap = input?.parentElement as HTMLElement | null | undefined;
+    const buttons = row?.querySelectorAll('button');
+
+    expect(row).not.toBeNull();
+    expect(row?.style.width).toBe('100%');
+    expect(parseFloat(row?.style.minWidth || '')).toBe(0);
+    expect(parseFloat(inputWrap?.style.minWidth || '')).toBe(0);
+    expect(parseFloat(input?.style.minWidth || '')).toBe(0);
+    expect(parseFloat(input?.style.width || '')).toBe(0);
+    expect(buttons).toHaveLength(2);
+    expect(Array.from(buttons ?? []).every((button) => button.style.whiteSpace === 'nowrap' && button.style.flexShrink === '0')).toBe(true);
+  });
+
   it('still shows the restaurant\'s own photo when it has one', async () => {
     respondWith([RESTAURANT_WITH_PHOTO]);
     page = await renderPage(<RestaurantsPage />);

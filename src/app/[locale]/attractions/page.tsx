@@ -212,23 +212,23 @@ export default function AttractionsPage() {
         </p>
 
         {/* Search */}
-        <div style={{ display: 'flex', alignItems: 'stretch', maxWidth: '680px', marginBottom: '-1px' }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderRight: 'none', padding: '0.9rem 1rem' }}>
+        <div data-testid="list-search-filter-row" style={{ display: 'flex', alignItems: 'stretch', maxWidth: '680px', width: '100%', minWidth: 0, boxSizing: 'border-box', marginBottom: '-1px' }}>
+          <div style={{ flex: '1 1 0%', minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderRight: 'none', padding: '0.9rem 1rem' }}>
             <Search size={14} color="var(--vg-text-3)" style={{ flexShrink: 0 }} />
             <input
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { setCurrentPage(1); fetchAttractions(); } }}
               placeholder="Search attractions..."
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)' }}
+              style={{ flex: '1 1 0%', minWidth: 0, width: 0, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)' }}
             />
             {searchTerm && (
-              <button onClick={() => { setSearchTerm(''); setCurrentPage(1); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0 }}>
+              <button onClick={() => { setSearchTerm(''); setCurrentPage(1); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0, flexShrink: 0 }}>
                 <X size={13} />
               </button>
             )}
           </div>
-          <button onClick={() => { setCurrentPage(1); fetchAttractions(); }} className="vg-btn-primary" style={{ padding: '0.9rem 1.5rem' }}>Search</button>
+          <button onClick={() => { setCurrentPage(1); fetchAttractions(); }} className="vg-btn-primary" style={{ padding: '0.9rem 1.5rem', flexShrink: 0, whiteSpace: 'nowrap' }}>Search</button>
           <button
             onClick={() => setShowFilters(!showFilters)}
             style={{
@@ -239,6 +239,7 @@ export default function AttractionsPage() {
               display: 'flex', alignItems: 'center', gap: '0.4rem',
               fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro,
               letterSpacing: '0.15em', textTransform: 'uppercase', transition: 'all 0.2s',
+              flexShrink: 0, whiteSpace: 'nowrap',
             }}
           >
             <SlidersHorizontal size={13} /> Filters

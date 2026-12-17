@@ -350,13 +350,15 @@ export default function HotelDetailPage() {
       </div>
 
       {/* Gallery — FIX: uses CSS variable --vg-hero-filter for light/dark mode */}
-      <div style={{ position: 'relative', height: 'clamp(280px,50vw,520px)', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
+      <div style={{ position: 'relative', height: hasPhotos ? 'clamp(280px,50vw,520px)' : 'auto', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
         onClick={() => { if (hasPhotos) { lightbox.openAt(0); } }}
         title={hasPhotos ? 'Click to view gallery' : undefined}>
 
         {/* The hotel's own photo, or a designed placeholder, never a stock photo of another property. */}
-        <ListingMedia src={images[0] ?? null} alt={hotel.name} variant="hero" priority
-          imageStyle={{ objectFit: 'cover', filter: 'var(--vg-hero-filter, brightness(0.55) saturate(0.65))' }} />
+        <div style={hasPhotos ? { position: 'absolute', inset: 0 } : { position: 'relative', height: '200px' }}>
+          <ListingMedia src={images[0] ?? null} alt={hotel.name} variant="hero" priority
+            imageStyle={{ objectFit: 'cover', filter: 'var(--vg-hero-filter, brightness(0.55) saturate(0.65))' }} />
+        </div>
         {hasPhotos && (
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, rgba(3,2,10,0.5) 38%, transparent 68%)' }} />
         )}
@@ -401,7 +403,7 @@ export default function HotelDetailPage() {
         </div>
 
         {/* Hotel info overlay */}
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: `2rem ${VG.section.x}`, zIndex: 2 }}>
+        <div style={{ position: hasPhotos ? 'absolute' : 'static', ...(hasPhotos ? { bottom: 0, left: 0, right: 0, zIndex: 2 } : {}), padding: `2rem ${VG.section.x}` }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <div style={{ display: 'flex', gap: '2px', marginBottom: '0.5rem' }}>

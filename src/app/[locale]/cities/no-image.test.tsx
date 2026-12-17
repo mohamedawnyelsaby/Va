@@ -70,6 +70,8 @@ describe('cities page: a city with no photo', () => {
     const empty = page.container.querySelectorAll('[data-testid="listing-media-empty"]');
     expect(empty).toHaveLength(1);
     expect(empty[0].textContent).toMatch(/no photo/i);
+    expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).toBeNull();
+    expect(page.container.querySelector<HTMLElement>('[data-testid="city-card-info"]')?.style.position).toBe('static');
   });
 
   it('still shows the city\'s own photo when it has one', async () => {
@@ -80,5 +82,8 @@ describe('cities page: a city with no photo', () => {
     const img = page.container.querySelector('img');
     expect(img?.getAttribute('src')).toBe('https://cdn.example.com/porto.jpg');
     expect(page.container.querySelector('[data-testid="listing-media-empty"]')).toBeNull();
+    expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).not.toBeNull();
+    expect(page.container.querySelector<HTMLElement>('[data-testid="city-card-info"]')?.style.position).toBe('absolute');
+    expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).not.toBeNull();
   });
 });
