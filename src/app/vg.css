@@ -46,7 +46,10 @@
 [data-locale="ar"] .vg-btn-outline,
 [data-locale="ar"] [dir="ltr"]{font-family: var(--font-space-mono), 'Space Mono', monospace !important;
   direction: ltr !important;
-  letter-spacing: inherit !important;}
+  /* These labels carry .20em-.32em tracking in the Latin layout. Arabic is a
+     joined script: the same tracking breaks the joins, so it is dropped here
+     instead of being inherited from whatever the parent happened to set. */
+  letter-spacing: normal !important;}
 
 .vg-display{font-family: var(--vg-font-display);
     font-weight: var(--vg-fw-display);
@@ -321,6 +324,8 @@
 }
 
 [dir="rtl"] .vg-display{font-family: var(--font-cairo), 'Cairo', system-ui, sans-serif !important;
+  /* 600 is the heaviest Cairo weight that ships (see src/app/[locale]/layout.tsx).
+     Anything above it is a synthetic bold that smears the Arabic joins. */
   font-weight: 600 !important;
   line-height: 1.45 !important;
   letter-spacing: 0 !important;}
