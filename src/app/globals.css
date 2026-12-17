@@ -811,4 +811,4 @@ button:disabled{opacity:.55;cursor:not-allowed}
 @media(min-width:900px){
   .dg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
   .fc-grid{grid-template-columns:repeat(2,1fr)}
-           }
+       }
