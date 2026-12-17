@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/options';
 import { z } from 'zod';
+import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n/locales';
 
 // Must stay in sync with images.remotePatterns in next.config.mjs: next/image
 // throws at render time for any other host.
@@ -14,6 +15,19 @@ const ALLOWED_IMAGE_HOSTS = new Set([
   'lh3.googleusercontent.com',
   'app-cdn.minepi.com',
 ]);
+
+// The language preference is stored twice on purpose, and both writes happen in
+// this one request so they cannot drift:
+//   - Preference.language is the durable record on the account;
+//   - the NEXT_LOCALE cookie is what src/middleware.ts reads when a visitor
+//     arrives on a URL with no locale prefix. The cookie name must stay
+//     identical to the one in src/middleware.ts.
+const LOCALE_COOKIE = 'NEXT_LOCALE';
+const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+const languageSchema = z.enum(
+  [...SUPPORTED_LOCALES] as [SupportedLocale, ...SupportedLocale[]]
+);
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
@@ -26,11 +40,27 @@ const updateProfileSchema = z.object({
       try { return ALLOWED_IMAGE_HOSTS.has(new URL(u).hostname); } catch { return false; }
     }, 'Image host is not allowed')
     .optional(),
+  language: languageSchema.optional(),
 });
 
 // Deleting an account cascades to bookings and payments, so it must be an
 // explicit, deliberate request.
 const deleteSchema = z.object({ confirm: z.literal('DELETE') });
+
+// The fields the settings page (and the dashboard) read back. Kept in one place
+// so GET and PATCH can never return different shapes for the same account.
+const accountSelect = {
+  id: true,
+  email: true,
+  name: true,
+  image: true,
+  piBalance: true,
+  piUsername: true,
+  piWalletId: true,
+  createdAt: true,
+  updatedAt: true,
+  preferences: { select: { language: true } },
+} as const;
 
 export async function GET(_request: NextRequest) {
   try {
@@ -43,14 +73,7 @@ export async function GET(_request: NextRequest) {
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: {
-        id: true,
-        email: true,
-        name: true,
-        image: true,
-        piBalance: true,
-        piUsername: true,
-        createdAt: true,
-        updatedAt: true,
+        ...accountSelect,
         _count: {
           select: {
             bookings: true,
@@ -81,23 +104,41 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const validatedData = updateProfileSchema.parse(body);
+    const { name, image, language } = updateProfileSchema.parse(body);
+
+    // Preference first: if this write fails the profile is left untouched, so a
+    // retry can never end up with the cookie and the profile disagreeing.
+    if (language) {
+      await prisma.preference.upsert({
+        where: { userId: session.user.id },
+        create: { userId: session.user.id, language },
+        update: { language },
+      });
+    }
 
     const user = await prisma.user.update({
       where: { id: session.user.id },
-      data: validatedData,
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        image: true,
-        piBalance: true,
-        createdAt: true,
-        updatedAt: true,
+      data: {
+        ...(name !== undefined ? { name } : {}),
+        ...(image !== undefined ? { image } : {}),
       },
+      select: accountSelect,
     });
 
-    return NextResponse.json(user);
+    const response = NextResponse.json(user);
+
+    if (language) {
+      // Not httpOnly: it is a preference cookie, not a credential, and the
+      // settings page reads it to keep the switcher showing what is saved.
+      response.cookies.set(LOCALE_COOKIE, language, {
+        path: '/',
+        maxAge: LOCALE_COOKIE_MAX_AGE,
+        sameSite: 'lax',
+        httpOnly: false,
+      });
+    }
+
+    return response;
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
