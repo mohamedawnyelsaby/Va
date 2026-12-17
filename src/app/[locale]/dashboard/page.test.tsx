@@ -98,7 +98,7 @@ describe('dashboard', () => {
     expect(text).toContain('Welcome, Mona');
     expect(text).toContain('Total Bookings');
     expect(text).toContain('3');
-    expect(text).toContain('Confirmed');
+    expect(text).toContain('Payment complete · no reservation confirmed');
 
     const expected = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric' })
       .format(new Date('2026-03-04T12:00:00.000Z'));
