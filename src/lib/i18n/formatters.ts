@@ -14,6 +14,7 @@
 // empty string rather than throwing when the input is not a real date.
 
 import { intlLocale, normalizeLocale, localeDirection } from './locales';
+import { toPiDisplay } from '@/lib/utils';
 
 function toDate(value: Date | string | number): Date | null {
   if (value instanceof Date) {
@@ -202,22 +203,15 @@ export function formatDuration(
 
 // ── Numbers and money ───────────────────────────────────────────────────────
 
-/** "$420" / "US$420". `amount` is in major units (420, not 42000). */
+/** Formats prices in Pi only, matching the displayed and charged transaction currency. */
 export function formatCurrency(
   amount: number,
   currency: string = 'USD',
   locale: string = 'en'
 ): string {
-  return safe(
-    () =>
-      new Intl.NumberFormat(intlLocale(locale), {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(amount),
-    `${amount} ${currency}`
-  );
+  if (!Number.isFinite(amount)) {return 'π —';}
+  const pi = toPiDisplay(amount, currency);
+  return pi === null ? 'π —' : `π ${formatNumber(pi, locale, { maximumFractionDigits: 2 })}`;
 }
 
 /** 1234.5 → "1,234.5" / "١٬٢٣٤٫٥" (Western digits: "1,234.5"). */
