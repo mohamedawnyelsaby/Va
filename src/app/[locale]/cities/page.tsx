@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import { MapPin, Hotel, Star } from 'lucide-react';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 
 function SkeletonCard() {
   return (
@@ -71,42 +71,50 @@ export default function CitiesPage() {
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
-            {cities.map((city) => (
-              <Link key={city.id} href={`/${locale}/hotels?city=${city.name}`}
-                style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
-                className="vg-hotel-card">
-                <div style={{ position: 'relative', height: '220px', overflow: 'hidden' }}>
-                  <Image
-                    src={city.thumbnail || city.images?.[0] || 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=600'}
-                    alt={city.name} fill sizes="(max-width:768px)100vw,33vw"
-                    className="vg-hotel-thumb" style={{ position: 'absolute' }}
-                  />
-                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem 1.2rem 0.8rem', background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, transparent 100%)', zIndex: 2 }}>
-                    <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: '#F2EEE6', lineHeight: 1 }}>{city.name}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.3rem' }}>
-                      <MapPin size={11} color="rgba(242,238,230,0.5)" />
-                      <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'rgba(242,238,230,0.5)' }}>{city.country}</span>
+            {cities.map((city) => {
+              // Real, bookable hotels only: the API counts with the same filter.
+              const hotelCount = city._count?.hotels ?? 0;
+              return (
+                <Link key={city.id} href={`/${locale}/hotels?city=${city.name}`}
+                  style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
+                  className="vg-hotel-card">
+                  <div style={{ position: 'relative', height: '220px', overflow: 'hidden' }}>
+                    {/* The city's own photo, or a designed placeholder, never a stock photo of another place. */}
+                    <ListingMedia
+                      src={city.thumbnail || city.images?.[0] || null}
+                      alt={city.name}
+                      variant="card"
+                      sizes="(max-width:768px)100vw,33vw"
+                      className="vg-hotel-thumb"
+                      imageStyle={{ position: 'absolute' }}
+                    />
+                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem 1.2rem 0.8rem', background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, transparent 100%)', zIndex: 2 }}>
+                      <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: '#F2EEE6', lineHeight: 1 }}>{city.name}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.3rem' }}>
+                        <MapPin size={11} color="rgba(242,238,230,0.5)" />
+                        <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'rgba(242,238,230,0.5)' }}>{city.country}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div style={{ padding: '1rem 1.2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <Hotel size={12} color="var(--vg-text-3)" />
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
-                      {city._count?.hotels || 0} Hotels
-                    </span>
-                  </div>
-                  {city.rating && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <Star size={11} style={{ color: 'var(--vg-star)', fill: 'var(--vg-star)' }} />
-                      <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.68rem', color: 'var(--vg-gold)' }}>{city.rating}</span>
+                  <div style={{ padding: '1rem 1.2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <Hotel size={12} color="var(--vg-text-3)" />
+                      <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
+                        {hotelCount} {hotelCount === 1 ? 'Hotel' : 'Hotels'}
+                      </span>
                     </div>
-                  )}
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>Explore →</span>
-                </div>
-              </Link>
-            ))}
+                    {city.rating && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <Star size={11} style={{ color: 'var(--vg-star)', fill: 'var(--vg-star)' }} />
+                        <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.68rem', color: 'var(--vg-gold)' }}>{city.rating}</span>
+                      </div>
+                    )}
+                    <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>Explore →</span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>
