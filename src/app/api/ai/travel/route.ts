@@ -199,12 +199,10 @@ export async function POST(request: NextRequest) {
       captureMessage(`Logy AI: all providers failed — ${summary}`, 'error');
 
       return NextResponse.json({
-        success: true,
-        message: 'I am a bit busy. Please try again in a moment! 🙏',
-        action: 'chat',
-        hotels: [],
-        history: [...messages, { role: 'assistant', content: 'busy' }],
-      });
+        success: false,
+        error: 'AI_UNAVAILABLE',
+        message: 'Travel assistant unavailable. Please try again.',
+      }, { status: 503 });
     }
     
     const aiText2 = aiText;
