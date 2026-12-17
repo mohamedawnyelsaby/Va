@@ -71,6 +71,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    // The catalogue is closed (see middleware.ts): every property in this
+    // deployment is template data, so a payment started here would move real Pi
+    // for a room nobody can honour. Placed after the ownership checks on
+    // purpose, so the refusal cannot be used to probe whose booking this is.
+    if (process.env.CATALOG_OPEN !== 'true') {
+      return NextResponse.json(
+        { error: 'Payments are closed until real listings are available' },
+        { status: 409 }
+      );
+    }
+
+
     // Replay of an earlier request with the same key: same answer, no new row.
     if (idempotencyKey) {
       const replay = booking.payments.find(
