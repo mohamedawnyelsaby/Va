@@ -4,6 +4,7 @@
 // enough to upload. translations.ts imports it and re-exports the same API.
 
 import type { Translations } from '../translations';
+import { legalEn } from './en';
 
 export const de: Translations = {
   nav: {
@@ -376,4 +377,5 @@ export const de: Translations = {
     typeAttraction: 'Sehenswürdigkeit',
     typeRestaurant: 'Restaurant',
   },
+  legal: legalEn,
 };

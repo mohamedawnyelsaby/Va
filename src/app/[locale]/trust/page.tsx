@@ -1,30 +1,13 @@
 // PATH: src/app/[locale]/trust/page.tsx
-export default function TrustPage() {
-  const PILLARS = [
-    {
-      icon: '🔐',
-      title: 'Encrypted Connections',
-      desc: 'All traffic uses HTTPS, and your data is stored with managed infrastructure providers that encrypt it in transit and at rest. We do not sell Pi Network user data.',
-    },
-    {
-      icon: '⛓️',
-      title: 'Pi Network Payments',
-      desc: 'Hotel bookings are not open yet, so Va Travel is not currently accepting hotel payments. A completed Pi payment would confirm payment only, not a supplier reservation.',
-    },
-    {
-      icon: '✅',
-      title: 'Hotel Pricing',
-      desc: 'Hotel price quotes are not available while bookings are closed.',
-    },
-    {
-      icon: '🛡️',
-      title: 'Protection Against Abuse',
-      desc: 'Sign-in and other sensitive requests are rate-limited, and requests are validated on the server.',
-    },
-  ];
+import { localeDirection } from '@/lib/i18n/locales';
+import { legalCopy } from '@/lib/i18n/translations';
+
+export default async function TrustPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const copy = legalCopy(locale).trust;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
 
       {/* Header */}
       <div style={{
@@ -38,16 +21,16 @@ export default function TrustPage() {
           position: 'absolute', inset: 0, pointerEvents: 'none',
           background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212,168,83,0.05) 0%, transparent 70%)',
         }} />
-        <div className="vg-overline" style={{ justifyContent: 'center', marginBottom: '1.2rem' }}>Peace of Mind</div>
+        <div className="vg-overline" style={{ justifyContent: 'center', marginBottom: '1.2rem' }}>{copy.overline}</div>
         <h1 className="vg-display" style={{ fontSize: 'clamp(2.5rem,6vw,5rem)', marginBottom: '1.5rem' }}>
-          Trust &amp; <em className="vg-italic">Safety</em>
+          {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
         <p style={{
           fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem',
           color: 'var(--vg-text-2)', maxWidth: '540px',
           margin: '0 auto', lineHeight: 1.8,
         }}>
-          Here is how Va Travel handles your payments and your data.
+          {copy.intro}
         </p>
       </div>
 
@@ -60,7 +43,7 @@ export default function TrustPage() {
           background: 'var(--vg-border)',
           marginBottom: '3rem',
         }}>
-          {PILLARS.map(p => (
+          {copy.pillars.map(p => (
             <div
               key={p.title}
               className="vg-feat"

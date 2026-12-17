@@ -4,6 +4,7 @@
 // enough to upload. translations.ts imports it and re-exports the same API.
 
 import type { Translations } from '../translations';
+import { legalEn } from './en';
 
 export const zh: Translations = {
   nav: {
@@ -376,4 +377,5 @@ export const zh: Translations = {
     typeAttraction: '景点',
     typeRestaurant: '餐厅',
   },
+  legal: legalEn,
 };
