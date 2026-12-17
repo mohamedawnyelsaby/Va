@@ -5,7 +5,7 @@ export default function TermsPage() {
   const sections = [
     {
       title: 'Acceptance of Terms',
-      body: 'By using Va Travel, you agree to these terms. Va Travel is a travel booking platform with an AI assistant and payments through Pi Network. If you do not agree, please do not use the service.',
+      body: 'By using Va Travel, you agree to these terms. Va Travel provides trip-planning information and Pi Network sign-in. Hotel bookings are not open yet. If you do not agree, please do not use the service.',
     },
     {
       title: 'Your Account',
@@ -13,19 +13,19 @@ export default function TermsPage() {
     },
     {
       title: 'Bookings',
-      body: 'All bookings are subject to availability and the terms of the hotel, restaurant, or other provider. Prices are shown in Pi. Please check the details before you confirm a booking.',
+      body: 'Hotel bookings are not open yet. Va Travel does not currently accept hotel reservations or hotel payments.',
     },
     {
       title: 'Payments',
-      body: 'Payments are made in Pi through the Pi Network and are subject to the Pi Network terms. Payments are final once confirmed on the blockchain. Va Travel does not hold your Pi wallet keys and cannot reverse blockchain transactions on its own.',
+      body: 'Va Travel is not currently accepting hotel payments. Pi transactions that were already confirmed on the blockchain are public and cannot be reversed by Va Travel alone.',
     },
     {
       title: 'Cancellations and Refunds',
-      body: `To request a cancellation or a refund for a paid booking, contact us at ${CONTACT_EMAIL}. Requests are reviewed individually and may depend on the provider's terms.`,
+      body: 'If a payment is ever recorded on your account, contact us and we will look into it.',
     },
     {
       title: 'AI Assistant',
-      body: 'The AI assistant gives suggestions and can make mistakes. Please check prices, availability, and details before you book or travel. It is not professional travel, legal, or financial advice.',
+      body: 'The AI assistant gives suggestions and can make mistakes. Check important travel details with authoritative sources. It is not professional travel, legal, or financial advice.',
     },
     {
       title: 'Acceptable Use',
