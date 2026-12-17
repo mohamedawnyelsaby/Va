@@ -1,89 +1,63 @@
 # Va Travel
 
-A bilingual (English/Arabic) travel platform for hotel, restaurant, and
-attraction bookings, paid for with [Pi Network](https://minepi.com)
-cryptocurrency. Built with Next.js, and includes an AI travel assistant
-("Logy").
+Va Travel is an English- and Arabic-language travel web application built with Next.js.
 
-## Features
+Only English and Arabic locales are routed (`/en` and `/ar`). Other translation bundles remain in the repository but are not exposed as locale routes; unsupported locale routes return not found.
 
-- 🏨 **Hotel booking** — search, room selection, date-based pricing
-- 🍽️ **Restaurants** & 🗺️ **attractions** — browsing and reviews
-- 💳 **Pi Network payments** — booking payments, wallet, cashback
-- 🤖 **Logy AI assistant** — chat-based trip planning (Gemini, with an
-  OpenAI fallback), backed by real hotel search results via RapidAPI
-- 🌐 **Bilingual** — English and Arabic (`/en/...`, `/ar/...` routes)
-- 👤 Accounts via email/password, Pi Network, or Google
+## Current state
 
-## Tech stack
+- Hotels are the only configured booking vertical. No real hotel listings are currently
+  available. The catalogue and booking APIs are gated until supplier-backed inventory
+  exists; no hotel booking can be created or completed today.
+- A city directory page is implemented. It displays city records returned by its API and
+  may be empty when no records are available.
+- Restaurant and attraction pages are disabled and return not-found responses. Supplier
+  and checkout support for those verticals is not implemented.
+- Pi Network is the only configured sign-in method. Pi payment integration is present
+  in the code for hotel checkout, but it cannot be used while bookings are gated.
+- Cashback and rewards are disabled. The app has no active carbon-tracking feature.
+- Logy is an AI trip-planning chat. Its API can use Gemini and fall back to OpenAI when
+  configured; it does not search for or return hotel inventory.
 
-- **Framework**: Next.js 15 (App Router), React 19, TypeScript
-- **Database**: PostgreSQL via Prisma ORM
-- **Auth**: NextAuth (credentials, Pi Network, Google)
-- **Payments**: Pi Network Platform API
-- **Styling**: Tailwind CSS
-- **Testing**: Vitest
-- **Email**: SendGrid
-- **Deploy**: Vercel (primary), with a Dockerfile for Railway/self-hosting
+## Technology
 
-## Getting started
+- Next.js App Router, React, and TypeScript
+- PostgreSQL with Prisma ORM
+- NextAuth.js sessions with Pi Network as the only sign-in provider
+- Tailwind CSS is configured and used in a few components. Most styling uses inline
+  styles and `globals.css`; the repository also contains nine CSS Modules.
+- Vitest for tests
+
+## Local development
+
+Configure a local PostgreSQL database and application settings before running
+database-backed pages. Then install dependencies and start the development server:
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in the values you need — see comments in the file
-npm run db:push              # or see prisma/manual-migrations/003_baseline_instructions.md
 npm run dev
 ```
 
-Open http://localhost:3000. The `.env.example` file documents which
-variables are required vs optional, including the Pi Network sandbox keys
-needed to test payments locally, and the `PI_PER_<CURRENCY>` conversion
-rates required before any Pi payment will actually process.
+Useful checks and scripts:
 
-## Scripts
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start the dev server |
-| `npm run build` | `prisma generate` + production build |
-| `npm run test` | Run the test suite (Vitest) |
-| `npm run lint` | Lint |
-| `npm run db:push` | Push the Prisma schema to your database (no migration history) |
-| `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) — only works once a migration history exists, see `prisma/manual-migrations/003_baseline_instructions.md` |
-
-## Project structure
-
-```
-src/
-├── app/
-│   ├── [locale]/         # Localized pages (en/ar): hotels, bookings, auth, dashboard, ...
-│   └── api/               # Route handlers: bookings, payments, auth, AI assistant, ...
-├── components/            # Shared UI + providers (Pi Network SDK, auth)
-├── lib/                    # Business logic: pricing, payments, auth, email, rate limiting
-└── types/                  # Shared TypeScript types
-
-prisma/
-├── schema.prisma
-├── manual-migrations/      # One-off SQL/instructions that aren't Prisma migrations
-└── seed.ts                 # Dev seed data (gated behind SEED_SECRET; disabled in prod by default)
+```bash
+npm run lint
+npx tsc --noEmit
+npm run test
+npm run build
 ```
 
-## Deployment
+The CI workflow runs linting, type checking, tests, and a production build for pull
+requests and pushes to `main`.
 
-- **Vercel**: connect the repo; Vercel builds directly (the `output: 'standalone'`
-  setting in `next.config.mjs` is only used by the Docker build path, Vercel
-  ignores it).
-- **Docker / Railway**: `Dockerfile` builds a standalone Next.js server.
-  `docker-compose.yml` is available for local container testing.
+## Project layout
 
-Either way, set `PI_SANDBOX=false` and use production Pi Network keys before
-going live — see the comments in `.env.example`.
-
-## Contributing
-
-Pull requests welcome. Please run `npm run lint`, `npx tsc --noEmit`, and
-`npm run test` before opening one — CI runs all three plus a full build.
+- `src/app/[locale]` — localized pages
+- `src/app/api` — API route handlers
+- `src/components` — shared UI and providers
+- `src/lib` — application logic and integrations
+- `prisma` — database schema and seed data
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
