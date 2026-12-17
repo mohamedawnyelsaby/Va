@@ -49,6 +49,23 @@ describe('middleware locale detection', () => {
   });
 });
 
+describe('middleware deployment-only tools', () => {
+  it.each(['/en/dev/a2u-test', '/ar/dev/a2u-test/'])('hides the A2U test page on Mainnet: %s', async (path) => {
+    const res = await middleware(new NextRequest(`https://va-mainnet.vercel.app${path}`, {
+      headers: { host: 'va-mainnet.vercel.app' },
+    }));
+    expect(res.status).toBe(404);
+  });
+
+  it('does not hide the A2U test page on the Testnet host', async () => {
+    const res = await middleware(new NextRequest('https://va-pied.vercel.app/en/dev/a2u-test', {
+      headers: { host: 'va-pied.vercel.app' },
+    }));
+    expect(res.status).not.toBe(404);
+  });
+});
+
+
 describe('middleware API protection', () => {
   // These exercise the open catalogue; the closed state has its own tests.
   beforeEach(() => { process.env.CATALOG_OPEN = 'true'; });
