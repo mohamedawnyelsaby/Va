@@ -89,6 +89,12 @@ describe('hotel detail page: a hotel with no photos', () => {
     const empty = page.container.querySelectorAll('[data-testid="listing-media-empty"]');
     expect(empty).toHaveLength(1);
     expect(empty[0].textContent).toMatch(/no photo/i);
+
+    // The page has no hero test id, so assert structurally from its hotel heading.
+    const hotelHeading = [...page.container.querySelectorAll('h1')].find((heading) => heading.textContent?.trim() === HOTEL.name);
+    const infoBlock = hotelHeading?.parentElement?.parentElement?.parentElement as HTMLElement | null | undefined;
+    expect(hotelHeading).toBeDefined();
+    expect(infoBlock?.style.position).toBe('static');
   });
 
   it('still shows the hotel\'s own photos when it has them', async () => {
@@ -102,5 +108,8 @@ describe('hotel detail page: a hotel with no photos', () => {
     const sources = [...page.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
     expect(sources).toContain('https://cdn.example.com/h1-1.jpg');
     expect(page.container.querySelector('[data-testid="listing-media-empty"]')).toBeNull();
+    const hotelHeading = [...page.container.querySelectorAll('h1')].find((heading) => heading.textContent?.trim() === HOTEL.name);
+    const infoBlock = hotelHeading?.parentElement?.parentElement?.parentElement as HTMLElement | null | undefined;
+    expect(infoBlock?.style.position).toBe('absolute');
   });
 });
