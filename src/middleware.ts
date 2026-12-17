@@ -100,6 +100,13 @@ export async function middleware(request: NextRequest) {
       return new NextResponse(null, { status: 204, headers: corsHeaders });
     }
 
+    if (classifyApi(pathname, request.method) === 'protected') {
+      const token = await readSession(request);
+      if (!token) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
+      }
+    }
+
     // CLOSED CATALOGUE. Every hotel, attraction and restaurant row in this
     // deployment was generated from a template: no supplier, no external
     // reference, no property behind it. Two independent layers keep it closed:
@@ -126,13 +133,6 @@ export async function middleware(request: NextRequest) {
         pathname === '/api/restaurants' || pathname.startsWith('/api/restaurants/')
       ) {
         return NextResponse.json({ error: 'Not found' }, { status: 404, headers: corsHeaders });
-      }
-    }
-
-    if (classifyApi(pathname, request.method) === 'protected') {
-      const token = await readSession(request);
-      if (!token) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
       }
     }
 
