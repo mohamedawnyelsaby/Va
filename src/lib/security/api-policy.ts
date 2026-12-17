@@ -54,6 +54,7 @@ const SELF_AUTHENTICATED_PREFIXES = [
 const PUBLIC_ALWAYS_PREFIXES = [
   '/api/auth/', // NextAuth (Pi Network sign-in only) + Pi verify
   '/api/health',
+  '/api/plan/status', // answers for a signed-out visitor too; no data inside
 ];
 
 // Public for reads only. Any write needs a session.
@@ -67,7 +68,10 @@ const PUBLIC_READ_PREFIXES = [
 ];
 
 // Public by design (rate limited inside the route).
-const PUBLIC_POST_PATHS = ['/api/ai/travel'];
+const PUBLIC_POST_PATHS = [
+  '/api/ai/travel',
+  '/api/plan/generate', // rate limited inside the route, like /api/ai/travel
+];
 
 const matches = (pathname: string, prefix: string) =>
   prefix.endsWith('/') ? pathname.startsWith(prefix) : pathname === prefix || pathname.startsWith(`${prefix}/`);
