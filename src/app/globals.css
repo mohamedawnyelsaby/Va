@@ -523,11 +523,6 @@ html[lang="ar"] :lang(ar):not([lang="en"]):not([dir="ltr"]){letter-spacing:norma
 .bitem-fill{height:100%;border-radius:var(--rPill);background:linear-gradient(90deg,var(--gl),var(--gf));transition:width .6s var(--ease)}
 .bitem-pct{font-size:var(--fs-xs3);color:var(--td);min-width:30px;text-align:end;font-family:var(--font-mono)}
 
-/* ══ CARBON TRACKER ══ */
-.carbon-gauge{display:flex;gap:10px;margin-top:10px}
-.cg-item{flex:1;background:var(--s2);border-radius:var(--rM);padding:var(--p-5);text-align:center;border:1px solid var(--bd)}
-.cg-val{font-size:var(--fs-lg2);font-weight:700;color:var(--g);font-family:var(--font-serif)}
-.cg-lbl{font-size:var(--fs-xs);color:var(--tm);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
 
 /* ══ EXCHANGE RATES ══ */
 .rates-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -815,4 +810,4 @@ html[lang="ar"] :lang(ar):not([lang="en"]):not([dir="ltr"]){letter-spacing:norma
 @media(min-width:900px){
   .dg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
   .fc-grid{grid-template-columns:repeat(2,1fr)}
-       }
+}
