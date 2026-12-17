@@ -282,7 +282,6 @@ export function PiProvider({ children }: { children: ReactNode }) {
   
   // Refs
   const initializationAttempts = useRef(0);
-  const maxInitAttempts = 5;
   const sdkCheckInterval = useRef<NodeJS.Timeout | null>(null);
   const securityManager = useRef(new SecurityManager());
   const paymentTimeouts = useRef<Map<string, NodeJS.Timeout>>(new Map());
@@ -373,38 +372,84 @@ export function PiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let piHandled = false;
+    let sdkScript: HTMLScriptElement | null = null;
+    let scriptWatcher: MutationObserver | null = null;
+    let giveUpTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const initializePiSDK = () => {
-      if (!mounted) {return;}
+    // The SDK <script> is injected by next/script after hydration
+    // (layout.tsx:158, strategy="afterInteractive"), so on a slow connection it
+    // can arrive long after this effect runs. Bind the initialisation to its
+    // load event instead of trusting a fixed number of polls.
+    const SDK_SCRIPT_SELECTOR = 'script[src*="pi-sdk"]';
+    // Fallback only, for a load event that never arrives (script blocked before
+    // it fired one). Long enough for a slow mobile load, and bounded so a
+    // device that will never have the SDK stops checking instead of looping.
+    const FALLBACK_CHECK_INTERVAL_MS = 300;
+    const FALLBACK_WINDOW_MS = 25_000;
+
+    function stopPolling() {
+      if (sdkCheckInterval.current) {
+        clearInterval(sdkCheckInterval.current);
+        sdkCheckInterval.current = null;
+      }
+      if (giveUpTimer) {
+        clearTimeout(giveUpTimer);
+        giveUpTimer = null;
+      }
+    }
+
+    function stopWatchingScript() {
+      if (scriptWatcher) {
+        scriptWatcher.disconnect();
+        scriptWatcher = null;
+      }
+      if (sdkScript) {
+        sdkScript.removeEventListener('load', initializePiSDK);
+        sdkScript = null;
+      }
+    }
+
+    // Attach to the SDK script the moment it exists in the page.
+    function watchForSdkScript() {
+      if (sdkScript || typeof document === 'undefined') {return;}
+      const script = document.querySelector<HTMLScriptElement>(SDK_SCRIPT_SELECTOR);
+      if (script) {
+        sdkScript = script;
+        script.addEventListener('load', initializePiSDK);
+      }
+    }
+
+    // Returns true once the SDK has been dealt with (initialised, or the init
+    // itself failed), false while the script is still on its way.
+    function initializePiSDK(): boolean {
+      if (!mounted || piHandled) {return true;}
 
       // Check if we're in browser
       if (typeof window === 'undefined') {
         setSdkStatus('unavailable');
-        return;
+        return true;
       }
 
       // Check if Pi SDK exists
       const Pi = window.Pi;
-      
+
       if (!Pi) {
         initializationAttempts.current++;
-        
-        if (initializationAttempts.current >= maxInitAttempts) {
-          logger.error('❌ CRITICAL: Pi SDK Failed to load!');
-          logger.warn('💡 Fix: Make sure:');
-          logger.warn('  1. Pi SDK script is in layout.tsx <head>: <Script src="https://sdk.minepi.com/pi-sdk.js" />');
-          logger.warn('  2. NEXT_PUBLIC_PI_SANDBOX=true in .env.local');
-          logger.warn('  3. You are using Pi Browser or Pi Network testnet');
-          setSdkStatus('unavailable');
-          if (sdkCheckInterval.current) {
-            clearInterval(sdkCheckInterval.current);
-          }
-          return;
+        // Keep the log to the old five lines; the fallback below now runs for
+        // seconds rather than attempts, and must not flood the console.
+        if (initializationAttempts.current <= 5) {
+          logger.log(`⏳ Waiting for Pi SDK... (check ${initializationAttempts.current})`);
         }
-
-        logger.log(`⏳ Waiting for Pi SDK... (Attempt ${initializationAttempts.current}/${maxInitAttempts})`);
-        return;
+        // The script may not even be in the page yet: watch for it so its load
+        // event initialises us, with the bounded timer as the safety net.
+        watchForSdkScript();
+        return false;
       }
+
+      piHandled = true;
+      stopPolling();
+      stopWatchingScript();
 
       // Pi SDK is available!
       try {
@@ -423,11 +468,6 @@ export function PiProvider({ children }: { children: ReactNode }) {
         logger.log('✅ Pi Network SDK initialized successfully');
         logger.log(`🌍 Environment: ${isSandbox ? 'SANDBOX (TEST MODE)' : 'PRODUCTION'}`);
 
-        // Clear interval once initialized
-        if (sdkCheckInterval.current) {
-          clearInterval(sdkCheckInterval.current);
-        }
-
         // Try to restore session if exists
         restoreSession();
 
@@ -435,13 +475,39 @@ export function PiProvider({ children }: { children: ReactNode }) {
         logger.error('❌ Pi SDK initialization failed:', error);
         setSdkStatus('error');
       }
-    };
 
-    // Initial check
-    initializePiSDK();
+      return true;
+    }
 
-    // Set up interval to keep checking (faster check for quicker detection)
-    sdkCheckInterval.current = setInterval(initializePiSDK, 300);
+    // Covers the fast path: the script finished loading before this effect ran.
+    const sdkHandled = initializePiSDK();
+
+    if (!sdkHandled) {
+      // The script element may not exist yet, so watch <head> for it and bind to
+      // its load event as soon as it appears.
+      if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+        scriptWatcher = new MutationObserver(() => { watchForSdkScript(); });
+        scriptWatcher.observe(document.head, { childList: true, subtree: true });
+      }
+      watchForSdkScript();
+
+      // Bounded fallback check, for a script whose load event never fires.
+      sdkCheckInterval.current = setInterval(initializePiSDK, FALLBACK_CHECK_INTERVAL_MS);
+
+      giveUpTimer = setTimeout(() => {
+        if (!mounted) {return;}
+        stopPolling();
+        // The load listener stays: a script that turns up later is still a
+        // working SDK, and initialising then is the right answer. What stops
+        // here is the retrying, not the ability to recover.
+        logger.error('❌ CRITICAL: Pi SDK Failed to load!');
+        logger.warn('💡 Fix: Make sure:');
+        logger.warn('  1. Pi SDK script is in layout.tsx <head>: <Script src="https://sdk.minepi.com/pi-sdk.js" />');
+        logger.warn('  2. NEXT_PUBLIC_PI_SANDBOX=true in .env.local');
+        logger.warn('  3. You are using Pi Browser or Pi Network testnet');
+        setSdkStatus('unavailable');
+      }, FALLBACK_WINDOW_MS);
+    }
 
     // Snapshot the timeouts map for cleanup — paymentTimeouts.current is a
     // stable Map (only ever mutated in place, never reassigned), but ESLint
@@ -451,9 +517,8 @@ export function PiProvider({ children }: { children: ReactNode }) {
     // Cleanup
     return () => {
       mounted = false;
-      if (sdkCheckInterval.current) {
-        clearInterval(sdkCheckInterval.current);
-      }
+      stopPolling();
+      stopWatchingScript();
       // Clear all payment timeouts
       timeoutsAtMount.forEach(timeout => clearTimeout(timeout));
       timeoutsAtMount.clear();
