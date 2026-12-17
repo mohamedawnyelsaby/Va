@@ -95,7 +95,25 @@ describe('restaurants page: a restaurant with no photo', () => {
     expect(parseFloat(input?.style.minWidth || '')).toBe(0);
     expect(parseFloat(input?.style.width || '')).toBe(0);
     expect(buttons).toHaveLength(2);
+    const filtersButton = buttons?.[1];
+    expect(filtersButton?.getAttribute('aria-label')).toBe('Toggle filters');
+    expect(filtersButton?.getAttribute('aria-expanded')).toBe('false');
+    expect(filtersButton?.querySelector('.vg-list-filter-label')?.textContent).toBe('Filters');
     expect(Array.from(buttons ?? []).every((button) => button.style.whiteSpace === 'nowrap' && button.style.flexShrink === '0')).toBe(true);
+  });
+
+  it('stretches listing details so mixed-image card footers stay aligned', async () => {
+    respondWith([RESTAURANT_WITHOUT_PHOTO, RESTAURANT_WITH_PHOTO]);
+    page = await renderPage(<RestaurantsPage />);
+
+    const cards = Array.from(page.container.querySelectorAll<HTMLElement>('.vg-listing-card'));
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card.style.display).toBe('flex');
+      expect(card.style.flexDirection).toBe('column');
+      expect(card.style.height).toBe('100%');
+      expect(card.querySelector<HTMLElement>('[data-testid="listing-card-details"]')?.style.flex).toBe('1 1 auto');
+    }
   });
 
   it('still shows the restaurant\'s own photo when it has one', async () => {
