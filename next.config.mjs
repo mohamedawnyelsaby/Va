@@ -85,7 +85,7 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "frame-ancestors 'self' https://*.minepi.com https://app-cdn.minepi.com",
+              "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://app-cdn.minepi.com",
           },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
