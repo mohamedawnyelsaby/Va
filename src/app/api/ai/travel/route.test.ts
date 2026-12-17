@@ -86,13 +86,13 @@ describe('POST /api/ai/travel — provider fallback', () => {
     expect((await res.json()).message).toBe('rescued');
   });
 
-  it('when ALL providers fail the user gets a friendly 200 "busy" reply, not a 500', async () => {
+  it('when all providers fail, returns a plain unavailable error rather than a pretend answer', async () => {
     fetchMock.mockRejectedValue(timeout());
     const res = await ask();
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(503);
     const body = await res.json();
-    expect(body.message).toMatch(/busy/i);
-    expect(body.hotels).toEqual([]);
+    expect(body).toMatchObject({ success: false, error: 'AI_UNAVAILABLE', message: 'Travel assistant unavailable. Please try again.' });
+    expect(body.message).not.toMatch(/busy|🙏/i);
   });
 
   it('gives each Gemini call a short timeout so the fallbacks fit in the budget', async () => {
