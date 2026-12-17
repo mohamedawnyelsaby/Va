@@ -1,0 +1,271 @@
+// src/lib/plan/generate.ts
+// Talking to the model, and nothing else. The route above this decides who may
+// ask and what is stored; this module decides what is sent, what comes back,
+// and what the caller is told when it does not come back at all.
+//
+// Every failure is a named reason, never a thrown error, so the screen can say
+// what happened in the same words the design specified.
+
+import { z } from 'zod';
+import { logger } from '@/lib/logger';
+import {
+  materializePlan,
+  modelDaySchema,
+  modelItemSchema,
+  modelPlanSchema,
+  type Brief,
+  type ModelDay,
+  type ModelItem,
+  type PlanDocument,
+} from './schema';
+import {
+  buildAddItemPrompt,
+  buildDayPrompt,
+  buildGeneratePrompt,
+  buildRepairPrompt,
+  buildReplaceItemPrompt,
+} from './prompt';
+
+export type PlanFailure = 'ai_unavailable' | 'ai_timeout' | 'ai_busy' | 'ai_malformed';
+
+export const FAILURE_STATUS: Record<PlanFailure, number> = {
+  ai_unavailable: 503,
+  ai_timeout: 504,
+  ai_busy: 503,
+  ai_malformed: 502,
+};
+
+const GEMINI_TIMEOUT_MS = 20_000;
+const OPENAI_TIMEOUT_MS = 25_000;
+const MAX_OUTPUT_TOKENS = 3000;
+
+/** Defaults checked against https://ai.google.dev/gemini-api/docs/deprecations (2026-10-12). */
+function geminiModels(): string[] {
+  return (process.env.GEMINI_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite')
+    .split(',')
+    .map((model) => model.trim())
+    .filter(Boolean);
+}
+
+function openAiModel(): string {
+  return process.env.OPENAI_MODEL || 'gpt-4o-mini';
+}
+
+export function aiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.GEMINI_API_KEY || env.OPENAI_API_KEY);
+}
+
+export interface CallOptions {
+  fetchImpl?: typeof fetch;
+  maxTokens?: number;
+}
+
+export type CallResult = { ok: true; text: string } | { ok: false; reason: PlanFailure; detail?: string };
+
+const isTimeout = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  ['TimeoutError', 'AbortError'].includes((error as { name?: string }).name ?? '');
+
+/** One model call: Gemini models in order, then OpenAI. */
+export async function callModel(
+  system: string,
+  user: string,
+  options: CallOptions = {}
+): Promise<CallResult> {
+  const doFetch = options.fetchImpl ?? fetch;
+  const maxTokens = options.maxTokens ?? MAX_OUTPUT_TOKENS;
+
+  if (!aiConfigured()) {
+    return { ok: false, reason: 'ai_unavailable' };
+  }
+
+  const errors: string[] = [];
+  let timedOut = false;
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    for (const model of geminiModels()) {
+      try {
+        const res = await doFetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: system }] },
+              contents: [{ role: 'user', parts: [{ text: user }] }],
+              generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7 },
+            }),
+          }
+        );
+        if (res.status === 429) {
+          errors.push(`${model}: rate limited`);
+          continue;
+        }
+        const data = await res.json().catch(() => null);
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (typeof text === 'string' && text.trim()) {return { ok: true, text };}
+        errors.push(`${model}: ${data?.error?.message || 'empty response'}`);
+      } catch (error) {
+        if (isTimeout(error)) {timedOut = true;}
+        errors.push(`${model}: ${error instanceof Error ? error.message : String(error)}`);
+        logger.warn(`[plan] Gemini ${model} failed: ${error instanceof Error ? error.name : 'error'}`);
+      }
+    }
+  }
+
+  const openAiKey = process.env.OPENAI_API_KEY;
+  if (openAiKey) {
+    try {
+      const res = await doFetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openAiKey}` },
+        body: JSON.stringify({
+          model: openAiModel(),
+          max_tokens: maxTokens,
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      const text = data?.choices?.[0]?.message?.content;
+      if (typeof text === 'string' && text.trim()) {return { ok: true, text };}
+      errors.push(`openai: ${data?.error?.message || 'empty response'}`);
+    } catch (error) {
+      if (isTimeout(error)) {timedOut = true;}
+      errors.push(`openai: ${error instanceof Error ? error.message : String(error)}`);
+      logger.warn('[plan] OpenAI failed');
+    }
+  }
+
+  const detail = errors.join(' | ').slice(0, 400);
+  if (timedOut) {return { ok: false, reason: 'ai_timeout', detail };}
+  return { ok: false, reason: 'ai_busy', detail };
+}
+
+/** The first JSON object in a reply, with fences and chatter removed. */
+export function extractJson(text: string): unknown | null {
+  const cleaned = text
+    .replace(/^\s*```(?:json)?/i, '')
+    .replace(/```\s*$/, '')
+    .trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end <= start) {return null;}
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
+
+function problems(error: z.ZodError): string[] {
+  return error.issues
+    .slice(0, 8)
+    .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`);
+}
+
+export type JsonResult<T> = { ok: true; value: T } | { ok: false; reason: PlanFailure; detail?: string };
+
+/**
+ * Ask for one object in a schema. One repair attempt: the model gets its own
+ * output and the validation problems. After that, nothing is invented to fill
+ * the gap — the caller is told the reply could not be read.
+ */
+export async function askForJson<S extends z.ZodTypeAny>(
+  schema: S,
+  system: string,
+  user: string,
+  options: CallOptions = {}
+): Promise<JsonResult<z.infer<S>>> {
+  const first = await callModel(system, user, options);
+  if (!first.ok) {return first;}
+
+  const parsed = extractJson(first.text);
+  const checked = parsed === null ? null : schema.safeParse(parsed);
+  if (checked?.success) {return { ok: true, value: checked.data };}
+
+  const repair = buildRepairPrompt({
+    raw: first.text,
+    problems: checked ? problems(checked.error) : ['the reply was not JSON'],
+  });
+  const second = await callModel(repair.system, repair.user, { ...options, maxTokens: options.maxTokens });
+  if (!second.ok) {return second;}
+
+  const parsedAgain = extractJson(second.text);
+  const checkedAgain = parsedAgain === null ? null : schema.safeParse(parsedAgain);
+  if (checkedAgain?.success) {return { ok: true, value: checkedAgain.data };}
+
+  return {
+    ok: false,
+    reason: 'ai_malformed',
+    detail: checkedAgain ? problems(checkedAgain.error).join(' | ') : 'not JSON after repair',
+  };
+}
+
+export interface GenerateArgs {
+  brief: Brief;
+  today: string;
+  timezone: string;
+  language: string;
+  dayCount: number;
+  fetchImpl?: typeof fetch;
+}
+
+export type GenerateResult =
+  | { ok: true; plan: PlanDocument; removed: string[] }
+  | { ok: false; reason: PlanFailure; detail?: string };
+
+export async function generatePlan(args: GenerateArgs): Promise<GenerateResult> {
+  const { system, user } = buildGeneratePrompt(args);
+  const result = await askForJson(modelPlanSchema, system, user, { fetchImpl: args.fetchImpl });
+  if (!result.ok) {return result;}
+  const { plan, removed } = materializePlan(args.brief, result.value);
+  return { ok: true, plan, removed };
+}
+
+export interface FragmentResult<T> {
+  ok: boolean;
+  value?: T;
+  reason?: PlanFailure;
+  detail?: string;
+}
+
+export async function generateReplacementItem(
+  args: Parameters<typeof buildReplaceItemPrompt>[0] & { fetchImpl?: typeof fetch }
+): Promise<FragmentResult<ModelItem>> {
+  const { system, user } = buildReplaceItemPrompt(args);
+  const result = await askForJson(modelItemSchema, system, user, {
+    fetchImpl: args.fetchImpl,
+    maxTokens: 700,
+  });
+  return result.ok ? { ok: true, value: result.value } : { ok: false, reason: result.reason };
+}
+
+export async function generateAddedItem(
+  args: Parameters<typeof buildAddItemPrompt>[0] & { fetchImpl?: typeof fetch }
+): Promise<FragmentResult<ModelItem>> {
+  const { system, user } = buildAddItemPrompt(args);
+  const result = await askForJson(modelItemSchema, system, user, {
+    fetchImpl: args.fetchImpl,
+    maxTokens: 700,
+  });
+  return result.ok ? { ok: true, value: result.value } : { ok: false, reason: result.reason };
+}
+
+export async function generateDay(
+  args: Parameters<typeof buildDayPrompt>[0] & { fetchImpl?: typeof fetch }
+): Promise<FragmentResult<ModelDay>> {
+  const { system, user } = buildDayPrompt(args);
+  const result = await askForJson(modelDaySchema, system, user, {
+    fetchImpl: args.fetchImpl,
+    maxTokens: 1200,
+  });
+  return result.ok ? { ok: true, value: result.value } : { ok: false, reason: result.reason };
+}
