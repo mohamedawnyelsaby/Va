@@ -5,6 +5,8 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
 import { logger } from '@/lib/logger';
+import { productionSignals } from '@/lib/security/deployment';
+
 export async function POST(request: Request) {
   try {
     // --------------------------------------------------------------
@@ -14,12 +16,22 @@ export async function POST(request: Request) {
     // could call this route. It also unconditionally created an
     // admin@vatravel.com account with the password "password123",
     // so a single unauthenticated POST could hand out an admin login.
-    // Fixed by: (1) disabling the route entirely outside local/dev
-    // environments, (2) reading the secret from an env var instead of
-    // hardcoding it, comparing it with a timing-safe check, and
-    // (3) generating a random admin password instead of a known one.
+    // Fixed by: (1) refusing on ANY production deployment, (2) reading
+    // the secret from an env var instead of hardcoding it, comparing it
+    // with a timing-safe check, and (3) generating a random admin
+    // password instead of a known one.
+    //
+    // The refusal no longer depends on one env value being right: the old
+    // gate was `NODE_ENV === 'production' && ALLOW_PROD_SEED !== 'true'`, so
+    // a deployment where NODE_ENV was not exactly "production", or where
+    // ALLOW_PROD_SEED had been set, served this route to the internet.
+    // ALLOW_PROD_SEED is gone: NO env value re-opens seeding on a production
+    // deployment. Seed a real database with `prisma/seed.ts` against its
+    // DATABASE_URL instead of through an HTTP endpoint.
     // --------------------------------------------------------------
-    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    const production = productionSignals();
+    if (production.length > 0) {
+      logger.warn(`[seed] refused on a production deployment (${production.join(', ')})`);
       return NextResponse.json(
         { error: 'Seeding is disabled in production' },
         { status: 403 }
