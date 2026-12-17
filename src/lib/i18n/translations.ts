@@ -12,6 +12,109 @@ import { ru } from './locales/ru';
 
 export type Locale = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'zh' | 'ja' | 'ru';
 
+/**
+ * One titled block on a legal page. `body` may carry the token `{email}`,
+ * which the page replaces with the address it publishes (LegalText in
+ * src/components/legal/LegalDocument.tsx). The address therefore stays in one
+ * place — src/lib/contact.ts — and can never drift between the two languages.
+ */
+export interface LegalSection {
+  title: string;
+  body: string;
+}
+
+/** A card on the trust and safety pages. The icon is a glyph, not text. */
+export interface LegalPillar {
+  icon?: string;
+  title: string;
+  desc: string;
+}
+
+export interface LegalFaq {
+  q: string;
+  a: string;
+}
+
+/** A figure on the about page. `num` is a number or a short Latin mark. */
+export interface LegalStat {
+  num: string;
+  label: string;
+  desc: string;
+}
+
+export interface LegalValue {
+  title: string;
+  desc: string;
+}
+
+/** A page made of a heading and a list of titled blocks (privacy, terms). */
+export interface LegalDocumentCopy {
+  overline: string;
+  titleLead: string;
+  titleEm: string;
+  updated: string;
+  sections: LegalSection[];
+}
+
+/**
+ * The legal and company pages: privacy, terms, trust, safety, help, contact,
+ * cookies and about.
+ *
+ * Every word these pages render lives here, in both languages. They are the
+ * pages an Arabic reader is most likely to judge the product by, and they used
+ * to be hardcoded English inside each page file, so /ar served English
+ * paragraphs that the RTL layout then right-aligned.
+ */
+export interface LegalCopy {
+  privacy: LegalDocumentCopy;
+  terms: LegalDocumentCopy;
+  trust: {
+    overline: string;
+    titleLead: string;
+    titleEm: string;
+    intro: string;
+    pillars: LegalPillar[];
+  };
+  safety: {
+    overline: string;
+    titleLead: string;
+    titleEm: string;
+    intro: string;
+    pillars: LegalPillar[];
+  };
+  help: {
+    overline: string;
+    titleLead: string;
+    titleEm: string;
+    intro: string;
+    faqHeading: string;
+    faqs: LegalFaq[];
+    stillNeedHelp: string;
+  };
+  contact: {
+    overline: string;
+    titleLead: string;
+    titleEm: string;
+    body: string;
+    badge: string;
+  };
+  cookies: {
+    overline: string;
+    titleLead: string;
+    titleEm: string;
+    paragraphs: string[];
+  };
+  about: {
+    overline: string;
+    titleLead: string;
+    titleEm: string;
+    intro: string;
+    stats: LegalStat[];
+    valuesOverline: string;
+    values: LegalValue[];
+  };
+}
+
 export interface Translations {
   // Nav
   nav: {
@@ -379,6 +482,11 @@ export interface Translations {
     typeAttraction: string;
     typeRestaurant: string;
   };
+  // Legal and company pages (privacy, terms, trust, safety, help, contact,
+  // about). Written in both languages the app serves. fr/es/de/zh/ja/ru reuse
+  // the English block, as they reuse English everywhere else today
+  // (src/lib/i18n/locales.ts).
+  legal: LegalCopy;
 }
 
 export const translations: Record<Locale, Translations> = { en, ar, fr, es, de, zh, ja, ru };
@@ -389,4 +497,13 @@ export function useTranslations(locale: string): Translations {
 
 export function t(locale: string): Translations {
   return translations[(locale as Locale)] || translations.en;
+}
+
+/**
+ * The legal and company copy for a locale. Read it through here rather than
+ * off a Translations object, so an unknown locale gets English instead of
+ * undefined.
+ */
+export function legalCopy(locale: string): LegalCopy {
+  return (translations[(locale as Locale)] || translations.en).legal;
 }
