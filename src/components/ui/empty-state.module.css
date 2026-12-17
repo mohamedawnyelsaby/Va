@@ -1,0 +1,125 @@
+/* PATH: src/components/ui/empty-state.module.css
+ *
+ * Styles for <EmptyState>. Same construction as the rest of the product: a
+ * hairline frame, a square icon tile, Space Mono overline, Cormorant title and
+ * DM Sans body. The `ar` class swaps the display face for Cairo, which is what
+ * every other Arabic heading in the app does.
+ */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: clamp(2.5rem, 6vw, 4rem) clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid var(--vg-border);
+  background: var(--vg-bg-card);
+  color: var(--vg-text-3);
+  text-align: center;
+}
+
+/* Fills a route on its own (error boundary, empty list page). */
+.page {
+  min-height: 55vh;
+  justify-content: center;
+}
+
+/* Sits inside a page section that already has its own frame. */
+.section {
+  border: none;
+  background: none;
+}
+
+/* Inside a card or a narrow column (dashboard panel, detail sidebar). */
+.compact {
+  gap: 0.55rem;
+  padding: 2rem 1.25rem;
+  border: none;
+  background: none;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--vg-border);
+  color: var(--vg-text-3);
+}
+
+.compact .icon {
+  width: 42px;
+  height: 42px;
+}
+
+.overline {
+  margin: 0;
+  font-family: var(--font-space-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--vg-gold);
+}
+
+[dir="rtl"] .overline {
+  letter-spacing: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-cormorant);
+  font-size: clamp(1.5rem, 3.4vw, 2.1rem);
+  font-weight: 300;
+  line-height: 1.15;
+  color: var(--vg-text);
+}
+
+.compact .title {
+  font-size: 1.35rem;
+}
+
+.ar .title {
+  font-family: var(--font-ar);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.description {
+  margin: 0;
+  max-width: 44ch;
+  font-family: var(--font-dm-sans);
+  font-size: 0.86rem;
+  line-height: 1.75;
+  color: var(--vg-text-3);
+}
+
+.compact .description {
+  font-size: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.footnote {
+  margin: 0.4rem 0 0;
+  max-width: 44ch;
+  font-family: var(--font-dm-sans);
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: var(--vg-text-3);
+}
+
+.footnote a {
+  color: var(--vg-gold);
+  text-decoration: none;
+}
+
+.footnote a:hover {
+  text-decoration: underline;
+}
