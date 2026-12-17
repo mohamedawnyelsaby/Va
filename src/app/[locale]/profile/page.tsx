@@ -1,5 +1,11 @@
 'use client';
 // PATH: src/app/[locale]/profile/page.tsx
+//
+// This page used to show every signed-in user a "✦ Gold Member" badge with
+// "0 points" and a 0% progress bar. There is no loyalty table in
+// prisma/schema.prisma and no code that awards points, so the badge and the
+// number were invented. They are gone: the page now shows only what the
+// account actually knows (name, email, the menu).
 
 import Link from 'next/link';
 import { use } from 'react';
@@ -64,24 +70,6 @@ export default function ProfilePage({ params }: Props) {
           </Link>
         )}
       </div>
-
-      {authenticated && (
-        <div className="loy-card">
-          <div style={{ fontSize: '.68rem', fontWeight: 700, color: 'rgba(201,162,39,.7)', letterSpacing: '.09em', textTransform: 'uppercase' }}>
-            Va Travel · {p.loyalty}
-          </div>
-          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--g)', margin: '3px 0' }}>
-            ✦ {p.goldMember}
-          </div>
-          <div className="loy-pts">
-            0 <span style={{ fontSize: '.78rem', fontWeight: 400, color: 'var(--td)' }}>{p.points}</span>
-          </div>
-          <div className="loy-bar-t"><div className="loy-bar-f" style={{ width: '0%' }} /></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.61rem', color: 'var(--tm)' }}>
-            <span>{p.earnPoints}</span>
-          </div>
-        </div>
-      )}
 
       <div className="menu-card">
         {menu.map(m => (
