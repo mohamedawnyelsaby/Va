@@ -12,10 +12,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { MAX_GUESTS, MAX_ROOMS, clamp, localISO, addDays, parseStayParams } from '@/lib/stay';
 import { useParams, useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/use-toast';
-import { MapPin, Star, Heart, Share2, Calendar, CalendarCheck, CalendarDays, Users, BedDouble, Lock, ShieldCheck } from 'lucide-react';
+import { MapPin, Star, Heart, Share2, Calendar, CalendarCheck, CalendarDays, Users, BedDouble, Lock, ShieldCheck, Camera } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, toPiDisplay } from '@/lib/utils';
+import { computeHotelQuote, countNights, roundPi } from '@/lib/pricing';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { VG, inputBase, inputFocus, inputBlur, monoLabel } from '@/lib/tokens';
 import { ImageLightbox, useImageLightbox } from '@/components/ui/ImageLightbox';
 import { ReviewModal } from '@/components/ui/ReviewModal';
@@ -60,6 +62,31 @@ interface RoomType {
   beds?: number;
   size?: string;
   guests?: number; // max guests per room
+}
+
+/* ── The amount the visitor will actually pay, in π ─────────────────────────
+   The charge is roundPi(total x rate) — up to 7 decimals, exactly as
+   /api/payments/pi/create computes it. That can carry fractions of a cent
+   (1,382.304), and π is only ever shown to 2 decimals, so rounding to the
+   nearest cent could put a number on screen that is SMALLER than the charge.
+   These round UP instead: the figure shown is never below the amount taken, so
+   the user can never be charged more than they were shown. Display only — the
+   amount charged is untouched.
+   Scoped to the lines that carry the amount paid (the total, the Book Now
+   button, the mobile CTA, and the breakdown that has to add up to it). */
+function ceilPi2(amount: number, currency: string): number | null {
+  const pi = toPiDisplay(amount, currency);
+  if (pi === null) {return null;}
+  // -1e-9 keeps an exact 2-decimal amount from being pushed up a cent by float noise.
+  return Math.ceil(roundPi(pi) * 100 - 1e-9) / 100;
+}
+
+function formatPiExact(value: number | null): string {
+  if (value === null) {return 'π —';}
+  return `π ${new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)}`;
 }
 
 /** +/- counter: big tap targets, no typing, always inside [min, max]. */
@@ -237,12 +264,47 @@ export default function HotelDetailPage() {
   };
 
   const today  = localISO(new Date());
-  const nights = bookingData.checkIn && bookingData.checkOut
-    ? Math.max(1, Math.ceil((new Date(bookingData.checkOut).getTime() - new Date(bookingData.checkIn).getTime()) / 86400000))
-    : 0;
-  const pricePerNight = selectedRoom?.price || hotel?.pricePerNight || 0;
-  const subtotal      = pricePerNight * nights * bookingData.rooms;
-  const total         = subtotal * 1.1;
+
+  // ── PRICE: ONE calculation, made by the pricing module the server charges with ──
+  // This page used to price the stay itself (`subtotal * 1.1`) while
+  // /api/bookings charged computeHotelTotal() — two calculations of the same
+  // number, so what was shown could differ from what was taken. Now the page
+  // asks src/lib/pricing.ts, with the same inputs the booking request carries:
+  // the room type is resolved from the catalogue row (not from the card's
+  // price), and the total is whatever computeHotelTotal() says. Nothing is
+  // added up here.
+  const stayNights =
+    bookingData.checkIn && bookingData.checkOut && bookingData.checkOut > bookingData.checkIn
+      ? countNights(new Date(bookingData.checkIn), new Date(bookingData.checkOut))
+      : 0;
+  const quote = (() => {
+    if (!hotel || stayNights < 1) {return null;}
+    try {
+      return computeHotelQuote({
+        hotel: { pricePerNight: hotel.pricePerNight, roomTypes: hotel.roomTypes ?? [] },
+        // Same value handleBooking() sends to /booking and /api/bookings.
+        roomType: selectedRoom?.type || 'Standard',
+        nights: stayNights,
+        rooms: bookingData.rooms,
+      });
+    } catch {
+      // A room that isn't in the catalogue (or has no price) is not priced:
+      // showing no total is right, showing a guessed one is not.
+      return null;
+    }
+  })();
+
+  const nights        = quote?.nights ?? 0;
+  const pricePerNight = quote?.nightlyPrice ?? selectedRoom?.price ?? hotel?.pricePerNight ?? 0;
+
+  // The card's three π figures, all rounded the same way so the lines add up to
+  // the total exactly: the total is never below the charge, and the fee line is
+  // the difference, not a separately rounded number.
+  const piSubtotal = quote ? ceilPi2(quote.subtotal, hotel?.currency ?? 'USD') : null;
+  const piTotal    = quote ? ceilPi2(quote.total, hotel?.currency ?? 'USD') : null;
+  const piFee      = piSubtotal !== null && piTotal !== null
+    ? Math.round((piTotal - piSubtotal) * 100) / 100
+    : null;
 
   if (loading) {return <Spinner />;}
   if (!hotel) {return (
@@ -255,6 +317,13 @@ export default function HotelDetailPage() {
   );}
 
   const images = hotel.images?.length > 0 ? hotel.images : [hotel.thumbnail].filter((img): img is string => Boolean(img));
+  const hasPhotos = images.length > 0;
+  // Over the photo the title sits on a dark scrim (light text); over the empty
+  // state it sits on the page surface, so it uses the theme's own text colours.
+  const onMedia      = hasPhotos ? '#F2EEE6' : 'var(--vg-text)';
+  const onMediaMuted = hasPhotos ? 'rgba(242,238,230,0.92)' : 'var(--vg-text-2)';
+  const onMediaFaint = hasPhotos ? 'rgba(242,238,230,0.78)' : 'var(--vg-text-3)';
+  const onMediaGold  = hasPhotos ? '#F5C84C' : 'var(--vg-gold)';
 
   return (
     <div className="hotel-detail-page" style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
@@ -281,13 +350,16 @@ export default function HotelDetailPage() {
       </div>
 
       {/* Gallery — FIX: uses CSS variable --vg-hero-filter for light/dark mode */}
-      <div style={{ position: 'relative', height: 'clamp(280px,50vw,520px)', overflow: 'hidden', cursor: 'pointer' }}
-        onClick={() => lightbox.openAt(0)} title="Click to view gallery">
+      <div style={{ position: 'relative', height: 'clamp(280px,50vw,520px)', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
+        onClick={() => { if (hasPhotos) { lightbox.openAt(0); } }}
+        title={hasPhotos ? 'Click to view gallery' : undefined}>
 
-        {/* FIX: objectFit cover, filter via CSS class for light mode adaptation */}
-        <Image src={images[0] || hotel.thumbnail || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200'} alt={hotel.name} fill
-          style={{ objectFit: 'cover', filter: 'var(--vg-hero-filter, brightness(0.55) saturate(0.65))' }} priority />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, rgba(3,2,10,0.5) 38%, transparent 68%)' }} />
+        {/* The hotel's own photo, or a designed placeholder, never a stock photo of another property. */}
+        <ListingMedia src={images[0] ?? null} alt={hotel.name} variant="hero" priority
+          imageStyle={{ objectFit: 'cover', filter: 'var(--vg-hero-filter, brightness(0.55) saturate(0.65))' }} />
+        {hasPhotos && (
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, rgba(3,2,10,0.5) 38%, transparent 68%)' }} />
+        )}
 
         {/* Thumbnail strip */}
         {images.length > 1 && (
@@ -315,9 +387,11 @@ export default function HotelDetailPage() {
 
         {/* Top-corner actions: photo count + favorite (no longer collide with the title block) */}
         <div style={{ position: 'absolute', top: '1rem', insetInlineEnd: '1rem', zIndex: 3, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <div style={{ background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0 1rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, color: '#F5C84C', letterSpacing: '0.15em', textTransform: 'uppercase', minHeight: '44px', display: 'flex', alignItems: 'center', borderRadius: '22px' }}>
-            📷 {images.length}
-          </div>
+          {hasPhotos && (
+            <div style={{ background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0 1rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, color: '#F5C84C', letterSpacing: '0.15em', textTransform: 'uppercase', minHeight: '44px', display: 'flex', alignItems: 'center', gap: '0.4rem', borderRadius: '22px' }}>
+              <Camera size={12} aria-hidden /> {images.length}
+            </div>
+          )}
           <button onClick={e => { e.stopPropagation(); toggleFav(); }}
               disabled={favPending}
               aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
@@ -332,23 +406,23 @@ export default function HotelDetailPage() {
             <div>
               <div style={{ display: 'flex', gap: '2px', marginBottom: '0.5rem' }}>
                 {Array.from({ length: hotel.starRating || 0 }).map((_, s: number) => (
-                  <span key={s} style={{ color: '#F5C84C', fontSize: '0.8rem' }}>★</span>
+                  <span key={s} style={{ color: onMediaGold, fontSize: '0.8rem' }}>★</span>
                 ))}
               </div>
-              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 300, color: '#F2EEE6', lineHeight: 1, marginBottom: '0.5rem' }}>
+              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.5rem' }}>
                 {hotel.name}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <MapPin size={13} color="rgba(242,238,230,0.92)" />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.92)' }}>
+                  <MapPin size={13} color={onMediaMuted} />
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaMuted }}>
                     {hotel.cityRelation?.name || hotel.city}, {hotel.cityRelation?.country || hotel.country}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Star size={13} style={{ color: '#F5C84C', fill: '#F5C84C' }} />
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: '#F5C84C' }}>{hotel.rating?.toFixed(1)}</span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.78)' }}>({hotel.reviewCount} reviews)</span>
+                  <Star size={13} style={{ color: onMediaGold, fill: onMediaGold }} />
+                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: onMediaGold }}>{hotel.rating?.toFixed(1)}</span>
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>({hotel.reviewCount} reviews)</span>
                 </div>
               </div>
             </div>
@@ -488,30 +562,44 @@ export default function HotelDetailPage() {
                 </div>
               )}
 
-              {/* Price breakdown */}
-              {nights > 0 && (
+              {/* Price breakdown. Every number below is the server's: quote.total
+                  is the exact amount /api/bookings stores and the Pi payment charges. */}
+              {nights > 0 && quote && (
                 <div style={{ background: 'var(--vg-bg-surface)', padding: '1rem', marginBottom: '1.2rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                     <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
-                      {formatCurrency(pricePerNight, hotel.currency)} × {nights} {nights === 1 ? 'night' : 'nights'} × {bookingData.rooms} {bookingData.rooms === 1 ? 'room' : 'rooms'}
+                      {formatCurrency(quote.nightlyPrice, hotel.currency)} × {quote.nights} {quote.nights === 1 ? 'night' : 'nights'} × {quote.rooms} {quote.rooms === 1 ? 'room' : 'rooms'}
                     </span>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatCurrency(subtotal, hotel.currency)}</span>
+                    <span data-testid="booking-subtotal" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piSubtotal)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                     <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>Service fee (10%)</span>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatCurrency(subtotal * 0.1, hotel.currency)}</span>
+                    <span data-testid="booking-fee" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piFee)}</span>
                   </div>
                   <div style={{ height: '1px', background: 'var(--vg-border)', margin: '0.5rem 0' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ ...monoLabel }}>TOTAL</span>
-                    <span className="vg-stat-num" style={{ fontSize: '1.1rem' }}>{formatCurrency(total, hotel.currency)}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
+                    <span style={{ ...monoLabel }}>FINAL TOTAL</span>
+                    <span className="vg-stat-num" data-testid="booking-total" style={{ fontSize: '1.1rem' }}>{formatPiExact(piTotal)}</span>
                   </div>
+                  <p data-testid="booking-total-note" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, margin: '0.5rem 0 0' }}>
+                    {locale === 'ar'
+                      ? 'المبلغ النهائي — هذا بالضبط ما تدفعه. لا تُضاف أي رسوم عند الدفع.'
+                      : 'Final amount — this is exactly what you pay. Nothing is added at checkout.'}
+                  </p>
                 </div>
+              )}
+
+              {nights > 0 && !quote && (
+                <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, marginBottom: '1.2rem' }}>
+                  {locale === 'ar'
+                    ? 'لا يمكن تسعير هذه الغرفة الآن — اختر نوع غرفة آخر.'
+                    : 'This room cannot be priced right now — please choose another room type.'}
+                </p>
               )}
 
               <button onClick={handleBooking} className="vg-btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', padding: '1.1rem', fontSize: VG.font.button, letterSpacing: VG.tracking.normal }}>
                 <CalendarCheck size={16} aria-hidden />
-                {nights > 0 ? `Book Now · ${formatCurrency(total, hotel.currency)}` : 'Book Now'}
+                {quote ? `Book Now · ${formatPiExact(piTotal)}` : 'Book Now'}
               </button>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.9rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5 }}>
@@ -534,15 +622,15 @@ export default function HotelDetailPage() {
       {!bookingCardVisible && (
         <div className="hotel-mobile-cta" style={{ position: 'fixed', insetInline: 0, bottom: 'calc(var(--bnavH, 70px) + var(--safe-b, 0px))', zIndex: 150, alignItems: 'center', justifyContent: 'space-between', gap: '1rem', padding: '0.75rem 1rem', background: 'var(--vg-bg-card)', borderTop: '1px solid var(--vg-gold-border)' }}>
           <div>
-            <div style={{ ...monoLabel, marginBottom: '0.15rem' }}>{nights > 0 ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : 'From'}</div>
+            <div style={{ ...monoLabel, marginBottom: '0.15rem' }}>{quote ? `${quote.nights} ${quote.nights === 1 ? 'night' : 'nights'}` : 'From'}</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-              <span className="vg-stat-num" style={{ fontSize: '1.3rem' }}>{formatCurrency(nights > 0 ? total : pricePerNight, hotel.currency)}</span>
-              {nights === 0 && <span style={{ ...monoLabel, color: 'var(--vg-text-3)' }}>/ NIGHT</span>}
+              <span className="vg-stat-num" style={{ fontSize: '1.3rem' }}>{quote ? formatPiExact(piTotal) : formatCurrency(pricePerNight, hotel.currency)}</span>
+              {!quote && <span style={{ ...monoLabel, color: 'var(--vg-text-3)' }}>/ NIGHT</span>}
             </div>
           </div>
-          <button onClick={nights > 0 ? handleBooking : scrollToBooking} className="vg-btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.4rem', whiteSpace: 'nowrap' }}>
+          <button onClick={quote ? handleBooking : scrollToBooking} className="vg-btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.4rem', whiteSpace: 'nowrap' }}>
             <CalendarCheck size={16} aria-hidden />
-            {nights > 0 ? 'Book Now' : 'Select Dates'}
+            {quote ? 'Book Now' : 'Select Dates'}
           </button>
         </div>
       )}
