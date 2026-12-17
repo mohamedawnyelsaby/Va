@@ -335,11 +335,13 @@ export default function AttractionsPage() {
                       <span className="dot" />Popular
                     </div>
                   )}
-                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1rem 0.8rem 0.6rem', background: 'linear-gradient(to top,rgba(3,2,10,0.85) 0%,transparent 100%)', zIndex: 2 }}>
-                    <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', background: 'rgba(201,162,39,0.2)', border: '1px solid var(--vg-gold-border)', color: 'var(--vg-gold)', padding: '0.15rem 0.5rem' }}>
-                      {attraction.category}
-                    </span>
-                  </div>
+                  {attraction.thumbnail?.trim() && (
+                    <div data-testid="listing-thumbnail-scrim" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1rem 0.8rem 0.6rem', background: 'linear-gradient(to top,rgba(3,2,10,0.85) 0%,transparent 100%)', zIndex: 2 }}>
+                      <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', background: 'rgba(201,162,39,0.2)', border: '1px solid var(--vg-gold-border)', color: 'var(--vg-gold)', padding: '0.15rem 0.5rem' }}>
+                        {attraction.category}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ padding: '1.1rem' }}>
