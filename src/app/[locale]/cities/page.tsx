@@ -74,25 +74,31 @@ export default function CitiesPage() {
             {cities.map((city) => {
               // Real, bookable hotels only: the API counts with the same filter.
               const hotelCount = city._count?.hotels ?? 0;
+              const cityPhoto = city.thumbnail?.trim() || city.images?.[0]?.trim() || null;
               return (
                 <Link key={city.id} href={`/${locale}/hotels?city=${city.name}`}
                   style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
                   className="vg-hotel-card">
-                  <div style={{ position: 'relative', height: '220px', overflow: 'hidden' }}>
+                  <div style={{ position: 'relative', height: cityPhoto ? '220px' : 'auto', overflow: 'hidden' }}>
                     {/* The city's own photo, or a designed placeholder, never a stock photo of another place. */}
-                    <ListingMedia
-                      src={city.thumbnail || city.images?.[0] || null}
-                      alt={city.name}
-                      variant="card"
-                      sizes="(max-width:768px)100vw,33vw"
-                      className="vg-hotel-thumb"
-                      imageStyle={{ position: 'absolute' }}
-                    />
-                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem 1.2rem 0.8rem', background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, transparent 100%)', zIndex: 2 }}>
-                      <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: '#F2EEE6', lineHeight: 1 }}>{city.name}</div>
+                    <div style={cityPhoto ? { position: 'absolute', inset: 0 } : { position: 'relative', height: '220px' }}>
+                      <ListingMedia
+                        src={cityPhoto}
+                        alt={city.name}
+                        variant="card"
+                        sizes="(max-width:768px)100vw,33vw"
+                        className="vg-hotel-thumb"
+                        imageStyle={{ position: 'absolute' }}
+                      />
+                    </div>
+                    {cityPhoto && (
+                      <div data-testid="listing-thumbnail-scrim" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem 1.2rem 0.8rem', background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, transparent 100%)', zIndex: 2 }} />
+                    )}
+                    <div data-testid="city-card-info" style={{ position: cityPhoto ? 'absolute' : 'static', ...(cityPhoto ? { bottom: 0, left: 0, right: 0, zIndex: 2 } : {}), padding: cityPhoto ? '2rem 1.2rem 0.8rem' : '0.8rem 1.2rem' }}>
+                      <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: cityPhoto ? '#F2EEE6' : 'var(--vg-text)', lineHeight: 1 }}>{city.name}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.3rem' }}>
-                        <MapPin size={11} color="rgba(242,238,230,0.5)" />
-                        <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'rgba(242,238,230,0.5)' }}>{city.country}</span>
+                        <MapPin size={11} color={cityPhoto ? 'rgba(242,238,230,0.5)' : 'var(--vg-text-3)'} />
+                        <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: cityPhoto ? 'rgba(242,238,230,0.5)' : 'var(--vg-text-2)' }}>{city.country}</span>
                       </div>
                     </div>
                   </div>
