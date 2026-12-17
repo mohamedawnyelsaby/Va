@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { formatCurrency } from '@/lib/utils';
 
 interface HotelStructuredDataProps {
   hotel: {
@@ -44,7 +45,7 @@ export function HotelStructuredData({ hotel }: HotelStructuredDataProps) {
         bestRating: 5,
         worstRating: 1,
       },
-      priceRange: `${hotel.currency} ${hotel.pricePerNight}`,
+      priceRange: formatCurrency(hotel.pricePerNight, hotel.currency),
       amenityFeature: hotel.amenities.map((amenity) => ({
         '@type': 'LocationFeatureSpecification',
         name: amenity,
