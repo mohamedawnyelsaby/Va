@@ -57,9 +57,10 @@ export function getA2UNetworkConfig(): A2UNetworkConfig {
 }
 
 /**
- * Thrown when the Pi were ALREADY sent on-chain but marking the payment
- * complete on Pi failed. The money has moved: callers must NOT retry or
- * release any lock, and must keep the txid for manual completion.
+ * Thrown when the Pi may have moved on-chain: either the submit returned and
+ * the local close afterwards failed, or the submit itself failed in a way that
+ * cannot be told apart from success (timeout, reset, 5xx, no txid). Callers
+ * must NOT retry or release any lock; a human checks Pi and closes by hand.
  */
 export class A2UPostSubmitError extends Error {
   constructor(message: string, public readonly identifier: string, public readonly txid: string) {
@@ -161,7 +162,10 @@ async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
   }
 
   // 2-5. Build, sign and submit the blockchain transaction.
-  let txid: string;
+  let txid = '';
+  // Set immediately before submitTransaction. Everything before it is provably
+  // off-chain; everything from it on may be on chain, whatever the error says.
+  let submitAttempted = false;
   try {
     const server = new StellarSdk.Horizon.Server(cfg.horizonUrl);
     const account = await server.loadAccount(keypair.publicKey()); // fresh every time
@@ -186,15 +190,30 @@ async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
       .build();
 
     tx.sign(keypair);
+    submitAttempted = true;
     const submitted = await server.submitTransaction(tx);
     txid = (submitted as { id?: string; hash?: string }).id ?? (submitted as { hash?: string }).hash ?? '';
     if (!txid) {throw new Error('Blockchain did not return a transaction id');}
   } catch (err) {
-    // Nothing reached the chain (or we can't tell) — free up the Pi payment.
     const detail = err instanceof Error ? err.message : String(err);
-    logger.error(`[a2u] blockchain submit failed for ${identifier}:`, detail);
-    await cancelPiPayment(apiKey, identifier);
-    throw new Error(`Blockchain submission failed: ${detail}`);
+    if (!submitAttempted) {
+      // Nothing was broadcast, so the Pi payment is safe to cancel and the
+      // caller may safely retry.
+      logger.error(`[a2u] blockchain submit never started for ${identifier}:`, detail);
+      await cancelPiPayment(apiKey, identifier);
+      throw new Error(`Blockchain submission failed: ${detail}`);
+    }
+    // The submit was attempted. A timeout, a reset, a 502, or a submit that
+    // returned without a transaction id all look identical from here, and any
+    // of them can mean the Pi are already on chain. Do NOT cancel the Pi
+    // payment and do NOT tell the caller nothing moved: the caller keeps its
+    // claim and a human checks Pi before anything is retried.
+    logger.error(`[a2u] AMBIGUOUS submit for ${identifier} (txid ${txid || 'unknown'}):`, detail);
+    throw new A2UPostSubmitError(
+      `Pi payment ${identifier} was submitted but its result is unknown (${detail}). Check Pi before retrying.`,
+      identifier,
+      txid
+    );
   }
 
   // 6. Tell Pi it's done. The money has ALREADY moved at this point, so a
