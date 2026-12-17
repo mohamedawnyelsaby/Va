@@ -21,7 +21,11 @@ export default function SignInPage() {
   const params = useParams();
   const locale = (params?.locale as string) || 'en';
   const { toast } = useToast();
-  const { isAvailable, authenticate } = usePi();
+  const { isAvailable, authenticate, sdkStatus } = usePi();
+  // The SDK script arrives late on a slow connection (see pi-provider.tsx).
+  // While it is still loading, "open this app in Pi Browser" is not true: the
+  // user is already in Pi Browser. Wait instead of guessing.
+  const isSdkInitializing = sdkStatus === 'initializing';
   const [isPiLoading, setIsPiLoading] = useState(false);
   const [piStep, setPiStep] = useState('');
   // Only filled when the page is opened with ?debug=1 (see handlePiNetworkLogin).
@@ -37,6 +41,11 @@ export default function SignInPage() {
     // made it impossible to diagnose from a phone with no DevTools.
     let step = 'starting';
     try {
+      if (isSdkInitializing) {
+        // The button is disabled while this is true; a stray tap must not tell
+        // the user to open the app inside the browser they are already in.
+        return;
+      }
       if (!isAvailable) {
         toast({ title: 'Pi Browser Required', description: 'Please open this app in Pi Browser', variant: 'destructive' });
         return;
@@ -179,22 +188,26 @@ export default function SignInPage() {
             <button
               type="button"
               onClick={handlePiNetworkLogin}
-              disabled={isPiLoading}
+              disabled={isPiLoading || isSdkInitializing}
               style={{
                 width: '100%', padding: '0.85rem 1rem',
                 background: isPiLoading ? 'var(--vg-gold-dim)' : 'var(--vg-gold-dim)',
                 border: '1px solid var(--vg-gold-border)',
-                cursor: isPiLoading ? 'not-allowed' : 'pointer',
+                cursor: isPiLoading || isSdkInitializing ? 'not-allowed' : 'pointer',
                 color: 'var(--vg-gold)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
                 fontFamily: 'var(--font-dm-sans)', fontSize: '0.83rem',
                 transition: 'background 0.2s',
               }}
-              onMouseEnter={e => { if (!isPiLoading) {(e.currentTarget as HTMLButtonElement).style.background = 'rgba(201,162,39,0.2)';} }}
+              onMouseEnter={e => { if (!isPiLoading && !isSdkInitializing) {(e.currentTarget as HTMLButtonElement).style.background = 'rgba(201,162,39,0.2)';} }}
               onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--vg-gold-dim)'; }}
             >
               <span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span>
-              {isPiLoading ? `Connecting... ${piStep}` : 'Continue with Pi Network'}
+              {isPiLoading
+                ? `Connecting... ${piStep}`
+                : isSdkInitializing
+                  ? 'Connecting to Pi Network...'
+                  : 'Continue with Pi Network'}
             </button>
             {debugInfo && (
               <p
