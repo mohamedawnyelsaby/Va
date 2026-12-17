@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import type { PlanDocument } from '@/lib/plan/schema';
 import { planTotals } from '@/lib/plan/schema';
 import { PlanView, type EditOutcome } from './PlanView';
-import { planWords } from './words';
+import { checkText, planWords } from './words';
 import s from './plan.module.css';
 
 interface Props {
@@ -220,7 +220,7 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
             <div className={s.checksTitle}>{words.checks}</div>
             <ul>
               {plan.checks.map((check) => (
-                <li key={check}>{check}</li>
+                <li key={check}>{checkText(check, words)}</li>
               ))}
             </ul>
           </div>

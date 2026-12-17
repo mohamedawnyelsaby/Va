@@ -10,7 +10,7 @@ import { prisma } from '@/lib/db';
 import { isShareToken, shareLookupWhere } from '@/lib/plan/share';
 import { planDocumentSchema, planTotals, type PlanDocument } from '@/lib/plan/schema';
 import { PlanView } from '@/components/plan/PlanView';
-import { planWords } from '@/components/plan/words';
+import { checkText, planWords } from '@/components/plan/words';
 import s from '@/components/plan/plan.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -88,7 +88,7 @@ export default async function SharedPlanPage({ params }: Props) {
             <div className={s.checksTitle}>{words.checks}</div>
             <ul>
               {plan.checks.map((check) => (
-                <li key={check}>{check}</li>
+                <li key={check}>{checkText(check, words)}</li>
               ))}
             </ul>
           </div>

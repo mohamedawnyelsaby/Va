@@ -5,6 +5,8 @@
 // Nothing here promises a booking, a price or an outcome. Where the app does
 // not know something, the sentence says so.
 
+import { DEFAULT_CHECK } from '@/lib/plan/schema';
+
 export interface PlanWords {
   overline: string;
   formTitle: string;
@@ -50,6 +52,7 @@ export interface PlanWords {
   ofBudget: string;
   overBudget: string;
   checks: string;
+  defaultCheck: string;
   planNote: (unit: string) => string;
   day: string;
   morning: string;
@@ -151,6 +154,7 @@ const en: PlanWords = {
   ofBudget: 'of',
   overBudget: 'Over your budget by',
   checks: 'Before you go',
+  defaultCheck: 'Opening hours and ticket prices: confirm with the venue before you go.',
   planNote: (unit) => `Costs are estimates in ${unit}. Nothing here is booked.`,
   day: 'Day',
   morning: 'Morning',
@@ -251,6 +255,7 @@ const ar: PlanWords = {
   ofBudget: 'من',
   overBudget: 'تجاوزت ميزانيتك بـ',
   checks: 'قبل أن تذهب',
+  defaultCheck: 'ساعات العمل وأسعار التذاكر: تأكّد من المكان قبل أن تذهب.',
   planNote: (unit) => `التكاليف تقديرية بـ ${unit}. لا شيء محجوز هنا.`,
   day: 'اليوم',
   morning: 'صباحاً',
@@ -294,6 +299,15 @@ const ar: PlanWords = {
 };
 
 export const PLAN_WORDS: Record<'en' | 'ar', PlanWords> = { en, ar };
+
+/**
+ * The check line the planner adds itself when the model sends none is stored in
+ * the plan in English, because that is the sentence the generator wrote. On a
+ * page in another language it is shown in that language instead.
+ */
+export function checkText(check: string, words: PlanWords): string {
+  return check === DEFAULT_CHECK ? words.defaultCheck : check;
+}
 
 export function planWords(locale: string): PlanWords {
   return locale === 'ar' ? PLAN_WORDS.ar : PLAN_WORDS.en;
