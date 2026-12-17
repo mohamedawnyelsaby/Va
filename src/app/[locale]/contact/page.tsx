@@ -9,7 +9,7 @@ export default function ContactPage() {
           Contact <em className="vg-italic">Us</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem', color: 'var(--vg-text-2)', lineHeight: 1.8, marginBottom: '2rem' }}>
-          Questions about a booking, your data, or the app? Email us at <span style={{ color: 'var(--vg-gold)' }}>{SUPPORT_EMAIL}</span> and include your booking ID if you have one.
+          If a payment is ever recorded on your account, contact us at <span style={{ color: 'var(--vg-gold)' }}>{SUPPORT_EMAIL}</span> and we will look into it.
         </p>
         <div className="vg-badge-outline" style={{ display: 'inline-flex' }}><span className="dot" />We reply by email</div>
       </div>
