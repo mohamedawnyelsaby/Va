@@ -810,4 +810,4 @@ html[lang="ar"] :lang(ar):not([lang="en"]):not([dir="ltr"]){letter-spacing:norma
 @media(min-width:900px){
   .dg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
   .fc-grid{grid-template-columns:repeat(2,1fr)}
-}
+       }
