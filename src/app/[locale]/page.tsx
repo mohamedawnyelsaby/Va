@@ -10,7 +10,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
 import { AIFeatureCards } from '@/components/sections/ai-feature-cards';
-import { Phase2Features } from '@/components/sections/phase2-features';
 import { formatCurrency } from '@/lib/utils';
 import { t } from '@/lib/i18n/translations';
 import CounterRow from '@/components/ui/CounterRow';
@@ -397,12 +396,6 @@ export default function HomePage({ params }: Props) {
       </div>
       <AIFeatureCards locale={locale} />
 
-      {/* ── Phase 2 Features ── */}
-      <div className={styles.sh}>
-        <div className={styles.st}>🆕 {h.phase2Features}</div>
-        <span className={styles.sl}>{h.exclusiveToVa}</span>
-      </div>
-      <Phase2Features locale={locale} />
     </main>
   );
 }
