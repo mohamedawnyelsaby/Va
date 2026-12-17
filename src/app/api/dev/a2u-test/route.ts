@@ -7,8 +7,12 @@
 // satisfies that without anyone typing wallet ids by hand.
 //
 // Hard guards:
-// - 404 unless this deployment is a testnet one (PI_SANDBOX === 'true'),
-//   so on a mainnet deployment this route effectively doesn't exist.
+// - 404 unless this deployment proves it is the Pi TESTNET app: PI_SANDBOX and
+//   NEXT_PUBLIC_PI_SANDBOX must BOTH say testnet, AND the request must arrive
+//   on the hostname registered for the testnet app (see
+//   src/lib/security/deployment.ts). The old guard was PI_SANDBOX alone, so one
+//   wrong value on the mainnet deployment exposed a route that sends Pi out of
+//   the app wallet.
 // - Recipient is always the caller's own Pi uid — it can't be pointed at
 //   anyone else.
 // - Fixed small amount; the caller cannot choose it.
@@ -19,12 +23,13 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
-import { getA2UNetworkConfig, sendA2UPayment } from '@/lib/pi-network/a2u';
+import { isPiTestnetDeployment } from '@/lib/security/deployment';
+import { sendA2UPayment } from '@/lib/pi-network/a2u';
 
 const TEST_AMOUNT = 0.01;
 
 export async function POST(request: NextRequest) {
-  if (getA2UNetworkConfig().network !== 'testnet') {
+  if (!isPiTestnetDeployment(process.env, request.headers.get('host'))) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
