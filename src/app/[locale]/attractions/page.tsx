@@ -212,7 +212,7 @@ export default function AttractionsPage() {
         </p>
 
         {/* Search */}
-        <div data-testid="list-search-filter-row" style={{ display: 'flex', alignItems: 'stretch', maxWidth: '680px', width: '100%', minWidth: 0, boxSizing: 'border-box', marginBottom: '-1px' }}>
+        <div data-testid="list-search-filter-row" className="vg-list-search-filter-row" style={{ display: 'flex', alignItems: 'stretch', maxWidth: '680px', width: '100%', minWidth: 0, boxSizing: 'border-box', marginBottom: '-1px' }}>
           <div style={{ flex: '1 1 0%', minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.65rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderRight: 'none', padding: '0.9rem 1rem' }}>
             <Search size={14} color="var(--vg-text-3)" style={{ flexShrink: 0 }} />
             <input
@@ -228,28 +228,32 @@ export default function AttractionsPage() {
               </button>
             )}
           </div>
-          <button onClick={() => { setCurrentPage(1); fetchAttractions(); }} className="vg-btn-primary" style={{ padding: '0.9rem 1.5rem', flexShrink: 0, whiteSpace: 'nowrap' }}>Search</button>
+          <button onClick={() => { setCurrentPage(1); fetchAttractions(); }} className="vg-btn-primary vg-list-search-button" style={{ padding: '0.9rem var(--vg-list-search-inline-padding, 1.5rem)', flexShrink: 0, whiteSpace: 'nowrap' }}>Search</button>
           <button
             onClick={() => setShowFilters(!showFilters)}
+            className="vg-list-filter-button"
+            aria-label="Toggle filters"
+            aria-expanded={showFilters}
+            aria-controls={showFilters ? 'list-search-filters' : undefined}
             style={{
               background: showFilters ? 'var(--vg-gold-dim)' : 'var(--vg-bg-card)',
               border: '1px solid var(--vg-border)', borderLeft: 'none',
-              cursor: 'pointer', padding: '0.9rem 1.1rem',
+              cursor: 'pointer', padding: '0.9rem var(--vg-list-filter-inline-padding, 1.1rem)',
               color: showFilters ? 'var(--vg-gold)' : 'var(--vg-text-3)',
-              display: 'flex', alignItems: 'center', gap: '0.4rem',
+              display: 'flex', alignItems: 'center', gap: 'var(--vg-list-filter-gap, 0.4rem)',
               fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro,
               letterSpacing: '0.15em', textTransform: 'uppercase', transition: 'all 0.2s',
               flexShrink: 0, whiteSpace: 'nowrap',
             }}
           >
-            <SlidersHorizontal size={13} /> Filters
+            <SlidersHorizontal size={13} /> <span className="vg-list-filter-label">Filters</span>
           </button>
         </div>
       </div>
 
       {/* Filters */}
       {showFilters && (
-        <div style={{ background: 'var(--vg-bg-card)', borderBottom: '1px solid var(--vg-gold-border)', padding: '1.5rem clamp(1.5rem,7vw,5rem)' }}>
+        <div id="list-search-filters" style={{ background: 'var(--vg-bg-card)', borderBottom: '1px solid var(--vg-gold-border)', padding: '1.5rem clamp(1.5rem,7vw,5rem)' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1.2rem', maxWidth: '680px' }}>
             <div>
               <label style={labelStyle}>Category</label>
@@ -312,8 +316,8 @@ export default function AttractionsPage() {
               <Link
                 key={attraction.id}
                 href={`/${locale}/attractions/${attraction.id}`}
-                style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
-                className="vg-hotel-card"
+                style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--vg-bg-card)' }}
+                className="vg-hotel-card vg-listing-card"
               >
                 <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
                   {/* The attraction's own photo, or a designed placeholder, never a stock photo of another place. */}
@@ -345,7 +349,7 @@ export default function AttractionsPage() {
                   )}
                 </div>
 
-                <div style={{ padding: '1.1rem' }}>
+                <div data-testid="listing-card-details" style={{ padding: '1.1rem', flex: '1 1 auto' }}>
                   <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.4rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {attraction.name}
                   </div>

@@ -138,8 +138,37 @@ button:disabled { cursor: not-allowed; }
 @media (min-width: 1920px) {
   html { font-size: 17px; }
 }
+
 @media (min-width: 2560px) {
   html { font-size: 19px; }
+}
+
+/* Listing pages keep mixed-image cards on one height within each grid row. */
+.vg-listing-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.vg-list-search-button,
+.vg-list-filter-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Compact list controls on phones: reclaim space for the search input while
+   keeping the filter icon available and labelled for assistive technology. */
+@media (max-width: 480px) {
+  .vg-list-search-filter-row {
+    --vg-list-search-inline-padding: 0.6rem;
+    --vg-list-filter-inline-padding: 0.6rem;
+    --vg-list-filter-gap: 0;
+  }
+
+  .vg-list-search-filter-row .vg-list-filter-label {
+    display: none;
+  }
 }
 
 /* ============================================================
