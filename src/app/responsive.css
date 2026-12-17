@@ -53,6 +53,7 @@ body {
 /* 4 ── Dynamic viewport height (mobile browser bars) ──────── */
 @supports (min-height: 100dvh) {
   body { min-height: 100dvh; }
+  .locale-scope { min-height: 100dvh; }
   [style*="min-height: 100vh"] { min-height: 100dvh !important; }
 }
 
