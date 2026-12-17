@@ -5,9 +5,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
+import { buildSystemPrompt, todayIn } from '@/lib/ai/travel-prompt';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { captureException, captureMessage } from '@/lib/monitoring/sentry';
-import type { RapidApiHotel } from '@/types/rapidapi';
 
 // SECURITY / COST FIXES
 // - Rate limited (this endpoint spends paid Gemini / OpenAI / RapidAPI quota
@@ -45,6 +45,9 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
+  // The browser's IANA timezone, so "today" and relative dates are computed
+  // where the user is. Optional: the route also reads Vercel's header.
+  timezone: z.string().max(64).optional(),
   history: z
     .array(
       z.object({
@@ -72,67 +75,6 @@ interface AiResponse {
     guests?: number;
   };
 }
-const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
-const RAPIDAPI_HOST = 'booking-com15.p.rapidapi.com';
-
-async function searchRealHotels(destination: string, checkIn: string, checkOut: string, budget?: number, guests?: number) {
-  if (!RAPIDAPI_KEY) {return [];}
-  // Never forward unvalidated model output to a paid API.
-  if (!DATE_RE.test(checkIn) || !DATE_RE.test(checkOut) || checkOut <= checkIn) {return [];}
-  destination = String(destination).slice(0, 100);
-  guests = Math.min(20, Math.max(1, Math.trunc(Number(guests)) || 2));
-  budget = Number.isFinite(Number(budget)) && Number(budget) > 0 ? Number(budget) : undefined;
-  try {
-    const destRes = await fetch(
-      `https://${RAPIDAPI_HOST}/api/v1/hotels/searchDestination?query=${encodeURIComponent(destination)}`,
-      { headers: { 'X-RapidAPI-Key': RAPIDAPI_KEY, 'X-RapidAPI-Host': RAPIDAPI_HOST }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
-    );
-    const destData = await destRes.json();
-    if (!destData.data?.length) {return [];}
-
-    const destId = destData.data[0].dest_id;
-    const destType = destData.data[0].dest_type;
-
-    const hotelsRes = await fetch(
-      `https://${RAPIDAPI_HOST}/api/v1/hotels/searchHotels?` +
-      new URLSearchParams({
-        dest_id: destId,
-        search_type: destType,
-        arrival_date: checkIn,
-        departure_date: checkOut,
-        adults: String(guests || 2),
-        room_qty: '1',
-        currency_code: 'USD',
-        languagecode: 'en-us',
-      }),
-      { headers: { 'X-RapidAPI-Key': RAPIDAPI_KEY, 'X-RapidAPI-Host': RAPIDAPI_HOST }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
-    );
-    const hotelsData = await hotelsRes.json();
-    if (!hotelsData.data?.hotels) {return [];}
-
-    let hotels = hotelsData.data.hotels.slice(0, 10).map((h: RapidApiHotel) => ({
-      id: h.hotel_id?.toString(),
-      name: h.property?.name,
-      rating: h.property?.reviewScore,
-      reviewText: h.property?.reviewScoreWord,
-      reviewCount: h.property?.reviewCount,
-      stars: h.property?.propertyClass,
-      price: Math.round(h.property?.priceBreakdown?.grossPrice?.value || 0),
-      currency: 'USD',
-      thumbnail: h.property?.photoUrls?.[0],
-      city: destination,
-      source: 'booking.com',
-      checkIn,
-      checkOut,
-    }));
-
-    if (budget) {hotels = hotels.filter((h: { price: number }) => h.price <= budget);}
-    return hotels;
-  } catch (err) {
-    logger.error('Hotel search error:', err);
-    return [];
-  }
-}
 
 export async function POST(request: NextRequest) {
   const limited = await checkRateLimit(request, 'ai');
@@ -145,7 +87,6 @@ export async function POST(request: NextRequest) {
     }
     const { message, history } = parsed.data;
 
-    const today = new Date().toISOString().split('T')[0];
     const messages = [...history, { role: 'user', content: message }];
 
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -154,25 +95,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'AI not configured', message: 'AI service not available' }, { status: 500 });
     }
 
-    const systemPrompt = `You are Logy AI — the world's most advanced AI travel assistant, powered by Pi Network.
-
-🌍 CRITICAL RULE: ALWAYS respond in the EXACT same language the user writes in.
-- User writes in Arabic → respond in Arabic
-- User writes in English → respond in English  
-- User writes in French → respond in French
-- User writes in Spanish → respond in Spanish
-- User writes in any language → respond in THAT language
-
-Your role: Help users find and book hotels worldwide autonomously.
-Today's date: ${today}
-
-When user mentions travel/hotels, extract destination, dates, budget.
-
-ALWAYS respond in this EXACT JSON format (no markdown, no backticks):
-{"message":"your response in USER's language","action":"search_hotels","searchParams":{"destination":"English city name","checkIn":"YYYY-MM-DD","checkOut":"YYYY-MM-DD","budget":300,"guests":2}}
-
-If just chatting: {"message":"response","action":"chat"}
-If missing dates, ask in user's language: {"message":"ask for dates","action":"chat"}`;
+    // The user's timezone, not UTC: a date computed in UTC is a day behind for
+    // anyone east of Greenwich after midnight. Vercel sets the header; the
+    // client may send its own; UTC is the last resort and is named as such.
+    const timezone =
+      (request.headers.get('x-vercel-ip-timezone') || parsed.data.timezone || 'UTC').slice(0, 64);
+    const today = todayIn(timezone);
+    const systemPrompt = buildSystemPrompt({ today, timezone, contextBlock: '' });
 
     // Build Gemini messages
     const geminiMessages = messages.map((m: ChatMessage) => ({
@@ -288,20 +217,18 @@ If missing dates, ask in user's language: {"message":"ask for dates","action":"c
       aiResponse = { message: aiText2, action: 'chat' };
     }
 
-    // Search hotels if needed
-    let hotels = [];
-    if (aiResponse.action === 'search_hotels' && aiResponse.searchParams) {
-      const { destination, checkIn, checkOut, budget, guests } = aiResponse.searchParams;
-      if (destination && checkIn && checkOut) {
-        hotels = await searchRealHotels(destination, checkIn, checkOut, budget, guests);
-      }
-    }
+    // This assistant no longer searches hotels. It used to call Booking.com
+    // through RapidAPI, which is not a contract we have: it returned real prices
+    // and availability for properties we cannot sell, and it spent a paid API
+    // call for anyone who asked, signed in or not. The action stays in the
+    // response shape (an empty list) so clients do not have to change.
+    const hotels: unknown[] = [];
 
     return NextResponse.json({
       success: true,
       message: aiResponse.message,
-      action: aiResponse.action,
-      searchParams: aiResponse.searchParams,
+      action: aiResponse.action ?? 'chat',
+      searchParams: aiResponse.searchParams ?? null,
       hotels,
       history: [...messages, { role: 'assistant', content: JSON.stringify(aiResponse) }],
     });
