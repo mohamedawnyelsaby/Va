@@ -3,7 +3,229 @@
 // The en strings, split out of ../translations.ts so the file stays small
 // enough to upload. translations.ts imports it and re-exports the same API.
 
-import type { Translations } from '../translations';
+import type { LegalCopy, Translations } from '../translations';
+
+// The legal and company pages in English. fr/es/de/zh/ja/ru import this
+// block directly, because those locales render English everywhere today;
+// translate it when one of them is finished.
+export const legalEn: LegalCopy = {
+  privacy: {
+    overline: 'Legal',
+    titleLead: 'Privacy',
+    titleEm: 'Policy',
+    updated: 'Last updated: November 24, 2026',
+    sections: [
+      {
+        title: 'About This Policy',
+        body: 'Va Travel is an early-stage travel-planning project. Hotel bookings are not open yet. This policy explains what data we collect and how we use it.',
+      },
+      {
+        title: 'Data We Collect',
+        body: 'We collect your name, your Pi Network username and Pi user ID, your email address if you provide one, your wallet address if you approve that permission when signing in with Pi, your booking details, and the payment records linked to your bookings.',
+      },
+      {
+        title: 'Pi Network Data',
+        body: 'When you sign in with Pi, we receive your Pi username and user ID, plus your wallet address if you approve it. We use this data to identify your account. Payments are not currently accepted. If that changes, payment data would be processed only to complete the booking you ask for. We never ask for or receive your Pi password, passphrase, or private keys. We do not sell Pi Network user data.',
+      },
+      {
+        title: 'How We Use Your Data',
+        body: 'We use your data to sign you in, keep the service secure and working, and maintain records related to any past account activity or payments.',
+      },
+      {
+        title: 'AI Assistant',
+        body: 'Text you type into the AI assistant is sent to our AI service providers to produce a reply. Please do not enter sensitive personal information into the assistant.',
+      },
+      {
+        title: 'Service Providers',
+        body: 'We use third-party services to run Va Travel, such as hosting, database, AI, hotel data, image, email, and error-monitoring providers. They receive only the data needed for their function. Any Pi payments recorded on the Pi blockchain are public and cannot be deleted by us.',
+      },
+      {
+        title: 'Cookies and Local Storage',
+        body: 'We use a session cookie to keep you signed in and your browser local storage to remember your sign-in and preferences. You can clear them in your browser settings, but you may need to sign in again.',
+      },
+      {
+        title: 'Security',
+        body: 'We use encrypted connections (HTTPS) and verify every Pi sign-in on our server with the Pi Network API. No system is completely secure.',
+      },
+      {
+        title: 'Access and Deletion Requests',
+        body: 'To access, correct, or delete your personal data, email {email}. We may keep records that we are required to keep, and we cannot remove payments recorded on the Pi blockchain.',
+      },
+      {
+        title: 'Changes to This Policy',
+        body: 'We may update this policy. The latest version is always on this page, with the date it was last updated.',
+      },
+      {
+        title: 'Contact',
+        body: 'Questions about this policy: {email}',
+      },
+    ],
+  },
+  terms: {
+    overline: 'Legal',
+    titleLead: 'Terms of',
+    titleEm: 'Service',
+    updated: 'Last updated: November 24, 2026',
+    sections: [
+      {
+        title: 'Acceptance of Terms',
+        body: 'By using Va Travel, you agree to these terms. Va Travel provides trip-planning information and Pi Network sign-in. Hotel bookings are not open yet. If you do not agree, please do not use the service.',
+      },
+      {
+        title: 'Your Account',
+        body: 'You sign in with your Pi Network account. You are responsible for activity on your account and for keeping your Pi credentials safe. Never share your Pi password, passphrase, or private keys with anyone. Va Travel will never ask for them.',
+      },
+      {
+        title: 'Bookings',
+        body: 'Hotel bookings are not open yet. Va Travel does not currently accept hotel reservations or hotel payments.',
+      },
+      {
+        title: 'Payments',
+        body: 'Va Travel is not currently accepting hotel payments. Pi transactions that were already confirmed on the blockchain are public and cannot be reversed by Va Travel alone.',
+      },
+      {
+        title: 'Cancellations and Refunds',
+        body: 'If a payment is ever recorded on your account, contact us and we will look into it.',
+      },
+      {
+        title: 'AI Assistant',
+        body: 'The AI assistant gives suggestions and can make mistakes. Check important travel details with authoritative sources. It is not professional travel, legal, or financial advice.',
+      },
+      {
+        title: 'Acceptable Use',
+        body: 'Do not misuse the service: no fraud, no attempts to break or overload the platform, no unauthorized access, no false bookings, and no use that breaks the law or the Pi Network rules. We may suspend accounts that do.',
+      },
+      {
+        title: 'Third-Party Providers',
+        body: 'Va Travel acts as an intermediary between travelers and service providers. We are not responsible for the actions, services, or omissions of third-party providers.',
+      },
+      {
+        title: 'Liability',
+        body: 'The service is provided as is. To the extent allowed by law, Va Travel is not liable for indirect or consequential losses, for interruptions of the service, or for issues caused by the Pi Network or other third parties.',
+      },
+      {
+        title: 'Changes to Terms',
+        body: 'We may update these terms. The latest version is always on this page, with the date it was last updated. Continued use of the platform means you accept the changes.',
+      },
+      {
+        title: 'Contact',
+        body: 'Questions about these terms: {email}',
+      },
+    ],
+  },
+  trust: {
+    overline: 'Peace of Mind',
+    titleLead: 'Trust &',
+    titleEm: 'Safety',
+    intro: 'Here is how Va Travel handles your payments and your data.',
+    pillars: [
+      {
+        icon: '🔐',
+        title: 'Encrypted Connections',
+        desc: 'All traffic uses HTTPS, and your data is stored with managed infrastructure providers that encrypt it in transit and at rest. We do not sell Pi Network user data.',
+      },
+      {
+        icon: '⛓️',
+        title: 'Pi Network Payments',
+        desc: 'Hotel bookings are not open yet, so Va Travel is not currently accepting hotel payments. A completed Pi payment would confirm payment only, not a supplier reservation.',
+      },
+      {
+        icon: '✅',
+        title: 'Hotel Pricing',
+        desc: 'Hotel price quotes are not available while bookings are closed.',
+      },
+      {
+        icon: '🛡️',
+        title: 'Protection Against Abuse',
+        desc: 'Sign-in and other sensitive requests are rate-limited, and requests are validated on the server.',
+      },
+    ],
+  },
+  safety: {
+    overline: 'Peace of Mind',
+    titleLead: 'Safety at',
+    titleEm: 'Va Travel',
+    intro: 'Here is what we do to keep your account safe. Hotel bookings and payments are not open yet.',
+    pillars: [
+      {
+        title: 'Pi Payments',
+        desc: 'Hotel bookings are not open yet, so Va Travel is not currently accepting hotel payments.',
+      },
+      {
+        title: 'Hotel Pricing',
+        desc: 'Hotel price quotes are not available while bookings are closed.',
+      },
+      {
+        title: 'Encrypted Connections',
+        desc: 'Traffic uses HTTPS, and our infrastructure providers encrypt stored data at rest.',
+      },
+      {
+        title: 'If Something Goes Wrong',
+        desc: 'If a payment is ever recorded on your account, contact us and we will look into it.',
+      },
+    ],
+  },
+  help: {
+    overline: 'Support',
+    titleLead: 'Help',
+    titleEm: 'Center',
+    intro: 'Need help? Browse the FAQs or email us.',
+    faqHeading: 'Frequently Asked Questions',
+    faqs: [
+      {
+        q: 'How do I book a hotel?',
+        a: 'Hotel bookings are not open yet, so you cannot make a hotel reservation through Va Travel.',
+      },
+      {
+        q: 'How do Pi payments work?',
+        a: 'Pi Network sign-in is available, but Va Travel is not currently accepting payments for hotel bookings.',
+      },
+      {
+        q: 'Can I cancel my booking?',
+        a: 'If a payment is ever recorded on your account, contact us and we will look into it.',
+      },
+      {
+        q: 'Can I pay for hotel bookings?',
+        a: 'Va Travel is not currently accepting payments for hotel bookings.',
+      },
+    ],
+    stillNeedHelp: 'Still need help? Send us an email.',
+  },
+  contact: {
+    overline: 'Get in Touch',
+    titleLead: 'Contact',
+    titleEm: 'Us',
+    body: 'If a payment is ever recorded on your account, contact us at {email} and we will look into it.',
+    badge: 'We reply by email',
+  },
+  about: {
+    overline: 'Our Story',
+    titleLead: 'About',
+    titleEm: 'Va Travel',
+    intro: 'Va Travel is an early-stage travel-planning project. Hotel bookings are not open yet. Pi Network sign-in is available, but no hotel reservation or payment can be completed through Va Travel at this time.',
+    stats: [
+      { num: '2', label: 'Languages', desc: 'English and Arabic.' },
+      { num: 'π', label: 'Pi Network sign-in', desc: 'Sign in to Va Travel with your Pi Network account. Hotel payments are not available while bookings are closed.' },
+      { num: 'AI', label: 'Travel assistant', desc: 'Ask Logy AI for trip-planning ideas in English or Arabic.' },
+    ],
+    valuesOverline: 'Our Values',
+    values: [
+      { title: 'Built for Pi', desc: 'Va Travel supports Pi Network sign-in.' },
+      { title: 'AI-Assisted', desc: 'Logy can help with trip planning. Hotel bookings are not open yet.' },
+      { title: 'Transparent', desc: 'Hotel prices and reservation confirmations are not available while bookings are closed.' },
+    ],
+  },
+  cookies: {
+    overline: 'Legal',
+    titleLead: 'Cookie',
+    titleEm: 'Policy',
+    paragraphs: [
+      'Va Travel uses a small number of cookies and browser storage to keep you signed in and to remember your preferences, such as language and theme.',
+      'The sign-in session uses a cookie that is removed when you sign out or when the session expires (after up to 30 days). We do not use advertising cookies.',
+      'You can clear or block cookies and site data in your browser settings, but you may need to sign in again and some features may not work.',
+    ],
+  },
+};
 
 export const en: Translations = {
   nav: {
@@ -376,4 +598,5 @@ export const en: Translations = {
     typeAttraction: 'Attraction',
     typeRestaurant: 'Restaurant',
   },
+  legal: legalEn,
 };
