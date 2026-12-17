@@ -20,6 +20,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 export default function SignInPage() {
   const params = useParams();
   const locale = (params?.locale as string) || 'en';
+  const isAr = locale === 'ar';
   const { toast } = useToast();
   const { isAvailable, authenticate, sdkStatus } = usePi();
   // The SDK script arrives late on a slow connection (see pi-provider.tsx).
@@ -163,7 +164,7 @@ export default function SignInPage() {
             letterSpacing: '0.3em', textTransform: 'uppercase',
             color: 'var(--vg-text-3)', marginTop: '0.5rem',
           }}>
-            Welcome Back
+            {isAr ? 'أهلاً بعودتك' : 'Welcome Back'}
           </div>
         </div>
 
@@ -204,10 +205,10 @@ export default function SignInPage() {
             >
               <span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span>
               {isPiLoading
-                ? `Connecting... ${piStep}`
+                ? (isAr ? `جارٍ الاتصال… ${piStep}` : `Connecting... ${piStep}`)
                 : isSdkInitializing
-                  ? 'Connecting to Pi Network...'
-                  : 'Continue with Pi Network'}
+                  ? (isAr ? 'جارٍ الاتصال بشبكة Pi…' : 'Connecting to Pi Network...')
+                  : (isAr ? 'تابع باستخدام شبكة Pi' : 'Continue with Pi Network')}
             </button>
             {debugInfo && (
               <p
