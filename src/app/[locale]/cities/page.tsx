@@ -35,6 +35,7 @@ interface City {
 
 export default function CitiesPage() {
   const { locale } = useParams();
+  const isAr = locale === 'ar';
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -51,12 +52,12 @@ export default function CitiesPage() {
       {/* Header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem)', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', top: 0, right: 0, width: '40%', height: '100%', background: 'radial-gradient(ellipse at right top, rgba(201,162,39,0.05) 0%, transparent 70%)', pointerEvents: 'none' }} />
-        <div className="vg-overline" style={{ marginBottom: '1rem' }}>Destinations</div>
+        <div className="vg-overline" style={{ marginBottom: '1rem' }}>{isAr ? 'الوجهات' : 'Destinations'}</div>
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.8rem)', marginBottom: '0.5rem' }}>
-          All <em className="vg-italic">Cities</em>
+          {isAr ? 'كل ' : 'All '}<em className="vg-italic">{isAr ? 'المدن' : 'Cities'}</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)' }}>
-          Browse all available destinations
+          {isAr ? 'تصفّح كل الوجهات المتاحة' : 'Browse all available destinations'}
         </p>
       </div>
 
@@ -67,7 +68,7 @@ export default function CitiesPage() {
           </div>
         ) : cities.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '6rem 2rem' }}>
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)' }}>No Cities Found</div>
+            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)' }}>{isAr ? 'لا توجد مدن' : 'No Cities Found'}</div>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
@@ -107,7 +108,9 @@ export default function CitiesPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Hotel size={12} color="var(--vg-text-3)" />
                       <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
-                        {hotelCount} {hotelCount === 1 ? 'Hotel' : 'Hotels'}
+                        {hotelCount} {isAr
+                          ? (hotelCount === 1 ? 'فندق' : hotelCount === 2 ? 'فندقان' : hotelCount <= 10 ? 'فنادق' : 'فندقاً')
+                          : (hotelCount === 1 ? 'Hotel' : 'Hotels')}
                       </span>
                     </div>
                     {city.rating && (
@@ -116,7 +119,7 @@ export default function CitiesPage() {
                         <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.68rem', color: 'var(--vg-gold)' }}>{city.rating}</span>
                       </div>
                     )}
-                    <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>Explore →</span>
+                    <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: 'var(--vg-gold)' }}>{isAr ? 'استكشف ←' : 'Explore →'}</span>
                   </div>
                 </Link>
               );
