@@ -44,6 +44,9 @@ const booking = (over: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  // These tests cover payment creation itself; the closed-catalogue refusal has
+  // its own test in src/app/api/payments/catalogue-closed.test.ts.
+  process.env.CATALOG_OPEN = 'true';
   vi.clearAllMocks();
   m.requireUser.mockResolvedValue({ userId: 'u1' });
   m.toPiAmount.mockReturnValue(31.4);
