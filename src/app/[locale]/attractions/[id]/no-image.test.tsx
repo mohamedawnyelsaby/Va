@@ -89,6 +89,9 @@ describe('attraction detail page: an attraction with no photos', () => {
     const empty = page.container.querySelectorAll('[data-testid="listing-media-empty"]');
     expect(empty).toHaveLength(1);
     expect(empty[0].textContent).toMatch(/no photo/i);
+    const titleBlock = page.container.querySelector<HTMLElement>('[data-testid="detail-hero-title"]');
+    expect(titleBlock).not.toBeNull();
+    expect(titleBlock?.style.position).toBe('static');
   });
 
   it('still shows the attraction\'s own photos when it has them', async () => {
