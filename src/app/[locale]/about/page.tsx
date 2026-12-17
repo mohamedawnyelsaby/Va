@@ -20,7 +20,7 @@ export default function AboutPage() {
           About <em className="vg-italic">Va Travel</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', maxWidth: '640px', margin: '0 auto', lineHeight: 1.8 }}>
-          Va Travel is a travel booking app with an AI assistant, where you pay in Pi through Pi Network. We are an early-stage project, built step by step with the Pi community.
+          Va Travel is an early-stage travel-planning project. Hotel bookings are not open yet. Pi Network sign-in is available, but no hotel reservation or payment can be completed through Va Travel at this time.
         </p>
       </div>
 
@@ -35,9 +35,9 @@ export default function AboutPage() {
         margin: '3rem auto 0',
       }}>
         {[
-          { num: '8', label: 'Languages', desc: 'Arabic, English, French, Spanish, German, Russian, Chinese and Japanese.' },
-          { num: 'π', label: 'Pay with Pi', desc: 'All payments are made in Pi through Pi Network.' },
-          { num: 'AI', label: 'Travel assistant', desc: 'Ask Logy AI about hotels, trips and plans in your own language.' },
+          { num: '2', label: 'Languages', desc: 'English and Arabic.' },
+          { num: 'π', label: 'Pi Network sign-in', desc: 'Sign in to Va Travel with your Pi Network account. Hotel payments are not available while bookings are closed.' },
+          { num: 'AI', label: 'Travel assistant', desc: 'Ask Logy AI for trip-planning ideas in English or Arabic.' },
         ].map(item => (
           <div key={item.label} style={{ background: 'var(--vg-bg-card)', padding: '2rem', textAlign: 'center' }}>
             <div className="vg-stat-num" style={{ fontSize: '2.5rem', marginBottom: '0.4rem' }}>{item.num}</div>
@@ -53,9 +53,9 @@ export default function AboutPage() {
         <div className="vg-overline" style={{ marginBottom: '1.5rem' }}>Our Values</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
           {[
-            { title: 'Built for Pi',   desc: 'Travel booking that accepts Pi, made for the Pi community.' },
-            { title: 'AI-Assisted',   desc: 'An assistant helps you search and plan. You always review and confirm every booking yourself.' },
-            { title: 'Transparent',   desc: 'Prices are shown in Pi, and the amount is calculated by our server and shown before you pay.' },
+            { title: 'Built for Pi',   desc: 'Va Travel supports Pi Network sign-in.' },
+            { title: 'AI-Assisted',   desc: 'Logy can help with trip planning. Hotel bookings are not open yet.' },
+            { title: 'Transparent',   desc: 'Hotel prices and reservation confirmations are not available while bookings are closed.' },
           ].map(v => (
             <div key={v.title} className="vg-feat" style={{ flexDirection: 'column', gap: '0.6rem', padding: '1.8rem' }}>
               <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{v.title}</div>
