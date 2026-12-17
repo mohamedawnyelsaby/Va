@@ -78,7 +78,11 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         // The server decides amount and memo from the stored booking.
         body: JSON.stringify({ bookingId: booking.id }),
       });
-      if (!createRes.ok) {throw new Error((await createRes.json()).error || 'Failed to create payment');}
+      if (!createRes.ok) {
+        throw new Error(createRes.status === 409
+          ? (locale === 'ar' ? 'تعذر بدء الدفع. تحقق من حالة الحجز.' : 'Payment could not be started. Check your booking status.')
+          : (locale === 'ar' ? 'تعذر بدء الدفع الآن. حاول مرة أخرى لاحقاً.' : 'Payment could not be started. Please try again later.'));
+      }
       const { paymentId, amount, memo } = await createRes.json();
 
       setStep('Waiting for Pi confirmation…');
@@ -115,16 +119,16 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         },
         onCancel: (cancelledPiPaymentId: string) => {
           void reportUnfinishedPayment(cancelledPiPaymentId);
-          setError('Payment cancelled. If this booking is no longer available, please start a new one.');
+          setError(locale === 'ar' ? 'تم إلغاء الدفع عبر Pi. لم يتم تأكيد حجز فندقي.' : 'Pi payment was cancelled. No hotel reservation was confirmed.');
           setStatus('error'); setLoading(false); setStep('');
         },
         onError: (err: Error, failedPayment?: { identifier?: string }) => {
           void reportUnfinishedPayment(failedPayment?.identifier);
-          setError(err?.message || 'Payment error'); setStatus('error'); setLoading(false); setStep('');
+          setError(locale === 'ar' ? 'تعذر إكمال الدفع عبر Pi. تحقق من حالة الحجز قبل إعادة المحاولة.' : 'Pi payment could not be completed. Check the booking status before trying again.'); setStatus('error'); setLoading(false); setStep('');
         },
       });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+    } catch {
+      setError(locale === 'ar' ? 'تعذر إكمال الدفع عبر Pi. تحقق من حالة الحجز قبل إعادة المحاولة.' : 'Pi payment could not be completed. Check the booking status before trying again.');
       setStatus('error');
       setLoading(false);
       setStep('');
