@@ -68,10 +68,6 @@ const DESTINATIONS = [
   { code: 'Thailand', flag: '🇹🇭', ar: 'تايلاند', en: 'Thailand' },
 ];
 
-const PRICE_DESTS: Record<string, number> = {
-  dubai: 840, paris: 720, tokyo: 650, bali: 420, maldives: 1200, istanbul: 380,
-};
-
 const TRANSLATE_LANGS = [
   { code: 'English', flag: '🇬🇧', ar: 'الإنجليزية', en: 'English' },
   { code: 'French', flag: '🇫🇷', ar: 'الفرنسية', en: 'French' },
@@ -79,35 +75,6 @@ const TRANSLATE_LANGS = [
   { code: 'Spanish', flag: '🇪🇸', ar: 'الإسبانية', en: 'Spanish' },
   { code: 'German', flag: '🇩🇪', ar: 'الألمانية', en: 'German' },
 ];
-
-function genPriceSeries(dest: string): number[] {
-  const base = PRICE_DESTS[dest] || 700;
-  return Array.from({ length: 30 }, (_, i) => {
-    const seasonal = Math.sin((i / 15) * Math.PI) * 0.13;
-    const noise = (Math.sin(i * 7.3 + base) * 0.5 - 0.25) * 0.05;
-    return Math.round((base * (1 + seasonal + noise)) / 5) * 5;
-  });
-}
-
-/** Simple dependency-free SVG sparkline (no chart library required). */
-function Sparkline({ values, highlightIndex }: { values: number[]; highlightIndex: number }) {
-  const w = 600, h = 140, pad = 8;
-  const min = Math.min(...values), max = Math.max(...values);
-  const range = max - min || 1;
-  const points = values.map((v, i) => {
-    const x = pad + (i / (values.length - 1)) * (w - pad * 2);
-    const y = h - pad - ((v - min) / range) * (h - pad * 2);
-    return [x, y] as const;
-  });
-  const path = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const [hx, hy] = points[highlightIndex] ?? points[0];
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 120 }}>
-      <path d={path} fill="none" stroke="var(--g)" strokeWidth={2.5} />
-      <circle cx={hx} cy={hy} r={6} fill="var(--green)" stroke="#fff" strokeWidth={2} />
-    </svg>
-  );
-}
 
 /* ── deterministic pseudo-distance so repeated lookups are stable ── */
 function hashDistance(from: string, to: string): number {
@@ -166,31 +133,6 @@ export function AIFeatureCards({ locale }: Props) {
       setVisaResp(ac.visaError);
     } finally {
       setVisaLoading(false);
-    }
-  }
-
-  /* ── 3. Predictive Pricing ── */
-  const [priceDest, setPriceDest] = useState('dubai');
-  const [series, setSeries] = useState<number[] | null>(null);
-  const [priceResp, setPriceResp] = useState('');
-  const [priceLoading, setPriceLoading] = useState(false);
-
-  async function runPredict() {
-    const s = genPriceSeries(priceDest);
-    setSeries(s);
-    const bestIdx = s.reduce((m, v, i, a) => (v < a[m] ? i : m), 0);
-    const saving = Math.round((1 - s[bestIdx] / s[0]) * 100);
-    setPriceLoading(true);
-    setPriceResp(ac.priceAnalyzing);
-    try {
-      const prompt = `Price forecast for ${priceDest}: best day is day ${bestIdx}, saving about ${saving}%. Write a short booking tip in ${lang}, max 2 sentences.`;
-      setPriceResp(await askAI(prompt));
-    } catch {
-      setPriceResp(
-        ac.priceErrorTemplate.replace('{bestIdx}', String(bestIdx)).replace('{saving}', String(saving))
-      );
-    } finally {
-      setPriceLoading(false);
     }
   }
 
@@ -340,24 +282,6 @@ export function AIFeatureCards({ locale }: Props) {
         <div style={{ fontSize: '.62rem', color: 'var(--tm)', marginTop: 7, lineHeight: 1.6 }}>
           ⚠️ {ac.visaDisclaimer}
         </div>
-      </div>
-
-      {/* 3. Predictive Pricing AI */}
-      <div className={styles.fc}>
-        <div className={styles.fcHead}>
-          <div className={styles.fcTitle}>📈 {ac.priceTitle}</div>
-        </div>
-        <div className={styles.fcSub}>{ac.priceSub}</div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-          <select className="finput" style={{ fontSize: '.79rem', flex: 1 }} value={priceDest} onChange={e => setPriceDest(e.target.value)}>
-            {Object.keys(PRICE_DESTS).map(d => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}
-          </select>
-          <button className="btn btn-g" style={{ padding: '8px 14px', borderRadius: 'var(--rM)', fontSize: '.76rem' }} onClick={runPredict} disabled={priceLoading}>
-            🔮 {ac.predict}
-          </button>
-        </div>
-        {series && <Sparkline values={series} highlightIndex={series.reduce((m, v, i, a) => (v < a[m] ? i : m), 0)} />}
-        {priceResp && <div className={`ai-resp${priceLoading ? ' loading' : ''}`}>{priceResp}</div>}
       </div>
 
       {/* 4. Voice AI + Translation */}
