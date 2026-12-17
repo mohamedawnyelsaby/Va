@@ -51,8 +51,14 @@ export async function GET(request: NextRequest) {
       restaurants: [],
     };
 
+    // The catalogue is closed (see middleware.ts): nothing in it is a real
+    // listing, so search must not surface it either. This route was the way
+    // around that gate — it queried the demo hotels directly and returned their
+    // invented prices and ratings. Same env flag, same rule.
+    const catalogueOpen = process.env.CATALOG_OPEN === 'true';
+
     // Search Hotels
-    if (!type || type === 'hotels' || type === 'all') {
+    if (catalogueOpen && (!type || type === 'hotels' || type === 'all')) {
       results.hotels = await prisma.hotel.findMany({
         where: {
           OR: [
@@ -103,8 +109,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Search Attractions
-    if (!type || type === 'attractions' || type === 'all') {
+    // Search Attractions (catalogue: closed, like hotels)
+    if (catalogueOpen && (!type || type === 'attractions' || type === 'all')) {
       results.attractions = await prisma.attraction.findMany({
         where: {
           OR: [
@@ -132,8 +138,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Search Restaurants
-    if (!type || type === 'restaurants' || type === 'all') {
+    // Search Restaurants (catalogue: closed, like hotels)
+    if (catalogueOpen && (!type || type === 'restaurants' || type === 'all')) {
       results.restaurants = await prisma.restaurant.findMany({
         where: {
           OR: [
