@@ -85,6 +85,12 @@ export async function GET(request: NextRequest) {
     // was deleted from its catalog after being favorited is dropped here
     // (favorite.hotel/.attraction/.restaurant will be null) rather than
     // shown as a broken card.
+    // The catalogue is closed (see middleware.ts): a favourited demo hotel is
+    // not a real listing, so its invented price must not come back through this
+    // route either. The card still renders — name, city, picture — without a
+    // figure the user could mistake for a real rate.
+    const catalogueOpen = process.env.CATALOG_OPEN === 'true';
+
     const items = favorites
       .map((f: FavoriteRow) => {
         const item = f.hotel || f.attraction || f.restaurant;
@@ -99,9 +105,11 @@ export async function GET(request: NextRequest) {
           country: item.country,
           thumbnail: item.thumbnail,
           rating: 'rating' in item ? item.rating : null,
-          price: 'pricePerNight' in item ? item.pricePerNight : 'ticketPrice' in item ? item.ticketPrice : null,
-          currency: 'currency' in item ? item.currency : null,
-          priceRange: 'priceRange' in item ? item.priceRange : null,
+          price: catalogueOpen
+            ? ('pricePerNight' in item ? item.pricePerNight : 'ticketPrice' in item ? item.ticketPrice : null)
+            : null,
+          currency: catalogueOpen && 'currency' in item ? item.currency : null,
+          priceRange: catalogueOpen && 'priceRange' in item ? item.priceRange : null,
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
