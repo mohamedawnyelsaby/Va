@@ -10,6 +10,7 @@ import { prisma } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth/guards';
 import { citySchema } from '@/lib/validation/catalog';
 import { parsePagination } from '@/lib/api-utils';
+import { REAL_LISTING_WHERE } from '@/lib/catalog';
 
 // Helper function to generate slug from city name
 function generateSlug(name: string): string {
@@ -29,7 +30,13 @@ export async function GET(request: NextRequest) {
     const country = searchParams.get('country');
     const popular = searchParams.get('popular') === 'true';
 
-    const where: Prisma.CityWhereInput = {};
+    const where: Prisma.CityWhereInput = {
+      // A city is only a destination if it has at least one real, bookable hotel.
+      // Demo rows (no supplier / no externalRef) are hidden everywhere else, so a
+      // city that only had demo hotels used to be listed with a hotel count it
+      // could not deliver, popular destinations included.
+      hotels: { some: { ...REAL_LISTING_WHERE } },
+    };
 
     if (search) {
       where.OR = [
@@ -54,7 +61,13 @@ export async function GET(request: NextRequest) {
         take: limit,
         include: {
           _count: {
-            select: { hotels: true, attractions: true, restaurants: true },
+            select: {
+              // Same filter as the catalogue: a city's hotel count must be the
+              // number of hotels a visitor can actually book.
+              hotels: { where: { ...REAL_LISTING_WHERE } },
+              attractions: true,
+              restaurants: true,
+            },
           },
         },
       }),
