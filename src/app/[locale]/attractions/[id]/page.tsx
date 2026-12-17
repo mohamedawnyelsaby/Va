@@ -4,8 +4,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { MapPin, Star, Clock, Ticket, Heart } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { formatCurrency } from '@/lib/utils';
 import { VG, monoLabel } from '@/lib/tokens';
 import { ReviewModal } from '@/components/ui/ReviewModal';
@@ -85,7 +85,16 @@ export default function AttractionDetailPage() {
     </div>
   );}
 
-  const images = attraction.images?.length > 0 ? attraction.images : [attraction.thumbnail].filter((img): img is string => Boolean(img));
+  const listingImages = attraction.images?.filter((img) => Boolean(img?.trim())) ?? [];
+  const images = listingImages.length > 0
+    ? listingImages
+    : attraction.thumbnail?.trim() ? [attraction.thumbnail] : [];
+  const hasPhotos = images.length > 0;
+  // Over the photo the title sits on a dark scrim (light text); over the empty
+  // state it sits on the page surface, so it uses the theme's own text colours.
+  const onMedia      = hasPhotos ? '#F2EEE6' : 'var(--vg-text)';
+  const onMediaMuted = hasPhotos ? 'rgba(242,238,230,0.6)' : 'var(--vg-text-2)';
+  const onMediaFaint = hasPhotos ? 'rgba(242,238,230,0.45)' : 'var(--vg-text-3)';
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
@@ -105,12 +114,17 @@ export default function AttractionDetailPage() {
         ]} />
       </div>
 
-      {/* Hero image — clickable */}
-      <div style={{ position: 'relative', height: 'clamp(260px,45vw,480px)', overflow: 'hidden', cursor: 'pointer' }}
-        onClick={() => lightbox.openAt(0)}>
-        <Image src={attraction.thumbnail || 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=1200'}
-          alt={attraction.name} fill style={{ objectFit: 'cover', filter: 'brightness(0.5) saturate(0.65)' }} priority />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.92) 0%, transparent 55%)' }} />
+      {/* Hero image, clickable when there is a photo */}
+      <div data-testid="detail-hero" style={{ position: 'relative', height: hasPhotos ? 'clamp(260px,45vw,480px)' : 'auto', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
+        onClick={() => { if (hasPhotos) { lightbox.openAt(0); } }}>
+        {/* The attraction's own photo, or a designed placeholder, never a stock photo of another place. */}
+        <div style={hasPhotos ? { position: 'absolute', inset: 0 } : { position: 'relative', height: '200px' }}>
+          <ListingMedia src={images[0] ?? null} alt={attraction.name} variant="hero" priority
+            imageStyle={{ objectFit: 'cover', filter: 'brightness(0.5) saturate(0.65)' }} />
+        </div>
+        {hasPhotos && (
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.92) 0%, transparent 55%)' }} />
+        )}
 
         {images.length > 1 && (
           <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', zIndex: 3, background: 'rgba(3,2,10,0.65)', border: '1px solid var(--vg-gold-border)', padding: '0.3rem 0.8rem', ...monoLabel, color: 'var(--vg-gold)' }}>
@@ -118,7 +132,7 @@ export default function AttractionDetailPage() {
           </div>
         )}
 
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: `2rem ${VG.section.x}`, zIndex: 2 }}>
+        <div data-testid="detail-hero-title" style={{ position: hasPhotos ? 'absolute' : 'static', ...(hasPhotos ? { bottom: 0, left: 0, right: 0, zIndex: 2 } : {}), padding: `2rem ${VG.section.x}` }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               {attraction.category && (
@@ -126,20 +140,20 @@ export default function AttractionDetailPage() {
                   {attraction.category}
                 </div>
               )}
-              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: '#F2EEE6', lineHeight: 1, marginBottom: '0.6rem' }}>
+              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.6rem' }}>
                 {attraction.name}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <MapPin size={13} color="rgba(242,238,230,0.6)" />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.6)' }}>
+                  <MapPin size={13} color={onMediaMuted} />
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaMuted }}>
                     {attraction.city}, {attraction.country}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Star size={13} style={{ color: 'var(--vg-star)', fill: 'var(--vg-star)' }} />
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: 'var(--vg-gold)' }}>{attraction.rating?.toFixed(1)}</span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.45)' }}>({attraction.reviewCount || 0})</span>
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>({attraction.reviewCount || 0})</span>
                 </div>
               </div>
             </div>

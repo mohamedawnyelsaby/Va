@@ -5,8 +5,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { Search, MapPin, Star, Heart, SlidersHorizontal, Utensils, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { VG } from '@/lib/tokens';
 
 // FIX: skeleton shimmer now uses CSS variable defined in globals.css
@@ -278,9 +278,15 @@ export default function RestaurantsPage() {
                   style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
                   className="vg-hotel-card">
                   <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
-                    <Image src={restaurant.thumbnail || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'}
-                      alt={restaurant.name} fill sizes="(max-width:768px)100vw,33vw"
-                      className="vg-hotel-thumb" style={{ position: 'absolute' }} />
+                    {/* The restaurant's own photo, or a designed placeholder, never a stock photo of another place. */}
+                    <ListingMedia
+                      src={restaurant.thumbnail || null}
+                      alt={restaurant.name}
+                      variant="card"
+                      sizes="(max-width:768px)100vw,33vw"
+                      className="vg-hotel-thumb"
+                      imageStyle={{ position: 'absolute' }}
+                    />
                     <button onClick={e => toggleFav(e, restaurant.id)}
                       style={{ position: 'absolute', bottom: '0.8rem', right: '0.8rem', zIndex: 3, background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', width: '30px', height: '30px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Heart size={12} style={{ color: favorites.has(restaurant.id) ? 'var(--vg-gold)' : 'var(--vg-text-3)', fill: favorites.has(restaurant.id) ? 'var(--vg-gold)' : 'none' }} />
@@ -288,14 +294,16 @@ export default function RestaurantsPage() {
                     {restaurant.isFeatured && (
                       <div className="vg-badge-outline" style={{ position: 'absolute', top: '0.8rem', left: '0.8rem', zIndex: 3 }}><span className="dot" />Featured</div>
                     )}
-                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1rem 0.8rem 0.6rem', background: 'linear-gradient(to top,rgba(3,2,10,0.85) 0%,transparent 100%)', zIndex: 2 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <Utensils size={10} color="var(--vg-gold)" />
-                        <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-gold)' }}>
-                          {cuisineLabel}
-                        </span>
+                    {restaurant.thumbnail?.trim() && (
+                      <div data-testid="listing-thumbnail-scrim" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1rem 0.8rem 0.6rem', background: 'linear-gradient(to top,rgba(3,2,10,0.85) 0%,transparent 100%)', zIndex: 2 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <Utensils size={10} color="var(--vg-gold)" />
+                          <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-gold)' }}>
+                            {cuisineLabel}
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   <div style={{ padding: '1.1rem' }}>
