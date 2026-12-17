@@ -5,8 +5,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { Search, MapPin, Star, Heart, SlidersHorizontal, Utensils, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { VG } from '@/lib/tokens';
 
 // FIX: skeleton shimmer now uses CSS variable defined in globals.css
@@ -278,9 +278,15 @@ export default function RestaurantsPage() {
                   style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
                   className="vg-hotel-card">
                   <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
-                    <Image src={restaurant.thumbnail || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'}
-                      alt={restaurant.name} fill sizes="(max-width:768px)100vw,33vw"
-                      className="vg-hotel-thumb" style={{ position: 'absolute' }} />
+                    {/* The restaurant's own photo, or a designed placeholder, never a stock photo of another place. */}
+                    <ListingMedia
+                      src={restaurant.thumbnail || null}
+                      alt={restaurant.name}
+                      variant="card"
+                      sizes="(max-width:768px)100vw,33vw"
+                      className="vg-hotel-thumb"
+                      imageStyle={{ position: 'absolute' }}
+                    />
                     <button onClick={e => toggleFav(e, restaurant.id)}
                       style={{ position: 'absolute', bottom: '0.8rem', right: '0.8rem', zIndex: 3, background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', width: '30px', height: '30px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Heart size={12} style={{ color: favorites.has(restaurant.id) ? 'var(--vg-gold)' : 'var(--vg-text-3)', fill: favorites.has(restaurant.id) ? 'var(--vg-gold)' : 'none' }} />
