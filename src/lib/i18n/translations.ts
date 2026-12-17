@@ -184,10 +184,6 @@ export interface Translations {
     signInPrompt: string;
     signOut: string;
     signInRegister: string;
-    loyalty: string;
-    goldMember: string;
-    points: string;
-    earnPoints: string;
   };
   // Favorites page
   favorites: {
@@ -276,18 +272,6 @@ export interface Translations {
     enterBudgetPrompt: string;
     budgetAnalyzing: string;
     budgetError: string;
-    carbonTitle: string;
-    carbonSub: string;
-    from: string;
-    to: string;
-    economy: string;
-    business: string;
-    firstClass: string;
-    calculate: string;
-    kgCO2: string;
-    trees: string;
-    offset: string;
-    enterTripPrompt: string;
   };
   // Search page
   search: {
