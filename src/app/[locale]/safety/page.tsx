@@ -1,11 +1,10 @@
-import { SUPPORT_EMAIL } from '@/lib/contact';
 // PATH: src/app/[locale]/safety/page.tsx
 export default function SafetyPage() {
   const PILLARS = [
-    { title: 'Payments Checked on Our Server', desc: 'Every Pi payment is verified against the official Pi Network API before a booking is confirmed.' },
-    { title: 'Prices You Can Verify', desc: 'The total is calculated on our server and shown before you pay, so what you see is what is charged.' },
+    { title: 'Pi Payments', desc: 'Hotel bookings are not open yet, so Va Travel is not currently accepting hotel payments.' },
+    { title: 'Hotel Pricing', desc: 'Hotel price quotes are not available while bookings are closed.' },
     { title: 'Encrypted Connections', desc: 'Traffic uses HTTPS, and our infrastructure providers encrypt stored data at rest.' },
-    { title: 'If Something Goes Wrong', desc: `Email ${SUPPORT_EMAIL} with your booking ID and we will look into it. Refund requests are reviewed individually.` },
+    { title: 'If Something Goes Wrong', desc: 'If a payment is ever recorded on your account, contact us and we will look into it.' },
   ];
 
   return (
@@ -16,7 +15,7 @@ export default function SafetyPage() {
           Safety at <em className="vg-italic">Va Travel</em>
         </h1>
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '520px', margin: '0 auto' }}>
-          Here is what we do to keep your account, your bookings and your payments safe.
+          Here is what we do to keep your account safe. Hotel bookings and payments are not open yet.
         </p>
       </div>
 
