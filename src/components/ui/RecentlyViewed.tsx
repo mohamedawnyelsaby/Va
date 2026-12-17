@@ -56,7 +56,7 @@ export function RecentlyViewed({ locale, exclude }: RecentlyViewedProps) {
               {item.price !== null && item.price !== undefined && item.price > 0 && (
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '0.95rem', fontWeight: 300, color: 'var(--vg-gold)' }}>
-                    {formatCurrency(item.price, item.currency || 'USD')}
+                    {formatCurrency(item.price, item.currency ?? undefined)}
                   </div>
                   <div style={{ ...monoLabel, fontSize: '0.5rem' }}>/ night</div>
                 </div>
