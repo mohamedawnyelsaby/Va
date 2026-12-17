@@ -90,7 +90,7 @@ export const de: Translations = {
       { num: '01', title: 'Konto Erstellen', desc: 'Registrieren Sie sich mit Ihrem Pi Wallet in Sekunden. Keine Kreditkarte.' },
       { num: '02', title: 'Entdecken', desc: 'Durchsuchen Sie KI-ausgewählte Hotels, Restaurants und Attraktionen.' },
       { num: '03', title: 'Mit Pi Buchen', desc: 'Zahlen Sie nahtlos mit Pi Network — die zugänglichste Krypto der Welt.' },
-      { num: '04', title: 'Reisen & Verdienen', desc: 'Genießen Sie Ihre Reise und verdienen Sie Pi-Prämien für jede Buchung.' },
+      { num: '04', title: 'Reisen & Bewerten', desc: 'Genießen Sie Ihre Reise und hinterlassen Sie danach eine Bewertung.' },
     ],
     stats: {
       bookingTime: '< 60s',
@@ -106,7 +106,7 @@ export const de: Translations = {
     sectionTitle: 'Mit Pi Bezahlen',
     subheading: 'Va Travel ist eine der ersten Luxusreiseplattformen, die nativ mit Pi Network integriert ist.',
     pillars: [
-      { title: 'Pi-Prämien Verdienen', desc: 'Erhalten Sie Pi für jede Buchung, Bewertung und Empfehlung.' },
+      { title: 'Mit Pi bezahlen', desc: 'Bezahlen Sie Ihre Buchung mit Pi aus Ihrem eigenen Wallet.' },
       { title: 'Sichere Zahlungen', desc: 'Die Pi-Blockchain stellt sicher, dass jede Transaktion transparent ist.' },
       { title: 'Globale Akzeptanz', desc: 'Nutzen Sie Pi bei Tausenden von verifizierten Unterkünften weltweit.' },
       { title: 'Wachsendes Ökosystem', desc: 'Teil der größten Krypto-Community der Welt mit 47M+ aktiven Nutzern.' },
@@ -115,7 +115,7 @@ export const de: Translations = {
       'Verbinden Sie Ihr Pi Wallet mit Ihrem Va Travel-Konto.',
       'Durchsuchen und wählen Sie aus Tausenden verifizierten Angeboten.',
       'Bestätigen Sie Ihre Buchung — zahlen Sie sofort mit Pi.',
-      'Reisen, Prämien verdienen und verifizierte Bewertungen hinterlassen.',
+      'Reisen und eine verifizierte Bewertung hinterlassen.',
     ],
     connectBtn: 'Pi Wallet Verbinden',
     stats: [
@@ -126,13 +126,13 @@ export const de: Translations = {
     ],
   },
   footer: {
-    description: 'KI-gestützte globale Reiseplattform auf Pi Network. Buchen, entdecken und verdienen.',
+    description: 'KI-gestützte globale Reiseplattform auf Pi Network.',
     sections: { explore: 'Entdecken', account: 'Konto', company: 'Unternehmen', legal: 'Rechtliches' },
     companyLinks: ['Über uns', 'Blog', 'Karriere', 'Presse', 'Kontakt'],
     legalLinks: ['Datenschutz', 'Nutzungsbedingungen', 'Cookies', 'Vertrauen & Sicherheit', 'Hilfecenter'],
     newsletter: {
       tag: 'Reise-Updates',
-      desc: 'Erhalten Sie exklusive Pi-Prämien und Reiseziel-News.',
+      desc: 'Neuigkeiten zu Reisezielen und neuen Funktionen.',
       placeholder: 'ihre@email.com',
       btn: 'Abonnieren',
     },
@@ -383,7 +383,7 @@ export const de: Translations = {
     wallet: {
       title: 'Mein Wallet',
       connect: 'Pi Wallet Verbinden',
-      connectDesc: 'Verbinden Sie Ihr Pi-Wallet, um Ihr Guthaben zu sehen und Prämien zu verdienen.',
+      connectDesc: 'Melden Sie sich mit Pi an, um Ihren Zahlungsverlauf zu sehen.',
       noBrowser: 'Pi Browser Erforderlich',
       overline: 'Pi Network',
       titleEm: 'Wallet',

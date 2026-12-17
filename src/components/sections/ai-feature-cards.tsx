@@ -76,14 +76,6 @@ const TRANSLATE_LANGS = [
   { code: 'German', flag: '🇩🇪', ar: 'الألمانية', en: 'German' },
 ];
 
-/* ── deterministic pseudo-distance so repeated lookups are stable ── */
-function hashDistance(from: string, to: string): number {
-  const s = (from + to).toLowerCase();
-  let h = 0;
-  for (let i = 0; i < s.length; i++) {h = (h * 31 + s.charCodeAt(i)) >>> 0;}
-  return 1200 + (h % 6000);
-}
-
 export function AIFeatureCards({ locale }: Props) {
   const ar = isAr(locale);
   const tr = getTranslations(locale);
@@ -200,23 +192,6 @@ export function AIFeatureCards({ locale }: Props) {
     } finally {
       setBudgetLoading(false);
     }
-  }
-
-  /* ── 6. Carbon Footprint Tracker (pure client-side estimate, no AI needed) ── */
-  const [carbonFrom, setCarbonFrom] = useState('');
-  const [carbonTo, setCarbonTo] = useState('');
-  const [travelClass, setTravelClass] = useState<'economy' | 'business' | 'first'>('economy');
-  const [carbonResult, setCarbonResult] = useState<{ co2: number; trees: number; offset: string } | null>(null);
-
-  function runCarbon() {
-    const from = carbonFrom.trim() || 'Cairo';
-    const to = carbonTo.trim() || 'Dubai';
-    const mult = { economy: 1, business: 2, first: 3 }[travelClass];
-    const dist = hashDistance(from, to);
-    const co2 = Math.round(dist * 0.255 * mult);
-    const trees = Math.ceil(co2 / 21.7);
-    const offset = (co2 * 0.015).toFixed(1);
-    setCarbonResult({ co2, trees, offset });
   }
 
   return (
@@ -354,45 +329,6 @@ export function AIFeatureCards({ locale }: Props) {
           </div>
         )}
         {budgetTip && <div className={`ai-resp${budgetLoading ? ' loading' : ''}`} style={{ marginTop: 9 }}>{budgetTip}</div>}
-      </div>
-
-      {/* 6. Carbon Footprint Tracker */}
-      <div className={styles.fc}>
-        <div className={styles.fcHead}>
-          <div className={styles.fcTitle}>🌱 {ac.carbonTitle}</div>
-        </div>
-        <div className={styles.fcSub}>{ac.carbonSub}</div>
-        <div className="fgrid2" style={{ marginBottom: 9, gap: 8 }}>
-          <div className="fgroup" style={{ margin: 0 }}>
-            <label className="flabel">{ac.from}</label>
-            <input className="finput" style={{ fontSize: '.8rem' }} placeholder="Cairo" value={carbonFrom} onChange={e => setCarbonFrom(e.target.value)} />
-          </div>
-          <div className="fgroup" style={{ margin: 0 }}>
-            <label className="flabel">{ac.to}</label>
-            <input className="finput" style={{ fontSize: '.8rem' }} placeholder="Dubai" value={carbonTo} onChange={e => setCarbonTo(e.target.value)} />
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 9, alignItems: 'center' }}>
-          <select className="finput" style={{ fontSize: '.79rem', flex: 1 }} value={travelClass} onChange={e => setTravelClass(e.target.value as 'economy' | 'business' | 'first')}>
-            <option value="economy">{ac.economy}</option>
-            <option value="business">{ac.business}</option>
-            <option value="first">{ac.firstClass}</option>
-          </select>
-          <button className="btn btn-g" style={{ padding: '8px 13px', borderRadius: 'var(--rM)', fontSize: '.76rem' }} onClick={runCarbon}>
-            🌍 {ac.calculate}
-          </button>
-        </div>
-        {carbonResult ? (
-          <div className="carbon-gauge">
-            <div className="cg-item"><div className="cg-val">{carbonResult.co2}</div><div className="cg-lbl">{ac.kgCO2}</div></div>
-            <div className="cg-item"><div className="cg-val">{carbonResult.trees}</div><div className="cg-lbl">{ac.trees}</div></div>
-            <div className="cg-item"><div className="cg-val">${carbonResult.offset}</div><div className="cg-lbl">{ac.offset}</div></div>
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', padding: 16, fontSize: '.78rem', color: 'var(--tm)' }}>
-            {ac.enterTripPrompt}
-          </div>
-        )}
       </div>
 
     </div>

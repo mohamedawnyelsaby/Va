@@ -90,7 +90,7 @@ export const zh: Translations = {
       { num: '01', title: '创建账户', desc: '用Pi钱包几秒注册。无需信用卡。' },
       { num: '02', title: '探索', desc: '浏览AI精选的全球酒店、餐厅和景点。' },
       { num: '03', title: '用Pi预订', desc: '使用Pi Network无缝支付——世界上最易用的加密货币。' },
-      { num: '04', title: '旅行并赚取', desc: '享受旅程，为每次预订和评价赚取Pi奖励。' },
+      { num: '04', title: '旅行并评价', desc: '享受旅程，回来后再留下评价。' },
     ],
     stats: {
       bookingTime: '< 60秒',
@@ -106,7 +106,7 @@ export const zh: Translations = {
     sectionTitle: '用Pi支付',
     subheading: 'Va Travel是首批原生集成Pi Network支付的豪华旅行平台之一。',
     pillars: [
-      { title: '赚取Pi奖励', desc: '每次预订、评价和推荐都能获得Pi。' },
+      { title: '用Pi支付', desc: '使用您自己的钱包以Pi支付预订。' },
       { title: '安全支付', desc: 'Pi区块链确保每笔交易透明防篡改。' },
       { title: '全球通用', desc: '在全球数千个认证房源和体验中使用Pi。' },
       { title: '不断增长的生态系统', desc: '加入拥有47M+活跃用户的全球最大加密社区。' },
@@ -115,7 +115,7 @@ export const zh: Translations = {
       '将Pi钱包连接到Va Travel账户。',
       '从数千个认证房源中浏览选择。',
       '确认预订——用Pi即时支付。',
-      '旅行、赚取奖励、留下认证评价。',
+      '旅行，留下认证评价。',
     ],
     connectBtn: '连接Pi钱包',
     stats: [
@@ -126,13 +126,13 @@ export const zh: Translations = {
     ],
   },
   footer: {
-    description: '基于Pi Network的AI驱动全球旅行平台。预订、探索并赚取Pi奖励。',
+    description: '基于Pi Network的AI驱动全球旅行平台。',
     sections: { explore: '探索', account: '账户', company: '公司', legal: '法律' },
     companyLinks: ['关于我们', '博客', '招聘', '媒体', '联系我们'],
     legalLinks: ['隐私政策', '服务条款', 'Cookie 政策', '信任与安全', '帮助中心'],
     newsletter: {
       tag: '旅行资讯',
-      desc: '获取专属Pi奖励和目的地新闻。',
+      desc: '目的地新闻和新功能公告。',
       placeholder: '您的@邮箱.com',
       btn: '订阅',
     },
@@ -383,7 +383,7 @@ export const zh: Translations = {
     wallet: {
       title: '我的钱包',
       connect: '连接Pi钱包',
-      connectDesc: '连接Pi钱包以查看余额并在每次预订中赚取返现。',
+      connectDesc: '使用Pi登录以查看您的支付历史。',
       noBrowser: '需要Pi浏览器',
       overline: 'Pi 网络',
       titleEm: '钱包',

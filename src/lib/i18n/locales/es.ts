@@ -90,7 +90,7 @@ export const es: Translations = {
       { num: '01', title: 'Crear Cuenta', desc: 'Regístrate con tu Pi Wallet en segundos. Sin tarjeta de crédito.' },
       { num: '02', title: 'Descubrir', desc: 'Explora hoteles, restaurantes y atracciones curados por IA en todo el mundo.' },
       { num: '03', title: 'Reservar con Pi', desc: 'Paga fácilmente con Pi Network — la cripto más accesible del mundo.' },
-      { num: '04', title: 'Viajar y Ganar', desc: 'Disfruta tu viaje y gana recompensas Pi por cada reserva y reseña.' },
+      { num: '04', title: 'Viajar y Opinar', desc: 'Disfruta tu viaje y deja una reseña al volver.' },
     ],
     stats: {
       bookingTime: '< 60s',
@@ -106,7 +106,7 @@ export const es: Translations = {
     sectionTitle: 'Paga con Pi',
     subheading: 'Va Travel es una de las primeras plataformas de viajes de lujo integrada nativamente con Pi Network.',
     pillars: [
-      { title: 'Gana Recompensas Pi', desc: 'Recibe Pi por cada reserva, reseña y referido en la plataforma.' },
+      { title: 'Paga con Pi', desc: 'Paga tu reserva con Pi desde tu propia cartera.' },
       { title: 'Pagos Seguros', desc: 'La blockchain de Pi garantiza que cada transacción sea transparente.' },
       { title: 'Aceptación Global', desc: 'Usa Pi en miles de propiedades y experiencias verificadas en todo el mundo.' },
       { title: 'Ecosistema en Crecimiento', desc: 'Sé parte de la comunidad cripto más grande con 47M+ usuarios activos.' },
@@ -115,7 +115,7 @@ export const es: Translations = {
       'Conecta tu Pi Wallet a tu cuenta de Va Travel.',
       'Explora y selecciona entre miles de listados verificados.',
       'Confirma tu reserva — paga instantáneamente con Pi.',
-      'Viaja, gana recompensas y deja reseñas verificadas.',
+      'Viaja y deja una reseña verificada.',
     ],
     connectBtn: 'Conectar Pi Wallet',
     stats: [
@@ -126,13 +126,13 @@ export const es: Translations = {
     ],
   },
   footer: {
-    description: 'Plataforma de viajes global con IA construida sobre Pi Network. Reserva, explora y gana.',
+    description: 'Plataforma de viajes global con IA construida sobre Pi Network.',
     sections: { explore: 'Explorar', account: 'Cuenta', company: 'Empresa', legal: 'Legal' },
     companyLinks: ['Sobre nosotros', 'Blog', 'Empleo', 'Prensa', 'Contacto'],
     legalLinks: ['Privacidad', 'Términos', 'Cookies', 'Confianza y seguridad', 'Centro de ayuda'],
     newsletter: {
       tag: 'Actualizaciones de Viaje',
-      desc: 'Obtén recompensas Pi exclusivas y noticias de destinos.',
+      desc: 'Noticias sobre destinos y nuevas funciones.',
       placeholder: 'tu@email.com',
       btn: 'Suscribirse',
     },
@@ -383,7 +383,7 @@ export const es: Translations = {
     wallet: {
       title: 'Mi Billetera',
       connect: 'Conectar Pi Wallet',
-      connectDesc: 'Conecta tu billetera Pi para ver tu saldo y ganar recompensas.',
+      connectDesc: 'Inicia sesión con Pi para ver tu historial de pagos.',
       noBrowser: 'Se Requiere Pi Browser',
       overline: 'Pi Network',
       titleEm: 'Billetera',

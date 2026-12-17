@@ -90,7 +90,7 @@ export const en: Translations = {
       { num: '01', title: 'Create Account', desc: 'Sign up with your Pi Wallet in seconds. No credit card required.' },
       { num: '02', title: 'Discover', desc: 'Browse AI-curated hotels, restaurants, and attractions worldwide.' },
       { num: '03', title: 'Book with Pi', desc: "Pay seamlessly using Pi Network — the world's most accessible crypto." },
-      { num: '04', title: 'Travel & Earn', desc: 'Enjoy your trip and earn Pi rewards for every booking and review.' },
+      { num: '04', title: 'Travel & Review', desc: 'Enjoy your trip and leave a review when you are back.' },
     ],
     stats: {
       bookingTime: '< 60s',
@@ -106,7 +106,7 @@ export const en: Translations = {
     sectionTitle: 'Pay with Pi',
     subheading: 'Va Travel is one of the first luxury travel platforms natively integrated with Pi Network payments.',
     pillars: [
-      { title: 'Earn Pi Rewards', desc: 'Receive Pi for every booking, review, and referral you make on the platform.' },
+      { title: 'Pay in Pi', desc: 'Pay for your booking with Pi from your own wallet.' },
       { title: 'Secure Payments', desc: 'Pi Network blockchain ensures every transaction is transparent and tamper-proof.' },
       { title: 'Global Acceptance', desc: 'Use Pi at thousands of verified properties and experiences worldwide.' },
       { title: 'Growing Ecosystem', desc: "Be part of the world's largest crypto community with 47M+ active users." },
@@ -115,7 +115,7 @@ export const en: Translations = {
       'Connect your Pi Wallet to your Va Travel account.',
       'Browse and select from thousands of verified listings.',
       'Confirm your booking — pay instantly with Pi.',
-      'Travel, earn rewards, and leave verified reviews.',
+      'Travel and leave a verified review.',
     ],
     connectBtn: 'Connect Pi Wallet',
     stats: [
@@ -126,13 +126,13 @@ export const en: Translations = {
     ],
   },
   footer: {
-    description: 'AI-powered global travel platform built on the Pi Network. Book, explore, and earn Pi rewards.',
+    description: 'AI-powered global travel platform built on the Pi Network.',
     sections: { explore: 'Explore', account: 'Account', company: 'Company', legal: 'Legal' },
     companyLinks: ['About', 'Blog', 'Careers', 'Press', 'Contact'],
     legalLinks: ['Privacy', 'Terms', 'Cookies', 'Trust & Safety', 'Help Center'],
     newsletter: {
       tag: 'Travel Updates',
-      desc: 'Get exclusive Pi rewards and destination news.',
+      desc: 'News about destinations and new features.',
       placeholder: 'your@email.com',
       btn: 'Subscribe',
     },

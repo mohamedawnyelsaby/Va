@@ -90,7 +90,7 @@ export const ja: Translations = {
       { num: '01', title: 'アカウント作成', desc: 'Pi Walletで数秒で登録。クレジットカード不要。' },
       { num: '02', title: '発見', desc: 'AI厳選のホテル、レストラン、観光地を世界中で探索。' },
       { num: '03', title: 'Piで予約', desc: 'Pi Networkでシームレスに支払い — 世界で最もアクセスしやすい暗号通貨。' },
-      { num: '04', title: '旅行して稼ぐ', desc: '旅行を楽しみ、予約やレビューでPiリワードを獲得。' },
+      { num: '04', title: '旅行してレビュー', desc: '旅行を楽しみ、帰ったらレビューを投稿しましょう。' },
     ],
     stats: {
       bookingTime: '60秒以内',
@@ -106,7 +106,7 @@ export const ja: Translations = {
     sectionTitle: 'Piで支払う',
     subheading: 'Va TravelはPi Network決済とネイティブに統合された最初の高級旅行プラットフォームの一つです。',
     pillars: [
-      { title: 'Piリワードを獲得', desc: 'プラットフォームでの予約、レビュー、紹介ごとにPiを獲得。' },
+      { title: 'Piで支払う', desc: 'ご自身のウォレットからPiで予約を支払えます。' },
       { title: '安全な決済', desc: 'PiのブロックチェーンがすべてのトランザクションをTransparencyを確保。' },
       { title: 'グローバルな受け入れ', desc: '世界中の何千もの認証済み宿泊施設や体験でPiを使用。' },
       { title: '成長するエコシステム', desc: '4700万人以上のアクティブユーザーを持つ世界最大の暗号コミュニティに参加。' },
@@ -115,7 +115,7 @@ export const ja: Translations = {
       'Pi WalletをVa Travelアカウントに接続。',
       '何千もの認証済みリストから閲覧・選択。',
       '予約を確認 — Piで即座に支払い。',
-      '旅行し、リワードを獲得し、認証済みレビューを残す。',
+      '旅行し、認証済みレビューを残す。',
     ],
     connectBtn: 'Pi Walletを接続',
     stats: [
@@ -126,13 +126,13 @@ export const ja: Translations = {
     ],
   },
   footer: {
-    description: 'Pi Networkに構築されたAI搭載グローバル旅行プラットフォーム。予約、探索、Piリワード獲得。',
+    description: 'Pi Networkに構築されたAI搭載グローバル旅行プラットフォーム。',
     sections: { explore: '探索', account: 'アカウント', company: '会社', legal: '法律' },
     companyLinks: ['会社概要', 'ブログ', '採用情報', 'プレス', 'お問い合わせ'],
     legalLinks: ['プライバシー', '利用規約', 'クッキー', '信頼と安全', 'ヘルプセンター'],
     newsletter: {
       tag: '旅行アップデート',
-      desc: '限定Piリワードと目的地ニュースを取得。',
+      desc: '目的地のニュースと新機能のお知らせ。',
       placeholder: 'あなたの@email.com',
       btn: '購読',
     },
@@ -383,7 +383,7 @@ export const ja: Translations = {
     wallet: {
       title: 'マイウォレット',
       connect: 'Pi Walletを接続',
-      connectDesc: 'Pi Walletを接続して残高を確認し、予約ごとにキャッシュバックを獲得。',
+      connectDesc: 'Piでサインインすると支払い履歴を確認できます。',
       noBrowser: 'Pi Browserが必要',
       overline: 'Piネットワーク',
       titleEm: 'ウォレット',
