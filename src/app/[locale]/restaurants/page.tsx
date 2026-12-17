@@ -294,14 +294,16 @@ export default function RestaurantsPage() {
                     {restaurant.isFeatured && (
                       <div className="vg-badge-outline" style={{ position: 'absolute', top: '0.8rem', left: '0.8rem', zIndex: 3 }}><span className="dot" />Featured</div>
                     )}
-                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1rem 0.8rem 0.6rem', background: 'linear-gradient(to top,rgba(3,2,10,0.85) 0%,transparent 100%)', zIndex: 2 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <Utensils size={10} color="var(--vg-gold)" />
-                        <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-gold)' }}>
-                          {cuisineLabel}
-                        </span>
+                    {restaurant.thumbnail?.trim() && (
+                      <div data-testid="listing-thumbnail-scrim" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1rem 0.8rem 0.6rem', background: 'linear-gradient(to top,rgba(3,2,10,0.85) 0%,transparent 100%)', zIndex: 2 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <Utensils size={10} color="var(--vg-gold)" />
+                          <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-gold)' }}>
+                            {cuisineLabel}
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   <div style={{ padding: '1.1rem' }}>
