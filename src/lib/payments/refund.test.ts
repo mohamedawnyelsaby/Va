@@ -125,6 +125,48 @@ describe('processRefund', () => {
     expect(m.eventCreate.mock.calls[0][0].data.metadata).toMatchObject({ txid: 'chain-tx' });
   });
 
+  it('keeps the claim when the send resolved but the local close failed (no second send)', async () => {
+    // Pi accepted the transfer, then closing our own record failed (the row was
+    // no longer 'completed', a DB error, anything). The money moved, so the
+    // claim must stay: a retry would send a second real refund.
+    m.sendA2U.mockResolvedValue({ txid: 'chain-tx-2', identifier: 'ident-2', network: 'mainnet' });
+    m.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+
+    await expect(processRefund({ paymentId: 'p1', adminId: 'a1' })).rejects.toMatchObject({ status: 502 });
+
+    expect(m.sendA2U).toHaveBeenCalledTimes(1);
+    const releases = m.updateMany.mock.calls.filter((c) => c[0].data?.refundProcessingAt === null);
+    expect(releases).toHaveLength(0);
+    expect(m.eventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        reason: expect.stringMatching(/SENT ON-CHAIN but the local record could not be closed/),
+        metadata: expect.objectContaining({ txid: 'chain-tx-2' }),
+      }),
+    });
+  });
+
+  it('records an unknown send as unknown, never as sent on-chain', async () => {
+    // The submit failed in a way that cannot be told apart from success: no
+    // txid came back. The claim must be kept, and the durable record must not
+    // claim money moved. It has to carry what a human needs to check Pi.
+    m.sendA2U.mockRejectedValue(new A2UPostSubmitError('submit result unknown', 'pi-pay-9', ''));
+
+    await expect(processRefund({ paymentId: 'p1', adminId: 'a1' })).rejects.toMatchObject({ status: 502 });
+
+    const releases = m.updateMany.mock.calls.filter((c) => c[0].data?.refundProcessingAt === null);
+    expect(releases).toHaveLength(0);
+    expect(m.eventCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        reason: expect.stringMatching(/REFUND SEND RESULT UNKNOWN/),
+        metadata: expect.objectContaining({ identifier: 'pi-pay-9', amount: 10 }),
+      }),
+    });
+    expect(m.eventCreate.mock.calls[0][0].data.reason).not.toMatch(/SENT ON-CHAIN/);
+    expect(m.auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'refund_send_result_unknown' }),
+    });
+  });
+
   it('requires the user to have a Pi wallet id', async () => {
     m.findUnique.mockResolvedValue({ ...eligible, user: { piWalletId: null } });
     await expect(processRefund({ paymentId: 'p1', adminId: 'a1' })).rejects.toBeInstanceOf(RefundError);
