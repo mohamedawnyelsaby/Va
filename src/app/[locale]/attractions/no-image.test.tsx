@@ -78,6 +78,7 @@ describe('attractions page: an attraction with no photo', () => {
     const empty = page.container.querySelectorAll('[data-testid="listing-media-empty"]');
     expect(empty).toHaveLength(1);
     expect(empty[0].textContent).toMatch(/no photo/i);
+    expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).toBeNull();
   });
 
   it('still shows the attraction\'s own photo when it has one', async () => {
