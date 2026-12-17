@@ -29,7 +29,7 @@ interface ListingMediaProps {
 }
 
 const LAYOUT: Record<ListingMediaVariant, { ring: number; icon: number; label: boolean; note: boolean; paddingBottom: string }> = {
-  hero:  { ring: 92, icon: 32, label: true,  note: true,  paddingBottom: '10%' },
+  hero:  { ring: 92, icon: 32, label: true,  note: true,  paddingBottom: '0' },
   card:  { ring: 58, icon: 22, label: true,  note: false, paddingBottom: '18%' },
   thumb: { ring: 34, icon: 15, label: false, note: false, paddingBottom: '0' },
 };
