@@ -81,10 +81,6 @@ export function esc(s: unknown): string {
   }[m] as string));
 }
 
-export function fp(p: number, currency: 'USD' | 'PI' = 'USD', piRate: number = 0.4): string {
-  return currency === 'USD' ? `$${Math.round(p)}` : `${(p / piRate).toFixed(2)} π`;
-}
-
 export function toast(msg: string, type = '') {
   if (typeof document === 'undefined') {return;}
   const t = $('toastEl') as (HTMLElement & { _t?: ReturnType<typeof setTimeout> }) | null;
