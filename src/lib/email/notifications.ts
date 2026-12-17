@@ -1,6 +1,7 @@
 import sgMail from '@sendgrid/mail';
 
 import { logger } from '@/lib/logger';
+import { SUPPORT_EMAIL } from '@/lib/contact';
 
 /** Escapes text before it is placed inside an HTML email (names, hotel names, ids are user-controlled). */
 function escapeHtml(value: unknown): string {
@@ -53,9 +54,9 @@ export async function sendBookingConfirmation(
   to: string, bookingId: string, hotelName: string, userName: string, checkIn: string, checkOut: string, amount: number
 ): Promise<void> {
   const html = baseTemplate(`
-    <h2>🎉 Booking Confirmed!</h2>
+    <h2>Pi Payment Received</h2>
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
-    <p>Your booking is confirmed! Here are the details:</p>
+    <p>Your Pi payment was processed. This confirms the payment only; it does not confirm a reservation with a hotel or supplier.</p>
     <div class="box">
       <p><strong>Hotel:</strong> ${escapeHtml(hotelName)}</p>
       <p><strong>Check-in:</strong> ${escapeHtml(checkIn)}</p>
@@ -68,7 +69,7 @@ export async function sendBookingConfirmation(
     </p>
     <p>Thank you for choosing Va Travel! 🌍</p>
   `);
-  await sendEmail(to, '✅ Booking Confirmed — Va Travel', html);
+  await sendEmail(to, 'Pi Payment Received — Va Travel', html);
 }
 
 export async function sendPaymentConfirmation(
@@ -90,11 +91,10 @@ export async function sendWelcomeEmail(to: string, userName: string): Promise<vo
   const html = baseTemplate(`
     <h2>Welcome to Va Travel! 🌍</h2>
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
-    <p>Welcome to Va Travel, a travel booking app where you pay in Pi through Pi Network.</p>
+    <p>Welcome to Va Travel, an early-stage trip-planning project with Pi Network sign-in. Hotel bookings are not open yet.</p>
     <div class="box">
-      <p>✅ Book hotels worldwide with Pi</p>
-      <p>✅ AI assistant speaks your language</p>
-      <p>✅ Zero human intervention needed</p>
+      <p>Explore destinations and get trip-planning ideas from the AI assistant.</p>
+      <p>Hotel reservations and payments are not currently available.</p>
     </div>
     <p style="text-align:center">
       <a href="https://va-pied.vercel.app" class="btn">Start Exploring 🚀</a>
@@ -109,11 +109,8 @@ export async function sendBookingCancellation(
   const html = baseTemplate(`
     <h2>Booking Cancelled</h2>
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
-    <p>Your booking <strong>${escapeHtml(bookingId.slice(0, 8))}...</strong> has been cancelled.</p>
-    <p>If you paid with Pi, your refund will be processed within 24 hours.</p>
-    <p style="text-align:center">
-      <a href="https://va-pied.vercel.app/en/hotels" class="btn">Book Again</a>
-    </p>
+    <p>Your booking record <strong>${escapeHtml(bookingId.slice(0, 8))}...</strong> was cancelled in Va Travel.</p>
+    <p>This email does not confirm a refund. For help with an existing payment or refund request, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
   `);
   await sendEmail(to, 'Booking Cancelled — Va Travel', html);
 }
@@ -143,7 +140,7 @@ export async function sendRefundRequestEmail(
     <table style="width:100%;border-collapse:collapse;margin:1rem 0">
       <tr><td style="padding:6px 0;color:#6b7280">Booking code</td><td style="padding:6px 0"><strong>${escapeHtml(details.bookingCode)}</strong></td></tr>
       <tr><td style="padding:6px 0;color:#6b7280">Item</td><td style="padding:6px 0">${escapeHtml(details.itemName)}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280">Amount</td><td style="padding:6px 0"><strong>${details.amount} ${escapeHtml(details.currency)}</strong></td></tr>
+      ${details.currency === 'PI' && details.amount > 0 ? `<tr><td style="padding:6px 0;color:#6b7280">Pi amount</td><td style="padding:6px 0"><strong>π ${details.amount}</strong></td></tr>` : ''}
       ${details.userPiWalletId ? `<tr><td style="padding:6px 0;color:#6b7280">User's Pi wallet (uid)</td><td style="padding:6px 0">${escapeHtml(details.userPiWalletId)}</td></tr>` : ''}
       ${details.piTxid ? `<tr><td style="padding:6px 0;color:#6b7280">Original payment txid</td><td style="padding:6px 0">${escapeHtml(details.piTxid)}</td></tr>` : ''}
     </table>
