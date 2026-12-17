@@ -8,18 +8,18 @@ export default function TrustPage() {
     },
     {
       icon: '⛓️',
-      title: 'Payments on Pi Network',
-      desc: 'Payments are made in Pi. Every payment is checked on our server against the official Pi Network API before a booking is confirmed, and completed payments carry a Pi blockchain transaction ID.',
+      title: 'Pi Network Payments',
+      desc: 'Hotel bookings are not open yet, so Va Travel is not currently accepting hotel payments. A completed Pi payment would confirm payment only, not a supplier reservation.',
     },
     {
       icon: '✅',
-      title: 'Prices Set on the Server',
-      desc: 'The amount you pay is calculated on our server from the hotel, room and dates you chose, and it is shown to you before you confirm. It cannot be changed from your browser.',
+      title: 'Hotel Pricing',
+      desc: 'Hotel price quotes are not available while bookings are closed.',
     },
     {
       icon: '🛡️',
       title: 'Protection Against Abuse',
-      desc: 'Sign-in and other sensitive requests are rate-limited, and every booking request is validated on the server.',
+      desc: 'Sign-in and other sensitive requests are rate-limited, and requests are validated on the server.',
     },
   ];
 
