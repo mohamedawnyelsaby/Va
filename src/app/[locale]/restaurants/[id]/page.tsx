@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { MapPin, Star, Utensils, Heart, Share2, ArrowLeft } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ListingMedia } from '@/components/ui/ListingMedia';
 import { VG } from '@/lib/tokens';
 import { useFavorite } from '@/hooks/use-favorite';
 
@@ -68,6 +68,14 @@ export default function RestaurantDetailPage() {
 
   const cuisine = Array.isArray(restaurant.cuisine) ? restaurant.cuisine : [restaurant.cuisine].filter(Boolean);
   const priceColor = PRICE_COLOR[restaurant.priceRange] || 'var(--vg-gold)';
+  // This page has one photo (no gallery), so the hero is either that photo or
+  // the designed empty state.
+  const hasPhotos = Boolean(restaurant.thumbnail);
+  // Over the photo the title sits on a dark scrim (light text); over the empty
+  // state it sits on the page surface, so it uses the theme's own text colours.
+  const onMedia      = hasPhotos ? '#F2EEE6' : 'var(--vg-text)';
+  const onMediaMuted = hasPhotos ? 'rgba(242,238,230,0.6)' : 'var(--vg-text-2)';
+  const onMediaFaint = hasPhotos ? 'rgba(242,238,230,0.45)' : 'var(--vg-text-3)';
 
   // cuisine badge style (defined here to avoid inline comment syntax error)
   const cuisineBadgeStyle: React.CSSProperties = {
@@ -102,14 +110,17 @@ export default function RestaurantDetailPage() {
 
       {/* Hero */}
       <div style={{ position: 'relative', height: 'clamp(260px,45vw,480px)', overflow: 'hidden' }}>
-        <Image
-          src={restaurant.thumbnail || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200'}
+        {/* The restaurant's own photo, or a designed placeholder, never a stock photo of another place. */}
+        <ListingMedia
+          src={restaurant.thumbnail || null}
           alt={restaurant.name}
-          fill
-          style={{ objectFit: 'cover', filter: 'brightness(0.48) saturate(0.65)' }}
+          variant="hero"
           priority
+          imageStyle={{ objectFit: 'cover', filter: 'brightness(0.48) saturate(0.65)' }}
         />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.92) 0%, transparent 55%)' }} />
+        {hasPhotos && (
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(3,2,10,0.92) 0%, transparent 55%)' }} />
+        )}
 
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem clamp(1.5rem,7vw,5rem)', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
@@ -119,13 +130,13 @@ export default function RestaurantDetailPage() {
                   <Utensils size={9} /> {cuisine[0]}
                 </div>
               )}
-              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: '#F2EEE6', lineHeight: 1, marginBottom: '0.6rem' }}>
+              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.6rem' }}>
                 {restaurant.name}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <MapPin size={13} color="rgba(242,238,230,0.6)" />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'rgba(242,238,230,0.6)' }}>
+                  <MapPin size={13} color={onMediaMuted} />
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: onMediaMuted }}>
                     {restaurant.city}, {restaurant.country}
                   </span>
                 </div>
@@ -134,7 +145,7 @@ export default function RestaurantDetailPage() {
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: 'var(--vg-gold)' }}>
                     {restaurant.rating?.toFixed(1)}
                   </span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.45)' }}>
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>
                     ({restaurant.reviewCount || 0})
                   </span>
                 </div>
@@ -142,7 +153,7 @@ export default function RestaurantDetailPage() {
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.9rem', color: priceColor }}>
                     {restaurant.priceRange}
                   </span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(242,238,230,0.5)' }}>
+                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>
                     {PRICE_LABEL[restaurant.priceRange]}
                   </span>
                 </div>
