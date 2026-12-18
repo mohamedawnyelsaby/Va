@@ -2,20 +2,33 @@
 import { usePi } from '@/components/providers/pi-provider';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { signIn } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useTranslations } from '@/lib/i18n/translations';
 import {
   PiSignInError, readPiSignInFailure, sdkNotLoadedReason, type PiSignInFailure,
 } from '@/lib/pi-network/sign-in-failure';
 import {
   clearSessionToken,
+  forgetSessionToken,
   getSessionToken,
   persistSessionToken,
 } from '@/lib/auth/session-token-client';
+import { refreshSessionState } from '@/lib/auth/session-refresh';
 import Link from 'next/link';
 
 /** Where a failed silent resume is remembered, so it cannot loop. */
 const RESUME_KEY = 'va.signin.resume-tried';
+
+/** How long Pi.authenticate() gets inside Pi Browser. */
+const PI_AUTH_TIMEOUT_MS = 40_000;
+
+// Outside Pi Browser the SDK script still loads, so the page cannot tell from
+// the SDK alone that sign-in is impossible - but Pi.authenticate() there never
+// answers. Waiting the full 40 s and then blaming the visitor's connection was
+// wrong twice: the connection is fine, and no connection would help. A browser
+// that shows no Pi context gets a few seconds to prove otherwise, then the
+// message the app already has for "open this in Pi Browser".
+const PI_BROWSER_GRACE_MS = 4_000;
 
 /** Only a path inside this app is a valid place to send the user back to. */
 function isInternalPath(value: string | null): value is string {
@@ -95,7 +108,12 @@ export default function SignInPage() {
     try {
       setIsPiLoading(true);
       setPiStep('1/2');
-      const piUser = await withTimeout(authenticate(['username', 'payments', 'wallet_address']), 40_000, 'PiTimedOut');
+      const outsidePiBrowser = sdkNotLoadedReason() === 'PiBrowserNotDetected';
+      const piUser = await withTimeout(
+        authenticate(['username', 'payments', 'wallet_address']),
+        outsidePiBrowser ? PI_BROWSER_GRACE_MS : PI_AUTH_TIMEOUT_MS,
+        outsidePiBrowser ? 'PiBrowserNotDetected' : 'PiTimedOut'
+      );
       // Session is created only through the 'pi-network' provider, which
       // re-verifies the access token with Pi's servers.
       step = 'creating session';
@@ -153,10 +171,28 @@ export default function SignInPage() {
         } catch {
           // Nothing stored.
         }
+        // SessionProvider read /api/auth/session before this token existed and
+        // is holding "signed out". Confirm the server sees the session through
+        // the token (this request carries it), then have the provider read it
+        // again, so the page we land on does not render its signed-out state.
+        const confirmed = await withTimeout(
+          getSession(),
+          10_000,
+          'PiServerError'
+        ).catch(() => null);
+        if (!confirmed?.user) {
+          // The token the server just issued is not accepted: better a plain
+          // message here than a dashboard that throws the visitor back out.
+          clearSessionToken();
+          throw new PiSignInError('PiSessionMissing');
+        }
+        refreshSessionState();
         router.replace(`/${locale}/dashboard`);
       } else {
-        // The cookie was kept: no JS-readable credential is needed.
-        clearSessionToken();
+        // The cookie was kept: this tab needs no JS-readable credential. Drop
+        // only this tab's copy - the stored token is shared with every other
+        // tab, and a bearer tab has nothing else to sign in with.
+        forgetSessionToken();
         // Hard navigation so the very first request already carries the cookie.
         window.location.assign(`/${locale}/dashboard`);
       }

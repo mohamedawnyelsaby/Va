@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { use } from 'react';
 import { CalendarDays, CreditCard, Heart, User } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
-import { clearSessionToken, getSessionToken } from '@/lib/auth/session-token-client';
+import { clearSessionToken } from '@/lib/auth/session-token-client';
 import styles from './page.module.css';
 import { t } from '@/lib/i18n/translations';
 
@@ -29,17 +29,15 @@ export default function ProfilePage({ params }: Props) {
   const { data: session, status } = useSession();
   const authenticated = status === 'authenticated' && !!session?.user;
 
-  // Sign-out covers both transports. NextAuth clears the cookie; a browser that
-  // never kept that cookie (third-party cookie blocking) carries the session in
-  // a header token instead, so dropping the token is what signs it out.
-  const handleSignOut = () => {
-    const hadToken = Boolean(getSessionToken());
+  // Sign-out covers both transports, and a browser can hold both at once: the
+  // NextAuth cookie, and the header token a browser that never kept that cookie
+  // (third-party cookie blocking) carries instead. signOut() ends the cookie
+  // session; dropping the token ends the header one. Doing only the first
+  // leaves the token usable, and doing only the second leaves the cookie alive
+  // for its 30-day maxAge.
+  const handleSignOut = async () => {
     clearSessionToken();
-    if (hadToken) {
-      window.location.assign(`/${locale}`);
-      return;
-    }
-    signOut({ callbackUrl: `/${locale}` });
+    await signOut({ callbackUrl: `/${locale}` });
   };
 
   // The Settings entry is hidden on purpose: /settings is still a "coming soon"

@@ -2,7 +2,7 @@
 // PATH: src/app/[locale]/search/page.tsx
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useParams } from 'next/navigation';
-import { Search, Hotel, MapPin, Star, Ticket, Utensils, X } from 'lucide-react';
+import { Search, Hotel, MapPin, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { ListingMedia } from '@/components/ui/ListingMedia';
 import { formatCurrency } from '@/lib/utils';
@@ -186,14 +186,17 @@ function SearchContent() {
   };
 
   const total = results
-    ? (results.hotels?.length || 0) + (results.cities?.length || 0) + (results.attractions?.length || 0) + (results.restaurants?.length || 0)
+    ? (results.hotels?.length || 0) + (results.cities?.length || 0)
     : 0;
 
+  // Hotels and cities only. The attractions and restaurants groups are gone:
+  // those verticals have no checkout and their pages answer 404 while the
+  // catalogue is closed, so a group that could only ever be empty (or link to a
+  // 404) must not be on the page. /api/search still returns them; nothing here
+  // renders them.
   const SECTIONS = [
-    { key: 'hotels',      label: tr.nav.hotels,      icon: Hotel },
-    { key: 'cities',      label: tr.nav.cities,      icon: MapPin },
-    { key: 'attractions', label: tr.nav.attractions, icon: Ticket },
-    { key: 'restaurants', label: tr.nav.restaurants, icon: Utensils },
+    { key: 'hotels', label: tr.nav.hotels, icon: Hotel },
+    { key: 'cities', label: tr.nav.cities, icon: MapPin },
   ];
 
   return (
@@ -291,7 +294,7 @@ function SearchContent() {
             )}
 
             {SECTIONS.map(({ key, label, icon: Icon }) => {
-              const items: SearchResultItem[] | SearchCityItem[] = results[key as 'hotels' | 'cities' | 'attractions' | 'restaurants'] || [];
+              const items: SearchResultItem[] | SearchCityItem[] = results[key as 'hotels' | 'cities'] || [];
               if (!items?.length) {return null;}
               return (
                 <div key={key} style={{ marginBottom: '2.5rem' }}>

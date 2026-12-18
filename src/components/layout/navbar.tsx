@@ -153,6 +153,9 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
         <Link
           href={pi.isAuthenticated ? `/${locale}/dashboard` : `/${locale}/auth/signin`}
           className={`pill${pi.isAuthenticated ? ' pill-on' : ''}`}
+          // The pill points at the dashboard when signed in, and the dashboard
+          // is behind the sign-in gate; never prefetch it.
+          prefetch={false}
           aria-label={pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}
         >
           <span aria-hidden>π</span> <span className="pill-txt">{pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}</span>

@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { VG } from '@/lib/tokens';
 import { t } from '@/lib/i18n/translations';
+import { isProtectedPage } from '@/lib/security/api-policy';
 
 const LINK_SLUGS = {
-  Explore:  [['hotels','hotels'],['cities','cities'],['ai','ai']],
+  Explore:  [['hotels','hotels'],['ai','ai']],
   Account:  [['dashboard','dashboard'],['bookings','bookings'],['favorites','favorites'],['wallet','wallet'],['profile','profile']],
   Company:  [['about','about'],['blog','blog'],['careers','careers'],['press','press'],['contact','contact']],
   Legal:    [['privacy','privacy'],['terms','terms'],['cookies','cookies'],['trust','trust'],['help','help']],
@@ -22,7 +23,7 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
   };
 
   const LINK_LABELS: Record<string, string[]> = {
-    Explore: [tr.nav.hotels, tr.nav.cities, tr.nav.aiAssistant],
+    Explore: [tr.nav.hotels, tr.nav.aiAssistant],
     Account: [tr.nav.dashboard, tr.pages.bookings.title, tr.nav.favorites, tr.pages.wallet.title, tr.nav.profile],
     Company: tr.footer.companyLinks,
     Legal:   tr.footer.legalLinks,
@@ -33,7 +34,11 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
       style={{
         background:  'var(--vg-bg-surface)',
         borderTop:   '1px solid var(--vg-border)',
-        padding:     'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem) 2rem',
+        // The bottom navigation is fixed to the viewport, so it used to sit over
+        // the last lines of the footer (the copyright and "Works on the Pi
+        // Network") whenever the page was not scrolled to its very end. Reserve
+        // the bar's own height under the footer, inside its background.
+        padding:     'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem) calc(2rem + var(--bnav-total))',
         direction:   isRTL ? 'rtl' : 'ltr',
         position:    'relative',
         overflow:    'hidden',
@@ -101,6 +106,11 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
                 <Link
                   key={String(slug)}
                   href={`/${locale}/${slug}`}
+                  // The Account column lists pages behind the sign-in gate. A
+                  // signed-out visitor cannot open one, and a prefetch of it is
+                  // answered with a 307 that Next turns into a full navigation
+                  // to the sign-in page, replacing whatever they were reading.
+                  prefetch={!isProtectedPage(`/${slug}`)}
                   style={{
                     display:        'block',
                     marginBottom:   '0.65rem',

@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 
 vi.mock('next/navigation', () => ({
-  useParams: () => ({ locale: 'en' }),
+  useParams: () => ({ locale: mocks.locale }),
 }));
 
 vi.mock('next/link', () => ({
@@ -27,6 +27,8 @@ vi.mock('next/image', () => ({
 
 import CitiesPage from '@/app/[locale]/cities/page';
 import { renderPage, type RenderedPage } from '../../../../tests/render-page';
+
+const mocks = vi.hoisted(() => ({ locale: 'en' }));
 
 const CITY_WITHOUT_PHOTO = {
   id: 'c1',
@@ -51,6 +53,7 @@ function respondWith(cities: unknown[]) {
 let page: RenderedPage | null = null;
 
 beforeEach(() => {
+  mocks.locale = 'en';
   respondWith([]);
 });
 
@@ -85,5 +88,29 @@ describe('cities page: a city with no photo', () => {
     expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).not.toBeNull();
     expect(page.container.querySelector<HTMLElement>('[data-testid="city-card-info"]')?.style.position).toBe('absolute');
     expect(page.container.querySelector('[data-testid="listing-thumbnail-scrim"]')).not.toBeNull();
+  });
+});
+
+// The list is empty by design while the catalogue is closed (a city is only a
+// destination when it has a real, bookable hotel), so the page must say when
+// destinations open rather than read like a broken page.
+describe('cities page: the closed catalogue', () => {
+  it('says when destinations open instead of "No Cities Found"', async () => {
+    respondWith([]);
+    page = await renderPage(<CitiesPage />);
+
+    const text = page.container.textContent ?? '';
+    expect(text).not.toContain('No Cities Found');
+    expect(text).toContain('Destinations open with the catalogue: hotel listings and bookings are not open yet.');
+  });
+
+  it('says the same thing in Arabic', async () => {
+    mocks.locale = 'ar';
+    respondWith([]);
+    page = await renderPage(<CitiesPage />);
+
+    const text = page.container.textContent ?? '';
+    expect(text).not.toContain('لا توجد مدن');
+    expect(text).toContain('تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.');
   });
 });

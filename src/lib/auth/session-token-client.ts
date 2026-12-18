@@ -68,7 +68,23 @@ export function loadSessionToken(): string | null {
   return memoryToken;
 }
 
-/** Drop the token (sign-out, or a cookie session that makes it unnecessary). */
+/**
+ * Drop this tab's copy of the token, leaving localStorage alone.
+ *
+ * The stored token is shared by every tab of this origin, so it is not this
+ * tab's to delete just because this tab no longer needs it: a cookie sign-in
+ * that succeeded here, or a sign-in attempt that failed here, says nothing
+ * about the session a bearer tab is holding. Use clearSessionToken() when the
+ * token itself is being ended.
+ */
+export function forgetSessionToken(): void {
+  memoryToken = null;
+}
+
+/**
+ * Drop the token everywhere: an explicit sign-out, or a session the server has
+ * told us is invalid. This is the only path that removes the stored key.
+ */
 export function clearSessionToken(): void {
   memoryToken = null;
   try {
@@ -151,7 +167,11 @@ export function installSessionTokenFetch(): void {
 
     const response =
       input instanceof Request
-        ? await original(new Request(input, { headers }))
+        ? await original(
+            // An init.signal overrides the Request's own, and dropping either
+            // leaves the caller unable to abort the request it asked for.
+            new Request(input, { headers, signal: init?.signal ?? input.signal })
+          )
         : await original(input, { ...init, headers });
 
     adoptRenewedToken(response);

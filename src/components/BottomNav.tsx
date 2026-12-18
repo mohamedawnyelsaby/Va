@@ -6,6 +6,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './BottomNav.module.css';
+import { isProtectedPage } from '@/lib/security/api-policy';
 
 interface BottomNavProps {
   locale?: string;
@@ -92,6 +93,9 @@ export default function BottomNav({ locale = 'en' }: BottomNavProps) {
               key={item.href}
               href={item.href}
               className={`${styles.item} ${isActive ? styles.active : ''}`}
+              // Bookings and Me are behind the sign-in gate; never prefetch a
+              // page a signed-out visitor cannot open.
+              prefetch={!isProtectedPage(item.href.replace(`/${locale}`, '') || '/')}
             >
               <span className={styles.iconWrap}>
                 {item.icon(isActive)}

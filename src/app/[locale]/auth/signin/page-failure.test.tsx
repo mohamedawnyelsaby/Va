@@ -4,12 +4,12 @@ import { mount, type Mounted } from '../../../../../tests/render';
 import { PiProvider } from '@/components/providers/pi-provider';
 import SignInPage from './page';
 
-const m = vi.hoisted(() => ({ locale: 'en', signIn: vi.fn() }));
+const m = vi.hoisted(() => ({ locale: 'en', signIn: vi.fn(), getSession: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useParams: () => ({ locale: m.locale }),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-vi.mock('next-auth/react', () => ({ signIn: m.signIn }));
+vi.mock('next-auth/react', () => ({ signIn: m.signIn, getSession: m.getSession }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 const sdk = {
@@ -21,15 +21,29 @@ let page: Mounted | undefined;
 beforeEach(() => {
   vi.resetAllMocks();
   m.locale = 'en';
+  m.getSession.mockResolvedValue({ user: { id: 'p1' } });
   window.Pi = sdk;
   sdk.authenticate.mockResolvedValue({ accessToken: 'test-token', user: { uid: 'p1', username: 'alice' } });
   network.mockResolvedValue(new Response(JSON.stringify({ verified: true }), { status: 200 }));
   vi.stubGlobal('fetch', network);
 });
 
+/**
+ * Stand in for Pi Browser. Its own user agent is one of the two signals the
+ * sign-in page uses to decide whether Pi.authenticate() can answer at all.
+ */
+function pretendPiBrowser(userAgent: string | null): void {
+  if (userAgent === null) {
+    delete (window.navigator as unknown as Record<string, unknown>).userAgent;
+    return;
+  }
+  Object.defineProperty(window.navigator, 'userAgent', { value: userAgent, configurable: true });
+}
+
 afterEach(() => {
   page?.unmount();
   page = undefined;
+  pretendPiBrowser(null);
   localStorage.clear();
   window.history.replaceState(null, '', '/');
   delete window.Pi;
@@ -157,10 +171,34 @@ describe('Pi sign-in failure and retry', () => {
 
   it('shows a timeout as a timeout without guessing a KYC failure', async () => {
     vi.useFakeTimers();
+    // Inside Pi Browser a hang is a real hang, and 40 s is the budget.
+    pretendPiBrowser('Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 PiBrowser/2.1');
     sdk.authenticate.mockImplementation(() => new Promise(() => {}));
     const view = await show();
     await click(view);
     await act(async () => { await vi.advanceTimersByTimeAsync(40_000); });
     expectReason(view, 'Pi sign-in took too long. Check your connection and try again.');
+  });
+
+  // The defect: outside Pi Browser the web SDK loads, so the page looked ready
+  // and Pi.authenticate() was called - and never answered. Forty seconds of
+  // "Connecting... 1/2" later the visitor was told to check a connection that
+  // was never the problem.
+  it('says Va must be opened in Pi Browser within a few seconds, not that the connection is slow', async () => {
+    vi.useFakeTimers();
+    sdk.authenticate.mockImplementation(() => new Promise(() => {}));
+    const view = await show();
+    await click(view);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expectReason(view, 'Pi Browser was not detected. Open Va Travel in Pi Browser to sign in.');
+  });
+
+  it('does not blame the connection for a browser it cannot see inside of', async () => {
+    vi.useFakeTimers();
+    sdk.authenticate.mockImplementation(() => new Promise(() => {}));
+    const view = await show();
+    await click(view);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expect(view.text()).not.toContain('Pi sign-in took too long');
   });
 });

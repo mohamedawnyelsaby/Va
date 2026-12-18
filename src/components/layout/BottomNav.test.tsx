@@ -9,9 +9,13 @@ import { BottomNav } from '@/components/layout/BottomNav';
 const html = renderToStaticMarkup(<BottomNav locale="en" />);
 
 describe('BottomNav', () => {
-  it('renders six tabs, each with a vector icon', () => {
-    expect((html.match(/<a /g) ?? []).length).toBe(6);
-    expect((html.match(/<svg /g) ?? []).length).toBe(6);
+  it('renders five tabs, each with a vector icon', () => {
+    expect((html.match(/<a /g) ?? []).length).toBe(5);
+    expect((html.match(/<svg /g) ?? []).length).toBe(5);
+  });
+
+  it('does not offer the destinations list, which is empty while the catalogue is closed', () => {
+    expect(html).not.toContain('/en/cities');
   });
 
   it('uses no emoji (they render differently on every phone and cannot take the active colour)', () => {
@@ -28,6 +32,6 @@ describe('BottomNav', () => {
   });
 
   it('icons are decorative: hidden from assistive tech', () => {
-    expect((html.match(/aria-hidden="true"/g) ?? []).length).toBeGreaterThanOrEqual(6);
+    expect((html.match(/aria-hidden="true"/g) ?? []).length).toBeGreaterThanOrEqual(5);
   });
 });

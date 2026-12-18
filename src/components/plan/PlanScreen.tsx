@@ -20,11 +20,17 @@ interface Props {
   share?: { enabled: boolean; token: string | null };
   onKeep?: () => Promise<void>;
   keeping?: boolean;
+  /**
+   * How to leave a plan that is not a saved trip. It is rendered at the same URL
+   * as the form, so a link back to that URL does nothing; the page that owns the
+   * draft passes the handler that clears it and shows the form.
+   */
+  onAllTrips?: () => void;
   /** A line the page needs the traveller to see above the plan, such as what the planner dropped. */
   notice?: string;
 }
 
-export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialShare, onKeep, keeping, notice }: Props) {
+export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialShare, onKeep, keeping, onAllTrips, notice }: Props) {
   const words = planWords(locale);
   const router = useRouter();
   const [plan, setPlan] = useState<PlanDocument>(initialPlan);
@@ -122,9 +128,15 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
     <div className={s.page} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <div className={s.wrap}>
         <div className={s.top}>
-          <Link href={`/${locale}/plan`} className={s.topBtn}>
-            ‹ {words.backToTrips}
-          </Link>
+          {onAllTrips ? (
+            <button type="button" className={s.topBtn} onClick={onAllTrips}>
+              ‹ {words.backToTrips}
+            </button>
+          ) : (
+            <Link href={`/${locale}/plan`} className={s.topBtn}>
+              ‹ {words.backToTrips}
+            </Link>
+          )}
           {justSaved ? <span className={s.overline}>{words.saved}</span> : null}
           {tripId ? (
             <div className={s.spacer} style={{ display: 'flex', gap: 8 }}>

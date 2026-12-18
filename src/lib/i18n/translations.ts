@@ -147,7 +147,7 @@ export interface Translations {
     notifMarkAllRead: string;
     notifEmpty: string;
   };
-  // Bottom mobile navigation (6 tabs)
+  // Bottom mobile navigation (5 tabs)
   bottomNav: {
     home: string;
     explore: string;
@@ -269,7 +269,6 @@ export interface Translations {
     topHotels: string;
     travelerReviews: string;
     more: string;
-    aiFeatures: string;
     phase2Features: string;
     exclusiveToVa: string;
     priceDrop: string;
@@ -340,38 +339,6 @@ export interface Translations {
     high: string;
     weekdayAbbrev: string[];
     monthNames: string[];
-  };
-  // AI Feature Cards (Mood Concierge, Visa Checker, Predictive Pricing, Voice Translation, Budget Planner, Carbon Tracker)
-  aiCards: {
-    langName: string;
-    signInRequired: string;
-    moodTitle: string;
-    moodSub: string;
-    moodPlaceholder: string;
-    discover: string;
-    moodFinding: string;
-    moodError: string;
-    visaTitle: string;
-    visaSub: string;
-    yourPassport: string;
-    destinationLabel: string;
-    checkVisa: string;
-    visaDisclaimer: string;
-    visaChecking: string;
-    visaError: string;
-    priceTitle: string;
-    priceSub: string;
-    predict: string;
-    priceAnalyzing: string;
-    priceErrorTemplate: string;
-    voiceTitle: string;
-    voiceSub: string;
-    speak: string;
-    translatePlaceholder: string;
-    translateBtn: string;
-    translationPlaceholder: string;
-    translating: string;
-    translateError: string;
   };
   // Search page
   search: {

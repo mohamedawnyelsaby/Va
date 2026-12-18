@@ -104,16 +104,15 @@ export default function PlanPage({ params }: Props) {
         }
       })
       .catch(() => {if (alive) {setStatus({ available: false, signedIn: false, used: 0, limit: 5, resetAt: null });}});
-    try {
-      const saved = sessionStorage.getItem(DRAFT_KEY);
-      if (saved) {setDraft(JSON.parse(saved) as PlanDocument);}
-    } catch { /* no draft, or storage blocked */ }
-
-    // The home card and the AI chat hand the trip over in the query string.
+    // The home card hands the trip over in the query string. A destination
+    // there is a newer brief than anything this tab stored, so it wins: a
+    // stored draft used to reopen the previous plan even after the visitor had
+    // searched for somewhere else and pressed "Plan this trip".
+    let wantedDestination = '';
     try {
       const incoming = new URLSearchParams(window.location.search);
-      const wanted = incoming.get('destination')?.trim().slice(0, 80);
-      if (wanted) {setDestination(wanted);}
+      wantedDestination = incoming.get('destination')?.trim().slice(0, 80) ?? '';
+      if (wantedDestination) {setDestination(wantedDestination);}
       const start = incoming.get('start');
       if (start && /^\d{4}-\d{2}-\d{2}$/.test(start)) {setStartDate(start);}
       const end = incoming.get('end');
@@ -121,8 +120,31 @@ export default function PlanPage({ params }: Props) {
       const people = Number(incoming.get('travellers'));
       if (Number.isInteger(people) && people >= 1 && people <= 12) {setTravellers(people);}
     } catch { /* no query string */ }
+
+    try {
+      const saved = sessionStorage.getItem(DRAFT_KEY);
+      if (saved && wantedDestination) {
+        // The URL asked for a new trip. Drop the stored one too, so it cannot
+        // come back on the next visit to this page.
+        sessionStorage.removeItem(DRAFT_KEY);
+      } else if (saved) {
+        setDraft(JSON.parse(saved) as PlanDocument);
+      }
+    } catch { /* no draft, or storage blocked */ }
     return () => {alive = false;};
   }, [loadTrips]);
+
+  // "All trips" on a plan built before signing in. That plan is rendered at
+  // /<locale>/plan - the same URL as the form - so a Link to it changed nothing
+  // and the plan stayed on screen with no way back to the form. Leaving is this
+  // page's job: clear the draft and show the form again.
+  const leaveDraft = useCallback(() => {
+    try {sessionStorage.removeItem(DRAFT_KEY);} catch { /* storage blocked */ }
+    setDraft(null);
+    setRemoved([]);
+    setError(null);
+    router.replace(`/${locale}/plan`);
+  }, [locale, router]);
 
   const toggleInterest = (interest: string) => {
     setInterests((current) =>
@@ -279,6 +301,7 @@ export default function PlanPage({ params }: Props) {
         plan={draft}
         tripId={null}
         locale={locale}
+        onAllTrips={leaveDraft}
         onKeep={status?.signedIn ? keepDraft : undefined}
         keeping={keeping}
         notice={removed.length > 0 ? words.removedNotice(removed.length) : undefined}

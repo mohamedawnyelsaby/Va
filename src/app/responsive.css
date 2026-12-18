@@ -7,7 +7,7 @@
    1. Safe areas   - notches, rounded corners and system bars (Pi Browser draws
                      the page UNDER the Android back/home buttons, which hid the
                      bottom navigation).
-   2. Bottom nav   - correct height, 6 tabs fit on 320px, centred on desktop.
+   2. Bottom nav   - correct height, 5 tabs fit on 320px, centred on desktop.
    3. Touch feel   - instant taps (no 300ms delay), pressed states, focus ring.
    4. Viewport     - dynamic viewport height (mobile address bar), no sideways scroll.
    5. Big screens  - gently scale type up on 1920px+ monitors / TVs.

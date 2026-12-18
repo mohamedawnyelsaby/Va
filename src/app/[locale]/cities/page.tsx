@@ -67,8 +67,16 @@ export default function CitiesPage() {
             {Array.from({ length: 12 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : cities.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '6rem 2rem' }}>
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)' }}>{isAr ? 'لا توجد مدن' : 'No Cities Found'}</div>
+          // A city is only a destination when it has a real, bookable hotel, so
+          // while the catalogue is closed this list is empty by design. It said
+          // "No Cities Found", which reads as a broken page; this says when the
+          // list arrives, in the same words the hotels page uses.
+          <div role="status" style={{ textAlign: 'center', padding: '6rem 2rem' }}>
+            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.92rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>
+              {isAr
+                ? 'تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.'
+                : 'Destinations open with the catalogue: hotel listings and bookings are not open yet.'}
+            </p>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>

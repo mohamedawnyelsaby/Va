@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('next-auth/react', () => ({ signOut: m.signOut }));
 
+import { setSessionToken } from '@/lib/auth/session-token-client';
 import SettingsPage from './page';
 
 (globalThis as unknown as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -134,6 +135,7 @@ afterEach(async () => {
     root.unmount();
   });
   container.remove();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -217,6 +219,20 @@ describe('settings page: delete account', () => {
 
     expect(bodyOf('DELETE')).toEqual({ confirm: 'DELETE' });
     expect(m.signOut).toHaveBeenCalledWith({ callbackUrl: '/en' });
+  });
+
+  it('clears the stored header token as well as calling signOut', async () => {
+    // The defect: this path called signOut() only, so a browser that carries
+    // the session in the header token (cookie blocked) was signed out of
+    // nothing and stayed signed in after deleting the account.
+    setSessionToken('stored-token', { persist: true });
+    type(field<HTMLInputElement>('confirm')!, 'DELETE');
+
+    await click(button('Delete my account')!);
+    await until(() => m.signOut.mock.calls.length === 1);
+
+    expect(m.signOut).toHaveBeenCalledWith({ callbackUrl: '/en' });
+    expect(window.localStorage.getItem('va.session-token')).toBeNull();
   });
 
   it('reports why an account with payment history cannot be deleted', async () => {

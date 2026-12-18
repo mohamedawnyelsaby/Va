@@ -14,6 +14,7 @@ import { signOut } from 'next-auth/react';
 import { Bell, Globe, Trash2, User as UserIcon, Wallet } from 'lucide-react';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n/locales';
 import { SUPPORT_EMAIL } from '@/lib/contact';
+import { clearSessionToken } from '@/lib/auth/session-token-client';
 import { VG, cardBase, inputBase, inputBlur, inputFocus, monoLabel } from '@/lib/tokens';
 
 interface Account {
@@ -333,6 +334,10 @@ export default function SettingsPage() {
         setDeleting(false);
         return;
       }
+      // Deleting the account ends the session on both transports: signOut()
+      // clears the NextAuth cookie, and the header token has to go with it or a
+      // browser that carries its session in the token stays signed in.
+      clearSessionToken();
       await signOut({ callbackUrl: `/${locale}` });
     } catch {
       setDeleteError(c.deleteFailed);

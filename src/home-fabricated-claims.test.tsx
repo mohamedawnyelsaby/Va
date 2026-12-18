@@ -9,10 +9,16 @@
 //   * a footer line promising Pi rewards, while CASHBACK_RATE is 0 in
 //     src/lib/pricing.ts — nothing is ever paid out.
 //
-// Both are gone. These tests render the real home page and the real footer in
-// the two languages the audience lands in and fail if either comes back. They
-// are render tests on purpose: the promise was in the pixels, not in a
-// constant, so a passing build said nothing about it.
+// Both are gone. The "Exclusive AI Features" section went the same way later:
+// its three cards each promised a tool (mood concierge, visa checker, AI
+// translation) and every one of them answered with a refusal, because the only
+// AI route plans trips. A card that cannot do what it says is the same defect
+// as an invented figure.
+//
+// These tests render the real home page and the real footer in the two
+// languages the audience lands in and fail if any of it comes back. They are
+// render tests on purpose: the promise was in the pixels, not in a constant, so
+// a passing build said nothing about it.
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Suspense } from 'react';
@@ -81,11 +87,19 @@ async function renderHome(locale: string, readyText: string): Promise<string> {
 }
 
 describe('the home page shows no invented carbon figure', () => {
-  it('renders the AI features in English without a calculator', async () => {
-    const text = await renderHome('en', 'Exclusive AI Features');
+  it('renders the home page in English without a calculator or an AI card that refuses', async () => {
+    // Waiting for this line also proves the empty destinations grid explains itself.
+    const text = await renderHome('en', 'Destinations open with the catalogue');
 
-    // The cards that are real are still there — this is a deletion, not a wipe.
-    expect(text).toContain('Emotional AI Concierge');
+    expect(text).toContain('Destinations open with the catalogue: hotel listings and bookings are not open yet.');
+
+    // The three "Exclusive AI Features" cards each promised a tool and then
+    // answered with a refusal (the endpoint only plans trips), so the whole
+    // section is gone - the calculator with it.
+    expect(text).not.toContain('Exclusive AI Features');
+    expect(text).not.toContain('Emotional AI Concierge');
+    expect(text).not.toContain('Smart Visa Checker');
+    expect(text).not.toContain('AI Translation');
     expect(text).not.toContain('AI Budget Planner');
 
     for (const pattern of CARBON_EN) {
@@ -93,10 +107,15 @@ describe('the home page shows no invented carbon figure', () => {
     }
   });
 
-  it('renders the AI features in Arabic without a calculator', async () => {
-    const text = await renderHome('ar', 'مميزات الذكاء الاصطناعي الحصرية');
+  it('renders the home page in Arabic without a calculator or an AI card that refuses', async () => {
+    const text = await renderHome('ar', 'تُفتح الوجهات مع القوائم');
 
-    expect(text).toContain('مستشار المزاج بالذكاء الاصطناعي');
+    expect(text).toContain('تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.');
+
+    expect(text).not.toContain('مميزات الذكاء الاصطناعي الحصرية');
+    expect(text).not.toContain('مستشار المزاج بالذكاء الاصطناعي');
+    expect(text).not.toContain('فاحص التأشيرة الذكي');
+    expect(text).not.toContain('ترجمة بالذكاء الاصطناعي');
     expect(text).not.toContain('مخطط الميزانية الذكي');
 
     for (const pattern of CARBON_AR) {
@@ -195,6 +214,16 @@ const REMOVED_PROMISES: string[] = [
 ];
 
 const LOCALES: Locale[] = ['en', 'ar', 'fr', 'es', 'de', 'zh', 'ja', 'ru'];
+
+describe('no locale object still carries an AI card that refuses', () => {
+  it('drops the card copy and its section heading from all eight locales', () => {
+    for (const locale of LOCALES) {
+      // The section is gone, so every one of its strings goes with it.
+      expect(translations[locale], `${locale} still carries aiCards`).not.toHaveProperty('aiCards');
+      expect(translations[locale].home, `${locale} still carries home.aiFeatures`).not.toHaveProperty('aiFeatures');
+    }
+  });
+});
 
 describe('no locale object still carries a promise this commit removed', () => {
   it('drops every removed string from all eight locales, not just the two that render', () => {

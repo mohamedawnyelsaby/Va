@@ -13,7 +13,7 @@ import {
   ReactNode, 
 } from 'react';
 import { logger } from '@/lib/logger';
-import { clearSessionToken, setSessionToken } from '@/lib/auth/session-token-client';
+import { clearSessionToken, forgetSessionToken, setSessionToken } from '@/lib/auth/session-token-client';
 
 // ============================================
 // Types & Interfaces
@@ -292,13 +292,24 @@ export function PiProvider({ children }: { children: ReactNode }) {
   // Session Management (Secure)
   // ============================================
 
-  const clearSession = useCallback(() => {
+  /**
+   * Clear the signed-in state this tab holds.
+   *
+   * `forgetStoredToken` also deletes the token in localStorage, which every tab
+   * of this origin shares. Only an explicit sign-out or a server that says the
+   * session is invalid may do that: a failed attempt here says nothing about
+   * the session another tab is holding, and deleting the shared key would sign
+   * that tab out with no credential to fall back on.
+   */
+  const clearSession = useCallback((options: { forgetStoredToken?: boolean } = {}) => {
+    if (options.forgetStoredToken) {
+      clearSessionToken();
+    } else {
+      forgetSessionToken();
+    }
     try {
       localStorage.removeItem('pi_user');
       localStorage.removeItem('pi_user_timestamp');
-      // The header session token is part of the session: drop it here too, or a
-      // failed sign-in would leave the previous session usable.
-      clearSessionToken();
       setUser(null);
       setIsAuthenticated(false);
     } catch (error) {
@@ -360,7 +371,8 @@ export function PiProvider({ children }: { children: ReactNode }) {
         .then((res) => (res.ok ? res.json() : null))
         .then((session) => {
           if (session && !session.user) {
-            clearSession();
+            // The server has no session for this request: the token is spent.
+            clearSession({ forgetStoredToken: true });
           }
         })
         .catch(() => undefined);
@@ -697,7 +709,8 @@ export function PiProvider({ children }: { children: ReactNode }) {
   }, [sdkStatus, saveSession, clearSession, handleIncompletePayment]);
 
   const logout = useCallback(() => {
-    clearSession();
+    // An explicit sign-out ends the session on every transport.
+    clearSession({ forgetStoredToken: true });
     setActivePayment(null);
     setPaymentHistory([]);
     logger.log('👋 Logged out from Pi Network');

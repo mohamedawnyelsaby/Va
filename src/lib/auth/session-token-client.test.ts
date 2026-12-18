@@ -82,6 +82,22 @@ describe('carrying the session token', () => {
     expect(sent.headers.get('authorization')).toBe('Bearer token-1');
     expect(sent.method).toBe('POST');
   });
+
+  it('carries init.signal through when the input is a Request object', async () => {
+    // The defect: the Request branch rebuilt the request with headers only, so
+    // an abort from the caller never reached the real fetch.
+    mod.setSessionToken('token-1');
+    const controller = new AbortController();
+
+    await window.fetch(new Request(`${window.location.origin}/api/user`), {
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    const sent = fetchMock.mock.calls[0][0] as Request;
+    expect(sent.headers.get('authorization')).toBe('Bearer token-1');
+    expect(sent.signal.aborted).toBe(true);
+  });
 });
 
 describe('keeping the token', () => {
@@ -106,6 +122,14 @@ describe('keeping the token', () => {
 
     expect(mod.getSessionToken()).toBeNull();
     expect(window.localStorage.getItem('va.session-token')).toBeNull();
+  });
+
+  it('can drop this tab\'s copy without deleting the stored token other tabs share', () => {
+    mod.setSessionToken('token-1', { persist: true });
+    mod.forgetSessionToken();
+
+    expect(mod.getSessionToken()).toBeNull();
+    expect(window.localStorage.getItem('va.session-token')).toBe('token-1');
   });
 
   it('adopts a renewed token from a response header, keeping it persisted', async () => {

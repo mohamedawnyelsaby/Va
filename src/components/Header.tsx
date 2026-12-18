@@ -40,11 +40,14 @@ export default function Header({ locale = 'en' }: HeaderProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // No /restaurants entry: that page answers 404 while the catalogue is closed
+  // (src/lib/features.ts), so the link could only ever lead nowhere. This
+  // component is not mounted anywhere today (layout.tsx renders navbar.tsx),
+  // but a dead link is still a dead link.
   const NAV_ITEMS = [
     { href: `/${locale}`, label: locale === 'ar' ? 'الرئيسية' : 'Home' },
     { href: `/${locale}/hotels`, label: locale === 'ar' ? 'الفنادق' : 'Hotels' },
     { href: `/${locale}/landmarks`, label: locale === 'ar' ? 'المعالم' : 'Landmarks' },
-    { href: `/${locale}/restaurants`, label: locale === 'ar' ? 'المطاعم' : 'Restaurants' },
     { href: `/${locale}/ai`, label: locale === 'ar' ? 'مساعد AI' : 'AI Assistant' },
   ];
 

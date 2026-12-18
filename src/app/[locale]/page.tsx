@@ -9,7 +9,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
-import { AIFeatureCards } from '@/components/sections/ai-feature-cards';
 import { formatCurrency } from '@/lib/utils';
 import { t } from '@/lib/i18n/translations';
 import CounterRow from '@/components/ui/CounterRow';
@@ -70,31 +69,29 @@ const openPicker = (e: React.MouseEvent<HTMLInputElement>) => {
   try { e.currentTarget.showPicker?.(); } catch { /* picker already open or unsupported */ }
 };
 
-/* Small words the search box needs in every language, plus the question that the
- * "Search with AI" button sends to the assistant. */
+/* Small words the search box needs in every language. */
 interface SearchWords {
   chip: string; h1a: string; h1b: string; sub: string;
   checkIn: string; checkOut: string; pick: string; adults: string; rooms: string; done: string;
-  ai: (dest: string, dates: string, guests: number, rooms: number) => string;
   plan?: string;
 }
 const SEARCH_WORDS: Record<string, SearchWords> = {
   en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy. Hotel bookings are not open yet.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
-    ai: (d, dt, g, r) => d ? `Plan a trip to ${d}${dt} for ${g} guests, ${r} room(s). Suggest destinations and activities, not live hotel availability.` : `Suggest trip ideas and destinations${dt} for ${g} guests, ${r} room(s). Do not claim live hotel availability.`, plan: 'Plan this trip' },
+    plan: 'Plan this trip' },
   ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy. حجوزات الفنادق غير متاحة حالياً.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
-    ai: (d, dt, g, r) => d ? `خطط لي رحلة إلى ${d}${dt} لعدد ${g} أفراد و${r} غرفة. اقترح وجهات وأنشطة، ولا تدّعِ توفر فنادق لحظياً.` : `اقترح أفكاراً ووجهات للرحلة${dt} لعدد ${g} أفراد و${r} غرفة. لا تدّعِ توفر فنادق لحظياً.`, plan: 'خطط هذه الرحلة' },
+    plan: 'خطط هذه الرحلة' },
   fr: { chip: 'Paiement en Pi', h1a: 'Où partir', h1b: 'ensuite ?', sub: 'Cherchez un hôtel et payez en Pi — dans votre langue.', checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
-    ai: (d, dt, g, r) => d ? `Planifie un voyage à ${d}${dt} pour ${g} personnes, ${r} chambre(s). Propose les meilleurs hôtels et activités.` : `Propose les meilleures destinations et hôtels${dt} pour ${g} personnes, ${r} chambre(s).` },
+  },
   es: { chip: 'Pago con Pi', h1a: '¿A dónde', h1b: 'vamos?', sub: 'Busca tu hotel y paga con Pi, en tu idioma.', checkIn: 'Entrada', checkOut: 'Salida', pick: 'Elegir fecha', adults: 'Adultos', rooms: 'Habitaciones', done: 'Listo',
-    ai: (d, dt, g, r) => d ? `Planifica un viaje a ${d}${dt} para ${g} personas, ${r} habitación(es). Sugiere los mejores hoteles y actividades.` : `Sugiere los mejores destinos y hoteles${dt} para ${g} personas, ${r} habitación(es).` },
+  },
   de: { chip: 'Zahlung mit Pi', h1a: 'Wohin', h1b: 'geht es?', sub: 'Hotel suchen und mit Pi bezahlen – in deiner Sprache.', checkIn: 'Anreise', checkOut: 'Abreise', pick: 'Datum wählen', adults: 'Erwachsene', rooms: 'Zimmer', done: 'Fertig',
-    ai: (d, dt, g, r) => d ? `Plane eine Reise nach ${d}${dt} für ${g} Personen, ${r} Zimmer. Empfiehl die besten Hotels und Aktivitäten.` : `Empfiehl die besten Reiseziele und Hotels${dt} für ${g} Personen, ${r} Zimmer.` },
+  },
   ru: { chip: 'Оплата в Pi', h1a: 'Куда', h1b: 'поедем?', sub: 'Найдите отель и платите в Pi — на вашем языке.', checkIn: 'Заезд', checkOut: 'Выезд', pick: 'Выберите дату', adults: 'Взрослые', rooms: 'Номера', done: 'Готово',
-    ai: (d, dt, g, r) => d ? `Спланируй поездку в ${d}${dt} для ${g} гостей, номеров: ${r}. Предложи лучшие отели и занятия.` : `Предложи лучшие направления и отели${dt} для ${g} гостей, номеров: ${r}.` },
+  },
   zh: { chip: '使用 Pi 支付', h1a: '下一站', h1b: '去哪里？', sub: '搜索酒店，用 Pi 支付——使用你的语言。', checkIn: '入住', checkOut: '退房', pick: '选择日期', adults: '成人', rooms: '客房', done: '完成',
-    ai: (d, dt, g, r) => d ? `为${g}位客人、${r}间客房规划前往${d}的旅行${dt}。推荐最好的酒店和活动。` : `为${g}位客人、${r}间客房推荐最佳目的地和酒店${dt}。` },
+  },
   ja: { chip: 'Piで支払い', h1a: '次は', h1b: 'どこへ？', sub: 'ホテルを探して、Piで支払い。あなたの言語で。', checkIn: 'チェックイン', checkOut: 'チェックアウト', pick: '日付を選択', adults: '大人', rooms: '客室', done: '完了',
-    ai: (d, dt, g, r) => d ? `${g}名・${r}部屋で${d}への旅行${dt}を計画してください。おすすめのホテルとアクティビティを教えてください。` : `${g}名・${r}部屋におすすめの目的地とホテル${dt}を教えてください。` },
+  },
 };
 
 /** Decorative skyline behind the hero (inline SVG, ~2 KB, no network). The scene is 1200 units
@@ -191,10 +188,6 @@ export default function HomePage({ params }: Props) {
     sp.set('travellers', String(guests));
     router.push(`/${locale}/plan?${sp.toString()}`);
   };
-  const goAI = () => {
-    const dates = checkIn && checkOut ? ` (${checkIn} → ${checkOut})` : '';
-    router.push(`/${locale}/ai?q=${encodeURIComponent(w.ai(query.trim(), dates, guests, rooms))}`);
-  };
 
   return (
     <main className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
@@ -286,14 +279,6 @@ export default function HomePage({ params }: Props) {
               <button type="button" className={styles.sbtn} onClick={goPlan}>
                 ✨ {w.plan ?? 'Plan this trip'}
               </button>
-              <button
-                type="button"
-                className={styles.sbtn}
-                onClick={goAI}
-                style={{ background: 'transparent', color: 'var(--g)', border: '1px solid var(--g)' }}
-              >
-                {h.searchBtn}
-              </button>
             </div>
           </div>
         </div>
@@ -323,6 +308,17 @@ export default function HomePage({ params }: Props) {
         })}
         {failed && <p style={{ gridColumn: '1 / -1', color: 'var(--td)', fontSize: '.85rem' }}>{ar ? 'تعذّر تحميل الوجهات. حاول مرة أخرى.' : 'Could not load destinations. Please try again.'}</p>}
       </div>
+
+      {/* A city is only a destination when it has a real, bookable hotel, so
+          while the catalogue is closed this grid is empty. An empty grid under
+          "Popular Destinations" reads as broken; this says when it fills. */}
+      {!failed && data && (data.cities?.length ?? 0) === 0 && (
+        <p role="status" aria-live="polite" style={{ padding: '0 18px', margin: '4px auto 0', maxWidth: '1100px', color: 'var(--td)', fontSize: '.85rem' }}>
+          {ar
+            ? 'تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.'
+            : 'Destinations open with the catalogue: hotel listings and bookings are not open yet.'}
+        </p>
+      )}
 
       {/* ── Hotels ── */}
       {data?.hotelCatalogueOpen !== true ? (
@@ -377,11 +373,10 @@ export default function HomePage({ params }: Props) {
         {failed && <p style={{ color: 'var(--td)', fontSize: '.85rem' }}>{ar ? 'تعذّر تحميل الفنادق. حاول مرة أخرى.' : 'Could not load hotels. Please try again.'}</p>}
       </div>
 
-      {/* ── AI Features ── */}
-      <div className={styles.sh}>
-        <div className={styles.st}>🚀 {h.aiFeatures}</div>
-      </div>
-      <AIFeatureCards locale={locale} />
+      {/* The "Exclusive AI Features" cards were removed: the AI endpoint only
+          plans trips, so every card answered with a refusal. The AI chat page
+          (/[locale]/ai), reached from the hero's "Search with AI" button, is
+          where the assistant actually works. */}
 
     </main>
   );

@@ -10,12 +10,29 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from '../../../tests/render';
 import { PiProvider, usePi } from './pi-provider';
+import { setSessionToken } from '@/lib/auth/session-token-client';
 
 const PI_SDK_SRC = 'https://sdk.minepi.com/pi-sdk.js';
 
 function Probe() {
   const { sdkStatus, isAvailable } = usePi();
   return <span>{`${sdkStatus}:${isAvailable}`}</span>;
+}
+
+function AuthProbe() {
+  const { authenticate, sdkStatus } = usePi();
+  return (
+    <div>
+      <span>{sdkStatus}</span>
+      <button
+        onClick={() => {
+          authenticate().catch(() => undefined);
+        }}
+      >
+        sign in
+      </button>
+    </div>
+  );
 }
 
 function fakeSdk() {
@@ -53,6 +70,7 @@ async function waitFor(check: () => boolean, timeoutMs = 2000, label = 'conditio
 
 afterEach(() => {
   setWindowPi(undefined);
+  window.localStorage.clear();
   document.head.querySelectorAll(`script[src="${PI_SDK_SRC}"]`).forEach(script => script.remove());
 });
 
@@ -128,4 +146,32 @@ describe('PiProvider survives a slow SDK load', () => {
       mounted.unmount();
     }
   });
+});
+
+describe('a failed sign-in attempt', () => {
+  it('leaves the stored session token alone, so a cookie-less tab keeps its session', async () => {
+    // The defect: every failed attempt ran the full session clear, which
+    // removed the shared localStorage token - the only credential a tab
+    // whose browser blocked the NextAuth cookie has.
+    const sdk = fakeSdk();
+    sdk.authenticate = vi.fn().mockRejectedValue(new Error('user cancelled'));
+    setWindowPi(sdk);
+    injectSdkScript();
+
+    const mounted = await mount(<PiProvider><AuthProbe /></PiProvider>);
+    try {
+      await waitFor(() => mounted.text().includes('available'), 2000, 'the SDK to be initialised');
+      setSessionToken('stored-token', { persist: true });
+
+      await act(async () => {
+        mounted.container.querySelector('button')!.click();
+      });
+      await waitFor(() => sdk.authenticate.mock.calls.length === 1, 2000, 'the attempt to run');
+      await act(async () => { await sleep(50); });
+
+      expect(window.localStorage.getItem('va.session-token')).toBe('stored-token');
+    } finally {
+      mounted.unmount();
+    }
+  }, 20000);
 });

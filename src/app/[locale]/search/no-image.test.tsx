@@ -67,8 +67,8 @@ describe('search page: results with no photo', () => {
 
     expect(page.container.textContent).toContain('Hotel Sem Foto');
     expect(page.container.querySelector('img')).toBeNull();
-    // hotels + cities + attractions + restaurants
-    expect(page.container.querySelectorAll('[data-testid="listing-media-empty"]')).toHaveLength(4);
+    // hotels + cities
+    expect(page.container.querySelectorAll('[data-testid="listing-media-empty"]')).toHaveLength(2);
   });
 
   it('still shows each result\'s own photo when it has one', async () => {
@@ -78,7 +78,21 @@ describe('search page: results with no photo', () => {
     expect(page.container.textContent).toContain('Hotel Sem Foto');
     const sources = [...page.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
     expect(sources).toContain('https://cdn.example.com/h1.jpg');
-    expect(sources).toContain('https://cdn.example.com/r1.jpg');
+    expect(sources).toContain('https://cdn.example.com/c1.jpg');
     expect(page.container.querySelector('[data-testid="listing-media-empty"]')).toBeNull();
+  });
+
+  // Attractions and restaurants have no checkout and their pages answer 404, so
+  // the search page must not render them even if the API hands them over.
+  it('never renders an attractions or restaurants group', async () => {
+    page = await renderPage(<SearchPage />);
+
+    const text = page.container.textContent ?? '';
+    expect(text).not.toContain('Attraction Sem Foto');
+    expect(text).not.toContain('Restaurant Sem Foto');
+
+    const hrefs = [...page.container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs.some((href) => href.includes('/attractions'))).toBe(false);
+    expect(hrefs.some((href) => href.includes('/restaurants'))).toBe(false);
   });
 });
