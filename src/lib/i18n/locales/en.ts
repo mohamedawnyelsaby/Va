@@ -3,7 +3,7 @@
 // The en strings, split out of ../translations.ts so the file stays small
 // enough to upload. translations.ts imports it and re-exports the same API.
 
-import type { LegalCopy, Translations } from '../translations';
+import type { LegalCopy, PiSignInCopy, Translations } from '../translations';
 
 // The legal and company pages in English. fr/es/de/zh/ja/ru import this
 // block directly, because those locales render English everywhere today;
@@ -235,7 +235,25 @@ export const legalEn: LegalCopy = {
   },
 };
 
+export const piSignInEn: PiSignInCopy = {
+  title: 'Sign-in failed',
+  retry: 'Try again',
+  failure: {
+    PiBrowserNotDetected: 'Pi Browser was not detected. Open Va Travel in Pi Browser to sign in.',
+    PiSdkInitFailed: 'The Pi sign-in system could not start. Reload this page in Pi Browser.',
+    PiCancelled: 'You cancelled Pi sign-in. You can start it again when you are ready.',
+    PiSdkRejected: 'Reopen Va Travel in Pi Browser to refresh your browser session. Your Pi account may not be eligible for this app. Pi Network may not have been able to verify your sign-in token.',
+    PiVerifyFailed: 'Pi Network could not verify your sign-in. Start a new sign-in in Pi Browser.',
+    PiServiceUnavailable: 'Pi Network is not responding right now. Try again in a moment.',
+    PiServerError: 'Va Travel could not finish signing you in. Check your connection and try again.',
+    AccountInactive: 'Your Va Travel account is inactive. Contact Va Travel support.',
+    PiSessionMissing: 'Your browser did not keep you signed in. Reopen Va Travel in Pi Browser and try again.',
+    PiTimedOut: 'Pi sign-in took too long. Check your connection and try again.',
+  },
+};
+
 export const en: Translations = {
+  piSignIn: piSignInEn,
   nav: {
     hotels: 'Hotels',
     attractions: 'Attractions',

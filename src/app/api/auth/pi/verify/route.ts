@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPiUser } from '@/lib/pi-network/platform-api';
+import { piVerificationFailure, PiSignInError } from '@/lib/pi-network/sign-in-failure';
 import { prisma } from '@/lib/db';
 import crypto from 'crypto';
 import { Prisma } from '@prisma/client';
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     if (!accessToken || typeof accessToken !== 'string') {
       logger.warn(`[${requestId}] ⚠️ Missing or invalid accessToken`);
       return NextResponse.json(
-        { error: 'Invalid access token format' },
+        { error: 'Invalid access token format', code: 'PiVerifyFailed' },
         { status: 400 }
       );
     }
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     if (!uid || typeof uid !== 'string') {
       logger.warn(`[${requestId}] ⚠️ Missing or invalid uid`);
       return NextResponse.json(
-        { error: 'Invalid user identifier format' },
+        { error: 'Invalid user identifier format', code: 'PiVerifyFailed' },
         { status: 400 }
       );
     }
@@ -85,7 +86,11 @@ export async function POST(request: NextRequest) {
 
     // Verify with Pi Platform API
     logger.log(`[${requestId}] 🌐 Verifying with Pi Platform...`);
-    const piUser = await verifyPiUser(accessToken);
+    const piUser = await verifyPiUser(accessToken).catch((error) => {
+      const code = piVerificationFailure(error);
+      if (code === 'PiServerError') {throw error;}
+      throw new PiSignInError(code);
+    });
 
     // Critical security check: UID must match
     if (piUser.uid !== uid) {
@@ -112,7 +117,7 @@ export async function POST(request: NextRequest) {
       });
 
       return NextResponse.json(
-        { error: 'User verification failed. Security incident logged.' },
+        { error: 'User verification failed. Security incident logged.', code: 'PiVerifyFailed' },
         { status: 403 }
       );
     }
@@ -126,7 +131,7 @@ export async function POST(request: NextRequest) {
     });
     if (existing && existing.isActive === false) {
       logger.warn(`[${requestId}] ⛔ Verification refused: account is inactive`);
-      return NextResponse.json({ error: 'Account is not active' }, { status: 403 });
+      return NextResponse.json({ error: 'Account is not active', code: 'AccountInactive' }, { status: 403 });
     }
 
     // Database transaction for atomic user creation/update
@@ -219,9 +224,8 @@ export async function POST(request: NextRequest) {
     logger.error(`[${requestId}] ❌ Verification failed after ${duration}ms:`, error);
     // A token Pi rejected (401) or Pi being down (503) are expected outcomes,
     // not application bugs: don't page Sentry for them.
-    const isExpectedFailure =
-      error instanceof Error &&
-      (error.message === 'Invalid Pi access token' || error.message === 'Pi service unavailable');
+    const code = error instanceof PiSignInError ? error.code : 'PiServerError';
+    const isExpectedFailure = code === 'PiVerifyFailed' || code === 'PiServiceUnavailable';
     if (!isExpectedFailure) {
       captureException(error instanceof Error ? error : new Error(String(error)), { requestId });
     }
@@ -245,31 +249,14 @@ export async function POST(request: NextRequest) {
       logger.error(`[${requestId}] ❌ Failed to log error:`, logError);
     }
 
-    // Determine appropriate error response
-    if (error instanceof Error) {
-      if (error.message.includes('Invalid Pi access token')) {
-        return NextResponse.json(
-          { error: 'Invalid Pi Network access token', requestId },
-          { status: 401 }
-        );
-      }
-
-      if (error.message === 'Pi service unavailable') {
-        return NextResponse.json(
-          { error: 'Pi Network service temporarily unavailable', requestId },
-          { status: 503 }
-        );
-      }
+    if (code === 'PiVerifyFailed') {
+      return NextResponse.json({ error: 'Invalid Pi Network access token', code, requestId }, { status: 401 });
     }
-
+    if (code === 'PiServiceUnavailable') {
+      return NextResponse.json({ error: 'Pi Network service temporarily unavailable', code, requestId }, { status: 503 });
+    }
     return NextResponse.json(
-      {
-        error: 'Verification failed. Please try again.',
-        requestId,
-        details: process.env.NODE_ENV === 'development' 
-          ? error instanceof Error ? error.message : 'Unknown error'
-          : undefined,
-      },
+      { error: 'Verification failed. Please try again.', code: 'PiServerError', requestId },
       { status: 500 }
     );
   }

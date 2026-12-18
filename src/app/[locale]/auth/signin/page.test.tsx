@@ -3,21 +3,19 @@
 // Defect: the sign-in button was disabled only while a login was in flight, so
 // a tap in the first seconds after the page opened (SDK script still loading on
 // a slow connection) toasted "Pi Browser Required / Please open this app in Pi
-// Browser" to a user who was already inside Pi Browser. The toast may only
-// appear once the provider says the SDK is genuinely unavailable.
+// Browser" to a user who was already inside Pi Browser. Show that message
+// only after loading is finished and Pi Browser was not detected.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, type Mounted } from '../../../../../tests/render';
 
 const mocks = vi.hoisted(() => ({
   usePi: vi.fn(),
-  toast: vi.fn(),
   params: { locale: 'en' },
 }));
 
 vi.mock('next/navigation', () => ({ useParams: () => mocks.params }));
 vi.mock('next-auth/react', () => ({ signIn: vi.fn() }));
 vi.mock('@/components/providers/pi-provider', () => ({ usePi: mocks.usePi }));
-vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 
 import SignInPage from './page';
 
@@ -59,7 +57,7 @@ describe('sign-in while the Pi SDK is still loading', () => {
 
     // Even a tap that gets through must not produce the wrong message.
     button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(mocks.toast).not.toHaveBeenCalled();
+    expect(page.container.querySelector('[role="alert"]')).toBeNull();
     expect(mocks.usePi.mock.results[0].value.authenticate).not.toHaveBeenCalled();
   });
 
@@ -71,10 +69,6 @@ describe('sign-in while the Pi SDK is still loading', () => {
     const button = signInButton();
     expect(button?.disabled).toBe(false);
 
-    button?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Pi Browser Required',
-    }));
+    expect(page.container.querySelector('[role="alert"]')?.textContent).toContain('Pi Browser was not detected');
   });
 });

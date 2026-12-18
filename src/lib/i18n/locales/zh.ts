@@ -4,9 +4,10 @@
 // enough to upload. translations.ts imports it and re-exports the same API.
 
 import type { Translations } from '../translations';
-import { legalEn } from './en';
+import { legalEn, piSignInEn } from './en';
 
 export const zh: Translations = {
+  piSignIn: piSignInEn,
   nav: {
     hotels: '酒店',
     attractions: '景点',

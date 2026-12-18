@@ -4,9 +4,10 @@
 // enough to upload. translations.ts imports it and re-exports the same API.
 
 import type { Translations } from '../translations';
-import { legalEn } from './en';
+import { legalEn, piSignInEn } from './en';
 
 export const fr: Translations = {
+  piSignIn: piSignInEn,
   nav: {
     hotels: 'Hôtels',
     attractions: 'Attractions',

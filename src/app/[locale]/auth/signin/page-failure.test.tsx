@@ -1,0 +1,163 @@
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type Mounted } from '../../../../../tests/render';
+import { PiProvider } from '@/components/providers/pi-provider';
+import SignInPage from './page';
+
+const m = vi.hoisted(() => ({ locale: 'en', signIn: vi.fn() }));
+vi.mock('next/navigation', () => ({ useParams: () => ({ locale: m.locale }) }));
+vi.mock('next-auth/react', () => ({ signIn: m.signIn }));
+vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
+
+const sdk = {
+  init: vi.fn(), authenticate: vi.fn(), createPayment: vi.fn(), openShareDialog: vi.fn(),
+};
+const network = vi.fn();
+let page: Mounted | undefined;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.locale = 'en';
+  window.Pi = sdk;
+  sdk.authenticate.mockResolvedValue({ accessToken: 'test-token', user: { uid: 'p1', username: 'alice' } });
+  network.mockResolvedValue(new Response(JSON.stringify({ verified: true }), { status: 200 }));
+  vi.stubGlobal('fetch', network);
+});
+
+afterEach(() => {
+  page?.unmount();
+  page = undefined;
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+  delete window.Pi;
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function show() {
+  page = await mount(<PiProvider><SignInPage /></PiProvider>);
+  return page;
+}
+
+async function click(view: Mounted) {
+  const button = view.container.querySelector('button')!;
+  await act(async () => { button.click(); });
+}
+
+function expectReason(view: Mounted, reason: string, retry = 'Try again') {
+  const alert = view.container.querySelector('[role="alert"]');
+  const button = view.container.querySelector('button');
+  expect(alert?.textContent).toBe(reason);
+  expect(alert!.compareDocumentPosition(button!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(button?.textContent).toContain(retry);
+  expect(button?.disabled).toBe(false);
+}
+
+const tokenMessage = 'Pi Network could not verify your sign-in. Start a new sign-in in Pi Browser.';
+const serverMessage = 'Va Travel could not finish signing you in. Check your connection and try again.';
+
+describe('Pi sign-in failure and retry', () => {
+  it('says Pi Browser is not detected if the SDK never appears', async () => {
+    vi.useFakeTimers();
+    delete window.Pi;
+    const view = await show();
+    await act(async () => { await vi.advanceTimersByTimeAsync(25_000); });
+    expectReason(view, 'Pi Browser was not detected. Open Va Travel in Pi Browser to sign in.');
+  });
+
+  it('shows a failed asynchronous Pi SDK initialization', async () => {
+    sdk.init.mockRejectedValue(new Error('initialization detail must stay out of the UI'));
+    // The old provider never handles the rejected init promise. Attach a
+    // handler in the mock so the regression is reported as an assertion.
+    const fail = sdk.init.getMockImplementation()!;
+    sdk.init.mockImplementation(() => { const pending = fail(); void pending.catch(() => {}); return pending; });
+    const view = await show();
+    expectReason(view, 'The Pi sign-in system could not start. Reload this page in Pi Browser.');
+  });
+
+  it('does not spin forever if asynchronous SDK initialization hangs', async () => {
+    vi.useFakeTimers();
+    sdk.init.mockImplementation(() => new Promise(() => {}));
+    const view = await show();
+    await act(async () => { await vi.advanceTimersByTimeAsync(25_000); });
+    expectReason(view, 'The Pi sign-in system could not start. Reload this page in Pi Browser.');
+  });
+
+  it('shows cancelled consent and lets a Pioneer retry', async () => {
+    sdk.authenticate.mockRejectedValueOnce(new Error('User consent cancelled'));
+    m.signIn.mockResolvedValue({ ok: true, error: 'PiVerifyFailed' });
+    const view = await show();
+    await click(view);
+    expectReason(view, 'You cancelled Pi sign-in. You can start it again when you are ready.');
+    expect(network).not.toHaveBeenCalled();
+    await click(view);
+    expectReason(view, tokenMessage);
+  });
+
+  it('shows that Pi could not verify the token', async () => {
+    network.mockResolvedValue(new Response(JSON.stringify({ code: 'PiVerifyFailed' }), { status: 401 }));
+    const view = await show();
+    await click(view);
+    expectReason(view, tokenMessage);
+    expect(m.signIn).not.toHaveBeenCalled();
+  });
+
+  it('lists possible checks without diagnosing KYC when the SDK hides the cause', async () => {
+    m.locale = 'ar';
+    sdk.authenticate.mockRejectedValue(new Error('Authentication failed.'));
+    const view = await show();
+    await click(view);
+    expectReason(view, 'أعِد فتح Va Travel في متصفح Pi لتحديث جلسة المتصفح. قد لا يكون حساب Pi مؤهلاً لاستخدام هذا التطبيق. ربما لم تتمكّن شبكة Pi من التحقق من رمز تسجيل الدخول.', 'حاول مرة أخرى');
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it('shows Pi service unavailability separately from token rejection', async () => {
+    network.mockResolvedValue(new Response(JSON.stringify({ code: 'PiServiceUnavailable' }), { status: 503 }));
+    const view = await show();
+    await click(view);
+    expectReason(view, 'Pi Network is not responding right now. Try again in a moment.');
+  });
+
+  it('shows the Va network or server failure without exposing debug details', async () => {
+    network.mockRejectedValue(new Error('private network diagnostics'));
+    window.history.replaceState(null, '', '/en/auth/signin?debug=1');
+    const view = await show();
+    await click(view);
+    expectReason(view, serverMessage);
+    expect(view.text()).not.toContain('private network diagnostics');
+  });
+
+  it('does not mislabel a deactivated Va account as a Pi KYC failure', async () => {
+    network.mockResolvedValue(new Response(JSON.stringify({ code: 'AccountInactive' }), { status: 403 }));
+    const view = await show();
+    await click(view);
+    expectReason(view, 'Your Va Travel account is inactive. Contact Va Travel support.');
+  });
+
+  it('uses a safe fallback for unexpected NextAuth errors even in debug mode', async () => {
+    m.signIn.mockResolvedValue({ ok: false, error: 'unexpected database diagnostics' });
+    window.history.replaceState(null, '', '/en/auth/signin?debug=1');
+    const view = await show();
+    await click(view);
+    expectReason(view, serverMessage);
+    expect(view.text()).not.toContain('unexpected database diagnostics');
+  });
+
+  it('says when the browser did not keep the session', async () => {
+    m.signIn.mockResolvedValue({ ok: true });
+    network.mockResolvedValueOnce(new Response(JSON.stringify({ verified: true }), { status: 200 }));
+    network.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }));
+    const view = await show();
+    await click(view);
+    expectReason(view, 'Your browser did not keep you signed in. Reopen Va Travel in Pi Browser and try again.');
+  });
+
+  it('shows a timeout as a timeout without guessing a KYC failure', async () => {
+    vi.useFakeTimers();
+    sdk.authenticate.mockImplementation(() => new Promise(() => {}));
+    const view = await show();
+    await click(view);
+    await act(async () => { await vi.advanceTimersByTimeAsync(40_000); });
+    expectReason(view, 'Pi sign-in took too long. Check your connection and try again.');
+  });
+});

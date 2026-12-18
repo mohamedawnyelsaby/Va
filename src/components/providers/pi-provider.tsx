@@ -1,6 +1,7 @@
 // src/components/providers/pi-provider.tsx
 'use client';
 import { isPiSandbox } from '@/lib/pi-network/sandbox';
+import { PiSignInError, readPiSignInFailure, sdkAuthFailure, sdkNotLoadedReason } from '@/lib/pi-network/sign-in-failure';
 
 import { 
   createContext, 
@@ -65,7 +66,7 @@ interface PiSdkAuthResult {
 }
 
 interface PiSDK {
-  init: (config: { version: string; sandbox?: boolean }) => void;
+  init: (config: { version: string; sandbox?: boolean }) => void | Promise<void>;
   authenticate: (
     scopes: string[],
     onIncompletePaymentFound: (payment: PiSdkPayment) => void
@@ -422,7 +423,7 @@ export function PiProvider({ children }: { children: ReactNode }) {
 
     // Returns true once the SDK has been dealt with (initialised, or the init
     // itself failed), false while the script is still on its way.
-    function initializePiSDK(): boolean {
+    function initializePiSDK() {
       if (!mounted || piHandled) {return true;}
 
       // Check if we're in browser
@@ -459,24 +460,33 @@ export function PiProvider({ children }: { children: ReactNode }) {
         
         logger.log('🔧 Initializing Pi SDK...');
         
-        Pi.init({ 
+        // Newer SDK versions initialize asynchronously. Keep the loader
+        // bounded, but still recover if the same init eventually succeeds.
+        giveUpTimer = setTimeout(() => {
+          handleInitFailure(new Error('Pi SDK initialization timed out'));
+        }, FALLBACK_WINDOW_MS);
+        Promise.resolve(Pi.init({
           version: '2.0',
           sandbox: isSandbox,
-        });
-
-        setSdkStatus('available');
-        logger.log('✅ Pi Network SDK initialized successfully');
-        logger.log(`🌍 Environment: ${isSandbox ? 'SANDBOX (TEST MODE)' : 'PRODUCTION'}`);
-
-        // Try to restore session if exists
-        restoreSession();
-
+        })).then(() => {
+          stopPolling();
+          if (!mounted) {return;}
+          setSdkStatus('available');
+          logger.log('✅ Pi Network SDK initialized successfully');
+          logger.log(`🌍 Environment: ${isSandbox ? 'SANDBOX (TEST MODE)' : 'PRODUCTION'}`);
+          restoreSession();
+        }).catch(handleInitFailure);
       } catch (error) {
-        logger.error('❌ Pi SDK initialization failed:', error);
-        setSdkStatus('error');
+        handleInitFailure(error);
       }
 
       return true;
+    }
+
+    function handleInitFailure(error: unknown) {
+      stopPolling();
+      logger.error('❌ Pi SDK initialization failed:', error);
+      if (mounted) {setSdkStatus('error');}
     }
 
     // Covers the fast path: the script finished loading before this effect ran.
@@ -598,16 +608,16 @@ export function PiProvider({ children }: { children: ReactNode }) {
   const authenticate = useCallback(async (scopes: string[] = ['username', 'payments', 'wallet_address']): Promise<PiUser> => {
     // Check rate limit
     if (!securityManager.current.checkRateLimit()) {
-      throw new Error('Too many requests. Please wait a moment.');
+      throw new PiSignInError('PiServerError');
     }
 
     if (sdkStatus !== 'available') {
-      throw new Error('Pi SDK is not available. Please open this app in Pi Browser.');
+      throw new PiSignInError(sdkStatus === 'unavailable' ? sdkNotLoadedReason() : 'PiSdkInitFailed');
     }
 
     const Pi = window.Pi;
     if (!Pi) {
-      throw new Error('Pi SDK not found');
+      throw new PiSignInError('PiSdkInitFailed');
     }
 
     try {
@@ -630,8 +640,8 @@ export function PiProvider({ children }: { children: ReactNode }) {
 
       emitPiStage('Pi.authenticate resolved');
       // Validate authentication response
-      if (!auth?.user?.uid || !auth?.user?.username) {
-        throw new Error('Invalid authentication response');
+      if (!auth?.user?.uid || !auth?.user?.username || typeof auth.accessToken !== 'string' || !auth.accessToken.trim()) {
+        throw new PiSignInError('PiVerifyFailed');
       }
 
       const userData: PiUser = {
@@ -640,49 +650,37 @@ export function PiProvider({ children }: { children: ReactNode }) {
         accessToken: auth.accessToken, // Keep in memory only
       };
 
-      setUser(userData);
-      setIsAuthenticated(true);
-      saveSession(userData);
-
-      logger.log('✅ Authentication successful:', userData.username);
-      
-      // Verify with backend (critical for security)
+      // Do not mark the client signed in until Va verifies the Pi token.
       try {
         emitPiStage('backend verify sent');
         const verifyResponse = await fetch('/api/auth/pi/verify', {
           method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ 
-            accessToken: auth.accessToken,
-            uid: userData.uid, 
-          }),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accessToken: auth.accessToken, uid: userData.uid }),
         });
-
         emitPiStage(`backend verify HTTP ${verifyResponse.status}`);
+        const result = await verifyResponse.json();
         if (!verifyResponse.ok) {
-          throw new Error('Backend verification failed');
+          throw new PiSignInError(readPiSignInFailure(result?.code));
         }
-
-        await verifyResponse.json();
+        if (result?.verified !== true) {throw new PiSignInError('PiServerError');}
         emitPiStage('backend verify body read');
-        logger.log('✅ Backend verification successful');
-        
       } catch (error) {
         logger.error('❌ Backend verification failed:', error);
-        // Backend rejected this Pi auth — don't leave the user optimistically
-        // authenticated on the client while the server disagrees.
-        clearSession();
-        throw new Error('Authentication verification failed');
+        throw error instanceof PiSignInError ? error : new PiSignInError('PiServerError');
       }
+
+      setUser(userData);
+      setIsAuthenticated(true);
+      saveSession(userData);
+      logger.log('✅ Authentication successful:', userData.username);
 
       return userData;
 
     } catch (error) {
       logger.error('❌ Authentication failed:', error);
       clearSession();
-      throw error;
+      throw error instanceof PiSignInError ? error : new PiSignInError(sdkAuthFailure(error));
     }
   }, [sdkStatus, saveSession, clearSession, handleIncompletePayment]);
 

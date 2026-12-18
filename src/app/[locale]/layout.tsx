@@ -12,6 +12,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Script from 'next/script';
+import { Analytics } from '@vercel/analytics/next';
 import { notFound } from 'next/navigation';
 import '../globals.css';
 import '../legacy-tokens.css';
@@ -178,6 +179,7 @@ export default async function LocaleLayout({
           </div>
           <BottomNav locale={locale} />
         </Providers>
+        <Analytics />
         <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" />
       </body>
     </html>

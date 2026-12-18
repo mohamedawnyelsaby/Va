@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { clampInt } from '@/lib/api-utils';
+import { REAL_LISTING_WHERE } from '@/lib/catalog';
 import { logger } from '@/lib/logger';
 
 // Mark as dynamic to prevent static generation
@@ -19,7 +20,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const searchParams = request.nextUrl.searchParams;
-    const query = searchParams.get('q') || '';
+    // FIX: `q` had no upper bound and was echoed back in the response, so a
+    // 20,000 character query produced a 20,000 character response and a LIKE
+    // pattern of that length against four tables. Clamped the same way
+    // /api/cities clamps its search term.
+    const query = (searchParams.get('q') || '').slice(0, 100);
     const type = searchParams.get('type');
     const limit = clampInt(searchParams.get('limit'), 10, 1, 50);
 
@@ -89,6 +94,10 @@ export async function GET(request: NextRequest) {
     if (!type || type === 'cities' || type === 'all') {
       results.cities = await prisma.city.findMany({
         where: {
+          // FIX: a city is a destination only when it has at least one real,
+          // bookable hotel (the rule /api/cities applies), so search cannot
+          // offer a city the cities list leaves out.
+          hotels: { some: { ...REAL_LISTING_WHERE } },
           OR: [
             { name: searchQuery },
             { country: searchQuery },

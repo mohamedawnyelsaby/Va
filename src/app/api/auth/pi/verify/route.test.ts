@@ -64,6 +64,7 @@ describe('POST /api/auth/pi/verify', () => {
     m.verifyPiUser.mockRejectedValue(new Error('Invalid Pi access token'));
     const res = await call();
     expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ code: 'PiVerifyFailed' });
     expect(m.captureException).not.toHaveBeenCalled();
   });
 
@@ -71,6 +72,7 @@ describe('POST /api/auth/pi/verify', () => {
     m.verifyPiUser.mockRejectedValue(new Error('Pi service unavailable'));
     const res = await call();
     expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ code: 'PiServiceUnavailable' });
     expect(m.captureException).not.toHaveBeenCalled();
   });
 
@@ -78,6 +80,7 @@ describe('POST /api/auth/pi/verify', () => {
     m.verifyPiUser.mockRejectedValue(new Error('boom'));
     const res = await call();
     expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: 'PiServerError' });
     expect(m.captureException).toHaveBeenCalledTimes(1);
   });
 
@@ -86,6 +89,7 @@ describe('POST /api/auth/pi/verify', () => {
     m.userFindUnique.mockResolvedValue({ isActive: false });
     const res = await call();
     expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'AccountInactive' });
     expect(m.txUpsert).not.toHaveBeenCalled();
   });
 

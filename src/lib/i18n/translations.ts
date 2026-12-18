@@ -1,3 +1,4 @@
+import type { PiSignInFailure } from '@/lib/pi-network/sign-in-failure';
 // PATH: src/lib/i18n/translations.ts
 // Complete translations for all supported locales
 
@@ -115,7 +116,14 @@ export interface LegalCopy {
   };
 }
 
+export interface PiSignInCopy {
+  title: string;
+  retry: string;
+  failure: Record<PiSignInFailure, string>;
+}
+
 export interface Translations {
+  piSignIn: PiSignInCopy;
   // Nav
   nav: {
     hotels: string;

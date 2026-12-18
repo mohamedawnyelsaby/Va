@@ -3,7 +3,7 @@
 // The ar strings, split out of ../translations.ts so the file stays small
 // enough to upload. translations.ts imports it and re-exports the same API.
 
-import type { LegalCopy, Translations } from '../translations';
+import type { LegalCopy, PiSignInCopy, Translations } from '../translations';
 
 export const legalAr: LegalCopy = {
   privacy: {
@@ -232,7 +232,25 @@ export const legalAr: LegalCopy = {
   },
 };
 
+const piSignInAr: PiSignInCopy = {
+  title: 'تعذّر تسجيل الدخول',
+  retry: 'حاول مرة أخرى',
+  failure: {
+    PiBrowserNotDetected: 'لم يتم اكتشاف متصفح Pi. افتح Va Travel في متصفح Pi لتسجيل الدخول.',
+    PiSdkInitFailed: 'تعذّر تشغيل نظام تسجيل الدخول إلى Pi. أعد تحميل هذه الصفحة في متصفح Pi.',
+    PiCancelled: 'ألغيت تسجيل الدخول إلى Pi. يمكنك المحاولة مجدداً عندما تكون جاهزاً.',
+    PiSdkRejected: 'أعِد فتح Va Travel في متصفح Pi لتحديث جلسة المتصفح. قد لا يكون حساب Pi مؤهلاً لاستخدام هذا التطبيق. ربما لم تتمكّن شبكة Pi من التحقق من رمز تسجيل الدخول.',
+    PiVerifyFailed: 'تعذّر على شبكة Pi التحقق من تسجيل دخولك. ابدأ تسجيل الدخول من جديد في متصفح Pi.',
+    PiServiceUnavailable: 'شبكة Pi لا تستجيب الآن. حاول مرة أخرى بعد قليل.',
+    PiServerError: 'تعذّر على Va Travel إكمال تسجيل دخولك. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',
+    AccountInactive: 'حسابك في Va Travel غير نشط. تواصل مع دعم Va Travel.',
+    PiSessionMissing: 'لم يحتفظ متصفحك بجلسة تسجيل الدخول. أعِد فتح Va Travel في متصفح Pi وحاول مرة أخرى.',
+    PiTimedOut: 'استغرق تسجيل الدخول إلى Pi وقتاً طويلاً. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.',
+  },
+};
+
 export const ar: Translations = {
+  piSignIn: piSignInAr,
   nav: {
     hotels: 'الفنادق',
     attractions: 'المعالم',

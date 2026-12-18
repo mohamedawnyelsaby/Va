@@ -18,6 +18,7 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import { prisma } from '@/lib/db';
 import { captureException } from '@/lib/monitoring/sentry';
 import { verifyPiUser } from '@/lib/pi-network/platform-api';
+import { piVerificationFailure, PiSignInError } from '@/lib/pi-network/sign-in-failure';
 import { getVerifiedToken, rememberVerifiedToken } from '@/lib/pi-network/verified-token-cache';
 import { logger } from '@/lib/logger';
 import { sessionVersion } from '@/lib/auth/session-version';
@@ -113,11 +114,7 @@ export const authOptions: NextAuthOptions = {
         } catch (e) {
           // Pi API failure/timeout: fail closed, never fall back to the client.
           logger.error('[auth] Pi verification failed:', e instanceof Error ? e.message : e);
-          // Pi down / slow / rate limited is transient and not the user's
-          // fault: report it distinctly from a rejected token.
-          throw new Error(
-            e instanceof Error && e.message === 'Pi service unavailable' ? 'PiServerError' : 'PiVerifyFailed'
-          );
+          throw new PiSignInError(piVerificationFailure(e));
         }
 
         if (!piUid || piUid !== credentials.uid) {
