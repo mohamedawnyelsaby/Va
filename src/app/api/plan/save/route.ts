@@ -19,17 +19,19 @@ export async function POST(request: NextRequest) {
   const limited = await checkRateLimit(request, 'search');
   if (limited) {return limited;}
 
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
-
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'invalid_plan' }, { status: 400 });
-  }
-  const { plan } = parsed.data;
-
   try {
+    // getServerSession can read the database, so it lives inside the try: a
+    // database outage answers JSON 500 instead of a non-JSON crash.
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
+
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'invalid_plan' }, { status: 400 });
+    }
+    const { plan } = parsed.data;
+
     const trip = await prisma.trip.create({
       data: {
         userId,

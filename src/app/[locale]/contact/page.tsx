@@ -1,6 +1,8 @@
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { localeDirection } from '@/lib/i18n/locales';
 import { legalCopy } from '@/lib/i18n/translations';
+import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 // PATH: src/app/[locale]/contact/page.tsx
 
 // The address is the one dynamic value on this page, so it stays in
@@ -8,6 +10,11 @@ import { legalCopy } from '@/lib/i18n/translations';
 // own copy. <bdi> keeps a Latin address inside an Arabic sentence reading
 // left-to-right, with the sentence's full stop where it belongs.
 const EMAIL_TOKEN = '{email}';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMetadata({ locale, path: '/contact', page: 'contact' });
+}
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

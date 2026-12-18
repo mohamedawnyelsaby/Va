@@ -11,6 +11,7 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { captureMessage } from '@/lib/monitoring/sentry';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { chargeAiBudget } from '@/lib/ai/daily-ceiling';
 import { todayIn } from '@/lib/ai/travel-prompt';
 import { briefSchema, daysBetween, type PlanDocument } from '@/lib/plan/schema';
 import { FAILURE_STATUS, aiConfigured, generatePlan } from '@/lib/plan/generate';
@@ -36,6 +37,28 @@ export interface GenerateResponse {
 export async function POST(request: NextRequest) {
   const limited = await checkRateLimit(request, 'plan');
   if (limited) {return limited;}
+
+  // The same shared daily ceiling as /api/ai/travel: a plan costs up to 3000
+  // output tokens on the owner's key, and 8 an hour per IP is no bound at all
+  // when the IP rotates. Refused before any provider work, and it says what it
+  // is rather than reading like an outage.
+  const budget = await chargeAiBudget('plan');
+  if (!budget.allowed) {
+    return NextResponse.json(
+      {
+        error: 'ai_budget_exhausted',
+        message: `The app's daily AI budget (${budget.ceiling} output tokens) is used up. It resets at ${budget.resetAt.toISOString()}. This is a spending cap, not an outage.`,
+        resetAt: budget.resetAt.toISOString(),
+        limit: budget.ceiling,
+      },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, Math.ceil((budget.resetAt.getTime() - Date.now()) / 1000))),
+        },
+      }
+    );
+  }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

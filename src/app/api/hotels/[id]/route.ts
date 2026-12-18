@@ -52,7 +52,7 @@ export async function PATCH(
     const guard = await requireAdmin();
     if ('response' in guard) {return guard.response;}
 
-    const data = hotelUpdateSchema.parse(await request.json());
+    const data = hotelUpdateSchema.parse(await request.json().catch(() => null));
     const { roomTypes, ...rest } = data;
 
     const updateData: Prisma.HotelUpdateInput = { ...rest };

@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
     logger.log(`[${requestId}] 🔐 Pi verification request from ${clientIp}`);
 
     // Parse and validate request body
-    const body = await request.json();
-    const { accessToken, uid } = body;
+    const body = await request.json().catch(() => null);
+    const { accessToken, uid } = body ?? {};
 
     // Input validation
     if (!accessToken || typeof accessToken !== 'string') {

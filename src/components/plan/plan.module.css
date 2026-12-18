@@ -76,6 +76,9 @@
 .seg { display: flex; gap: 6px; flex-wrap: wrap; }
 .segBtn { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--bd2); background: transparent; color: var(--td); font: inherit; font-size: .78rem; cursor: pointer; }
 .segOn { background: var(--g); border-color: var(--g); color: #060610; font-weight: 600; }
+/* Light theme only: --g is the darkened #816819 there, and #060610 on it is 3.8:1
+   at 13px. White on the same fill is 5.3:1. Dark theme keeps its dark text (7.7:1). */
+[data-theme="light"] .segOn { color: #fff; }
 .wide { width: 100%; min-height: 50px; border-radius: var(--rM); border: 0; background: var(--gf); color: #1a1400; font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; }
 .wide:disabled { opacity: .55; cursor: not-allowed; }
 .formNote { font-size: .72rem; color: var(--tm); line-height: 1.6; margin: 0; text-align: center; }

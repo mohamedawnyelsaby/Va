@@ -8,6 +8,7 @@ import { ListingMedia } from '@/components/ui/ListingMedia';
 import { formatCurrency } from '@/lib/utils';
 import { VG } from '@/lib/tokens';
 import { t } from '@/lib/i18n/translations';
+import { arabicResultUnit } from '@/lib/i18n/formatters';
 
 const isAr = (locale: string) => locale === 'ar';
 
@@ -151,6 +152,7 @@ function SearchContent() {
 
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [localQuery, setLocalQuery] = useState(query);
   const [currentQuery, setCurrentQuery] = useState(query);
 
@@ -161,11 +163,17 @@ function SearchContent() {
   const doSearch = async (q: string) => {
     if (q.length < 2) {return;}
     setLoading(true);
+    setFailed(false);
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&type=all&limit=8`);
+      // A refused or broken search used to look like "no results": res.ok was
+      // never checked, the error body was stored as if it were results, and the
+      // page below (which only renders when results !== null) stayed blank. Say
+      // that the search failed instead of showing an empty page.
+      if (!res.ok) {throw new Error(`HTTP ${res.status}`);}
       const data = await res.json();
       setResults(data);
-    } catch { setResults(null); } finally { setLoading(false); }
+    } catch { setResults(null); setFailed(true); } finally { setLoading(false); }
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -235,6 +243,17 @@ function SearchContent() {
           </div>
         )}
 
+        {!loading && failed && currentQuery && (
+          <div role="alert" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
+            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>
+              {ar ? 'تعذّر إجراء البحث' : 'Search is unavailable'}
+            </div>
+            <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>
+              {ar ? 'حدث خطأ أثناء البحث. حاول مرة أخرى.' : 'Something went wrong while searching. Please try again.'}
+            </p>
+          </div>
+        )}
+
         {!loading && results && currentQuery && results.catalogueOpen === false && (
           <p role="status" aria-live="polite" style={{ color: 'var(--vg-text-3)', marginBottom: '1rem' }}>
             {ar ? 'قوائم الفنادق والحجوزات غير متاحة حالياً.' : 'Hotel listings and bookings are not open yet.'}
@@ -245,9 +264,11 @@ function SearchContent() {
           <>
             <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-3)', marginBottom: '2rem' }}>
               {total > 0
-                ? sr.resultsTemplate.split(/(\{count\}|\{query\})/).map((part, i) => {
+                ? sr.resultsTemplate.split(/(\{count\}|\{query\}|\{unit\})/).map((part, i) => {
                     if (part === '{count}') {return <span key={i} style={{ color: 'var(--vg-gold)', fontFamily: 'var(--font-space-mono)' }}>{total}</span>;}
                     if (part === '{query}') {return <span key={i} style={{ color: 'var(--vg-text-2)' }}>{currentQuery}</span>;}
+                    // Arabic agrees the noun with the number (3 نتائج, 11 نتيجة).
+                    if (part === '{unit}') {return arabicResultUnit(total);}
                     return part;
                   })
                 : sr.noResultsTemplate.replace('{query}', currentQuery)
@@ -278,7 +299,7 @@ function SearchContent() {
                     <div className="vg-feat-icon" style={{ width: '28px', height: '28px' }}><Icon size={12} /></div>
                     <div className="vg-overline" style={{ margin: 0 }}>{label}</div>
                     <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: 'var(--vg-text-3)', marginInlineStart: 'auto' }}>
-                      {sr.foundTemplate.replace('{count}', String(items.length))}
+                      {sr.foundTemplate.replace('{count}', String(items.length)).replace('{unit}', arabicResultUnit(items.length))}
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>

@@ -15,7 +15,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { logger } from '@/lib/logger';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -102,7 +101,7 @@ export async function GET(request: NextRequest) {
       if (limited) {return limited;}
     }
 
-    const [connection, hotel, city, attraction, restaurant, user, booking, favorite] = await Promise.all([
+    const [connection, hotel, city, attraction, restaurant, user, booking, favorite, payment, paymentEvent, trip, review, preference, securityLog, auditLog] = await Promise.all([
       probe(() => prisma.$queryRaw`SELECT 1`),
       probe(() => prisma.hotel.findFirst()),
       probe(() => prisma.city.findFirst()),
@@ -111,12 +110,24 @@ export async function GET(request: NextRequest) {
       probe(() => prisma.user.findFirst({ select: { id: true } })),
       probe(() => prisma.booking.findFirst()),
       probe(() => prisma.favorite.findFirst()),
+      // The refund workflow and the payment idempotency key live on Payment,
+      // and the tables below are read on paths a database missing them would
+      // break silently (refunds, saved plans, reviews, security audit).
+      // findFirst() with no select reads every column, so a column that is
+      // missing answers P2022 instead of "healthy".
+      probe(() => prisma.payment.findFirst()),
+      probe(() => prisma.paymentEvent.findFirst()),
+      probe(() => prisma.trip.findFirst()),
+      probe(() => prisma.review.findFirst()),
+      probe(() => prisma.preference.findFirst()),
+      probe(() => prisma.securityLog.findFirst()),
+      probe(() => prisma.auditLog.findFirst()),
     ]);
     // `user` selects only the id on purpose (no personal data is read), so also
     // check the two columns added later by name.
     const userColumns = await probe(() => prisma.user.findFirst({ select: { resetTokenHash: true, resetTokenExpiry: true } }));
 
-    const probes = { connection, hotel, city, attraction, restaurant, user, userColumns, booking, favorite };
+    const probes = { connection, hotel, city, attraction, restaurant, user, userColumns, booking, favorite, payment, paymentEvent, trip, review, preference, securityLog, auditLog };
     const allOk = Object.values(probes).every((v) => v === 'ok');
     return NextResponse.json(
       wantsProbe

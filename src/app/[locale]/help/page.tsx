@@ -1,7 +1,15 @@
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { localeDirection } from '@/lib/i18n/locales';
 import { legalCopy } from '@/lib/i18n/translations';
+import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 // PATH: src/app/[locale]/help/page.tsx
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMetadata({ locale, path: '/help', page: 'help' });
+}
+
 export default async function HelpPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const copy = legalCopy(locale).help;

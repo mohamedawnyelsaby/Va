@@ -36,15 +36,17 @@ function fkField(itemType: ItemType): 'hotelId' | 'attractionId' | 'restaurantId
 }
 
 export async function GET(request: NextRequest) {
-  const guard = await requireUser();
-  if ('response' in guard) {return guard.response;}
-  const { userId } = guard;
-
-  const { searchParams } = request.nextUrl;
-  const itemId = searchParams.get('itemId');
-  const itemTypeRaw = searchParams.get('itemType');
-
   try {
+    // The guard reads the session, and the session can hit the database: keep
+    // it inside the try so an outage answers JSON 500 instead of a bare crash.
+    const guard = await requireUser();
+    if ('response' in guard) {return guard.response;}
+    const { userId } = guard;
+
+    const { searchParams } = request.nextUrl;
+    const itemId = searchParams.get('itemId');
+    const itemTypeRaw = searchParams.get('itemType');
+
     // Single-item check, used by detail pages to render the heart state.
     if (itemId && itemTypeRaw) {
       if (!ITEM_TYPES.includes(itemTypeRaw as ItemType)) {

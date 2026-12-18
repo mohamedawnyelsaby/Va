@@ -130,7 +130,8 @@ export const ja: Translations = {
       btn: '購読',
     },
     copyright: 'Va Travel. All rights reserved.',
-    poweredBy: 'π Pi Network搭載',
+    poweredBy: 'Pi Network™ で動作',
+    piNotice: 'Pi Network は Pi Community Company の商標です。',
     aiPowered: 'AI搭載',
   },
   profile: {
@@ -193,6 +194,7 @@ export const ja: Translations = {
   },
   aiCards: {
     langName: 'Japanese',
+    signInRequired: 'AI機能を使うにはPiでサインインしてください。',
     moodTitle: '感情AIコンシェルジュ',
     moodSub: '今の気分を教えてください — AIが最適な旅先を見つけます。',
     moodPlaceholder: '自由に気分を入力…',
@@ -212,8 +214,8 @@ export const ja: Translations = {
     predict: '予測する',
     priceAnalyzing: 'AIが価格パターンを分析しています…',
     priceErrorTemplate: '最適な予約時期：{bestIdx}日後 — 最大{saving}%お得。',
-    voiceTitle: '音声AI翻訳',
-    voiceSub: '話す、または入力するとAIが即座に翻訳します。',
+    voiceTitle: 'AI翻訳',
+    voiceSub: 'テキストを入力すると、AIがすぐに翻訳します。',
     speak: '話す',
     translatePlaceholder: 'または翻訳したいテキストを入力…',
     translateBtn: '翻訳する',

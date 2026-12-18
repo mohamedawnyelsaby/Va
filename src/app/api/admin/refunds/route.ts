@@ -58,36 +58,43 @@ const bodySchema = z.discriminatedUnion('action', [
 ]);
 
 export async function GET(request: NextRequest) {
-  const guard = await requireAdmin();
-  if ('response' in guard) {return guard.response;}
+  try {
+    // requireAdmin reads the role from the database, so it lives inside the
+    // try: a database outage answers JSON 500 instead of a non-JSON crash.
+    const guard = await requireAdmin();
+    if ('response' in guard) {return guard.response;}
 
-  const parsed = querySchema.safeParse({ state: request.nextUrl.searchParams.get('state') ?? undefined });
-  if (!parsed.success) {return NextResponse.json({ error: 'Invalid state' }, { status: 400 });}
+    const parsed = querySchema.safeParse({ state: request.nextUrl.searchParams.get('state') ?? undefined });
+    if (!parsed.success) {return NextResponse.json({ error: 'Invalid state' }, { status: 400 });}
 
-  const where =
-    parsed.data.state === 'requested'
-      ? { refundRequestedAt: { not: null }, refundedAt: null, refundProcessingAt: null }
-      : parsed.data.state === 'processing'
-        ? { refundProcessingAt: { not: null }, refundedAt: null }
-        : parsed.data.state === 'refunded'
-          ? { refundedAt: { not: null } }
-          : { refundRequestedAt: { not: null } };
+    const where =
+      parsed.data.state === 'requested'
+        ? { refundRequestedAt: { not: null }, refundedAt: null, refundProcessingAt: null }
+        : parsed.data.state === 'processing'
+          ? { refundProcessingAt: { not: null }, refundedAt: null }
+          : parsed.data.state === 'refunded'
+            ? { refundedAt: { not: null } }
+            : { refundRequestedAt: { not: null } };
 
-  const payments = await prisma.payment.findMany({
-    where,
-    orderBy: { refundRequestedAt: 'asc' },
-    take: 100,
-    select: {
-      id: true, status: true, amount: true, piTxid: true, bookingId: true,
-      refundRequestedAt: true, refundProcessingAt: true, refundedAt: true,
-      refundReason: true, refundTxid: true, refundedBy: true,
-      user: { select: { id: true, email: true, piUsername: true } },
-      booking: { select: { bookingCode: true, itemName: true } },
-      events: { orderBy: { createdAt: 'asc' }, select: { fromStatus: true, toStatus: true, actor: true, reason: true, createdAt: true } },
-    },
-  });
+    const payments = await prisma.payment.findMany({
+      where,
+      orderBy: { refundRequestedAt: 'asc' },
+      take: 100,
+      select: {
+        id: true, status: true, amount: true, piTxid: true, bookingId: true,
+        refundRequestedAt: true, refundProcessingAt: true, refundedAt: true,
+        refundReason: true, refundTxid: true, refundedBy: true,
+        user: { select: { id: true, email: true, piUsername: true } },
+        booking: { select: { bookingCode: true, itemName: true } },
+        events: { orderBy: { createdAt: 'asc' }, select: { fromStatus: true, toStatus: true, actor: true, reason: true, createdAt: true } },
+      },
+    });
 
-  return NextResponse.json({ count: payments.length, payments });
+    return NextResponse.json({ count: payments.length, payments });
+  } catch (error) {
+    logger.error('[admin/refunds] could not list refunds:', error);
+    return NextResponse.json({ error: 'Failed to load refunds' }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {

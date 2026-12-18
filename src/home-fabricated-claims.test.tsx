@@ -96,7 +96,7 @@ describe('the home page shows no invented carbon figure', () => {
   it('renders the AI features in Arabic without a calculator', async () => {
     const text = await renderHome('ar', 'مميزات الذكاء الاصطناعي الحصرية');
 
-    expect(text).toContain('مستشار AI العاطفي');
+    expect(text).toContain('مستشار المزاج بالذكاء الاصطناعي');
     expect(text).not.toContain('مخطط الميزانية الذكي');
 
     for (const pattern of CARBON_AR) {

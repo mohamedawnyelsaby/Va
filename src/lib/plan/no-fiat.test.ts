@@ -10,6 +10,7 @@ const PLANNER_UI = [
   'src/components/plan/PlanView.tsx',
   'src/components/plan/PlanScreen.tsx',
   'src/components/plan/words.ts',
+  'src/lib/plan/display.ts',
   'src/app/[locale]/plan/page.tsx',
   'src/app/[locale]/t/[token]/page.tsx',
 ];

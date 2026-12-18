@@ -1,5 +1,7 @@
 {
   "framework": "nextjs",
+  "installCommand": "env -u npm_config_cache_dir PRISMA_HIDE_UPDATE_MESSAGE=1 npm install",
+  "buildCommand": "env -u npm_config_cache_dir PRISMA_HIDE_UPDATE_MESSAGE=1 npm run build",
   "regions": [
     "dub1"
   ],

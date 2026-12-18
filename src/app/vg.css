@@ -78,6 +78,12 @@
     height: 1px;
     background: linear-gradient(to right, var(--vg-gold), transparent);
     flex-shrink: 0;}
+/* Arabic: the rule above keeps the overline left-to-right (mono font, Latin
+   tracking), so the dash sat on the left of the Arabic label and the whole label
+   started at the left edge. Reversing the flex order puts the dash on the right,
+   where the line starts being read. */
+[data-locale="ar"] .vg-overline{flex-direction: row-reverse;}
+[data-locale="ar"] .vg-overline::before{background: linear-gradient(to left, var(--vg-gold), transparent);}
 
 .vg-btn-primary{position: relative;
     display: inline-flex;
@@ -117,7 +123,9 @@
 
 .vg-btn-primary:active{transform: translateY(0);}
 
-[data-theme="light"] .vg-btn-primary{color: #FDFCF9;}
+/* Light theme fills this button with --vg-gold-fill (#D9A920); near-white text on it
+   was 2.1:1. The dark theme's own #09080F on that fill is 9.2:1. */
+[data-theme="light"] .vg-btn-primary{color: #09080F;}
 
 .vg-btn-outline{position: relative;
     display: inline-flex;
@@ -302,6 +310,11 @@
     contain: layout style;}
 
 .vg-desktop-footer{display: block;}
+
+/* The AI chat page is a fixed, full-height column, so <main> collapses to 0px
+   and the footer would start at the top of the viewport, behind (and before this
+   rule, over) the chat. That page has no footer. */
+main:has(> .ai-chat-page) + .vg-desktop-footer{display: none;}
 
 @media (max-width: 768px){
 .vg-desktop-footer{display: none !important;}

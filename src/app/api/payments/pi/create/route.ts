@@ -24,6 +24,7 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { captureException } from '@/lib/monitoring/sentry';
 import { toPiAmount } from '@/lib/pricing';
+import { checkInIsTooOld } from '@/lib/api-utils';
 import { validateMemo, validatePaymentAmount } from '@/lib/pi-network/platform-api';
 import { isActiveStatus } from '@/lib/payments/state-machine';
 
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
     const userLimited = await checkRateLimit(request, 'payment', userId);
     if (userLimited) {return userLimited;}
 
-    const { bookingId } = bodySchema.parse(await request.json());
+    const { bookingId } = bodySchema.parse(await request.json().catch(() => null));
 
     const rawKey = request.headers.get('idempotency-key');
     if (rawKey !== null && !IDEMPOTENCY_KEY.test(rawKey)) {
@@ -105,6 +106,13 @@ export async function POST(request: NextRequest) {
         { error: 'This booking cannot be paid in its current state' },
         { status: 409 }
       );
+    }
+    // A stay whose check-in has already passed can no longer be sold (see
+    // POST /api/bookings), so it must not be paid for either. Without this a
+    // booking left behind in 'pending' could be paid days later, for nights the
+    // guest has already missed - and the refund path refuses exactly those.
+    if (checkInIsTooOld(booking.startDate)) {
+      return NextResponse.json({ error: 'This stay has already started' }, { status: 409 });
     }
     // Only a still-unlinked 'pending' payment may be reused; any other active
     // payment (created / approved / completed) means this booking is taken.

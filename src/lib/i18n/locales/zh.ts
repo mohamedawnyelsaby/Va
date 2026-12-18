@@ -130,7 +130,8 @@ export const zh: Translations = {
       btn: '订阅',
     },
     copyright: 'Va Travel. 保留所有权利。',
-    poweredBy: '由 π Pi Network 驱动',
+    poweredBy: '在 Pi Network™ 上运行',
+    piNotice: 'Pi Network 是 Pi Community Company 的商标。',
     aiPowered: 'AI驱动',
   },
   profile: {
@@ -193,6 +194,7 @@ export const zh: Translations = {
   },
   aiCards: {
     langName: 'Chinese',
+    signInRequired: '请使用 Pi 登录以使用 AI 功能。',
     moodTitle: '情感AI管家',
     moodSub: '告诉我您的心情——AI为您找到理想的目的地。',
     moodPlaceholder: '或自由描述您的心情…',
@@ -212,8 +214,8 @@ export const zh: Translations = {
     predict: '预测',
     priceAnalyzing: 'AI正在分析价格趋势…',
     priceErrorTemplate: '最佳预订时机：{bestIdx}天后——最高可省{saving}%。',
-    voiceTitle: '语音AI翻译',
-    voiceSub: '说话或输入文字——AI即时翻译。',
+    voiceTitle: 'AI 翻译',
+    voiceSub: '输入文字，AI 即时翻译。',
     speak: '说话',
     translatePlaceholder: '或输入要翻译的文字…',
     translateBtn: '翻译',

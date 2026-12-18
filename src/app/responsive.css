@@ -83,6 +83,10 @@ img, video { max-width: 100%; }
   text-align: center;
   line-height: 1.2;
 }
+/* Arabic only: at 9.6px Cairo's own line box is 18px, and the 1.2 above (11.52px)
+   cut the descenders off every tab label (clientHeight 12 vs scrollHeight 14).
+   `normal` takes the height from the font, so it stays right if the font changes. */
+html[lang="ar"] .bnav .bni > span:not(.bico) { line-height: normal; }
 
 /* Typing on a phone (AI chat): the keyboard replaces the nav bar, like chat apps do */
 html[data-kb="open"] .bnav { display: none; }

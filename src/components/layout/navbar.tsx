@@ -21,6 +21,13 @@ const LANGS: Array<{ code: string; flag: string; label: string }> = [
 
 type NotificationItem = { id: number; icon: string; title: string; body: string; unread: boolean };
 
+// Screen-reader labels for the controls whose visible content is an icon only.
+// English and Arabic are the locales the app serves; anything else reads English.
+const A11Y: Record<string, { themeToggle: string }> = {
+  en: { themeToggle: 'Toggle dark / light mode' },
+  ar: { themeToggle: 'تبديل الوضع الداكن / الفاتح' },
+};
+
 // There is no notifications API/table yet. This used to return three fake
 // "unread" entries built from marketing ticker text, so every visitor (signed
 // in or not) saw a red "3" badge for things that were never sent to them.
@@ -64,7 +71,9 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
     if (code === locale) { setLangOpen(false); return; }
     const segments = pathname.split('/');
     segments[1] = code; // segments[0] is '' before the leading slash
-    window.location.href = segments.join('/') || `/${code}`;
+    // usePathname() carries no query string, so /en/search?q=paris used to land
+    // on /ar/search with the search dropped. Keep whatever the visitor had.
+    window.location.href = (segments.join('/') || `/${code}`) + window.location.search;
   }
 
   return (
@@ -149,13 +158,11 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           <span aria-hidden>π</span> <span className="pill-txt">{pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}</span>
         </Link>
 
-        <div
+        <button
+          type="button"
           className="tgl"
           onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          role="button"
-          aria-label="Toggle dark / light mode"
-          tabIndex={0}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') {setTheme(isDark ? 'light' : 'dark');} }}
+          aria-label={A11Y[locale]?.themeToggle ?? A11Y.en.themeToggle}
         />
       </div>
     </header>

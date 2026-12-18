@@ -30,6 +30,11 @@
 .htag { display: inline-flex; align-items: center; gap: 7px; background: var(--gdim); border: 1px solid var(--gglow); color: var(--g); border-radius: 99px; padding: 6px 14px; font-size: .72rem; font-weight: 700; margin-bottom: 18px; }
 .heroTitle { font-family: var(--font-ar); font-weight: 900; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.15; margin-bottom: .9rem; }
 [dir="ltr"] .heroTitle { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2.4rem, 7vw, 4.2rem); }
+/* Arabic only: Cairo's own line box is ~1.87em, so the 1.15 above made the h1 box
+   shorter than its text (42px box vs 54px of text at 390, 68 vs 86 at 1280) and the
+   ascenders painted outside it. `normal` takes the height from the font, so it
+   follows Cairo instead of a number that has to be re-tuned. English keeps 1.15. */
+[dir="rtl"] .heroTitle { line-height: normal; }
 .heroTitle em { font-style: normal; color: var(--g); }
 [dir="ltr"] .heroTitle em { font-style: italic; }
 .heroSub { font-size: .92rem; color: var(--td); margin-bottom: 1.8rem; line-height: 1.9; max-width: 480px; }

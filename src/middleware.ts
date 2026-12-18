@@ -15,6 +15,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
+import { HIDDEN_SLUGS } from '@/lib/features';
+import { isKnownPageSegment } from '@/lib/routes';
 import { hostPiNetwork } from '@/lib/security/deployment';
 import {
   classifyApi,
@@ -195,6 +197,45 @@ export async function middleware(request: NextRequest) {
 
     url.pathname = `/${detectedLocale}${pathname}`;
     return NextResponse.redirect(url);
+  }
+
+  // ✅ A path the app does not have answers 404 here, inside the locale layout.
+  //
+  // It cannot be left to notFound() in the page. Every route streams through
+  // [locale]/loading.tsx, so a notFound() thrown while rendering reaches the
+  // visitor after the 200 shell has already been sent, and the status can no
+  // longer be changed (measured: a page that calls notFound() answers 200). A
+  // path that matches no route at all does get a 404, but Next serves it
+  // outside this layout: a blank page with no header, no footer and an empty
+  // lang, English under /ar. Middleware runs before the response starts, so the
+  // status is decided here and the visitor still gets the app's own 404 page,
+  // in the URL's language, inside the layout.
+  //
+  // unlocalizedPath is the path with the locale and any trailing slash removed
+  // (see the top of this function); '/' is the home page.
+  const pathLocale = pathname.split('/')[1];
+  const pageSegment = unlocalizedPath.split('/')[1] ?? '';
+  const answerNotFound = () => {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${pathLocale}/404`;
+    return NextResponse.rewrite(url, { status: 404 });
+  };
+
+  if (unlocalizedPath !== '/' && !isKnownPageSegment(pageSegment)) {
+    return answerNotFound();
+  }
+
+  // A page whose content does not exist answers 404 with that status too. Two
+  // cases, both pages that render a "not found" state and used to answer 200:
+  //  - a vertical that is switched off (src/lib/features.ts): the segment
+  //    layouts already call notFound(), which cannot set the status;
+  //  - any hotel detail URL while the catalogue is closed: /api/hotels/<id>
+  //    already answers 404 for every id (see the gate above), so there is no
+  //    row behind the page.
+  const catalogueOpen = process.env.CATALOG_OPEN === 'true';
+  if (HIDDEN_SLUGS.includes(pageSegment)) {return answerNotFound();}
+  if (!catalogueOpen && pageSegment === 'hotels' && unlocalizedPath !== '/hotels') {
+    return answerNotFound();
   }
 
   // ✅ Sensitive pages need a session

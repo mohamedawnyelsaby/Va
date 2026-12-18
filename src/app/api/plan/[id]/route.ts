@@ -26,15 +26,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const limited = await checkRateLimit(request, 'search');
   if (limited) {return limited;}
 
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
-
-  const { id } = await params;
-  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {return NextResponse.json({ error: 'invalid' }, { status: 400 });}
-
   try {
+    // getServerSession can read the database, so it lives inside the try: a
+    // database outage answers JSON 500 instead of a non-JSON crash.
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
+
+    const { id } = await params;
+    const parsed = patchSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {return NextResponse.json({ error: 'invalid' }, { status: 400 });}
+
     const trip = await prisma.trip.findFirst({
       where: { id, userId, status: 'active' },
       select: { id: true, plan: true, shareToken: true },
@@ -70,12 +72,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
 /** Deleting a plan archives it: it leaves the list, nothing else changes. */
 export async function DELETE(request: NextRequest, { params }: Params) {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
-
-  const { id } = await params;
   try {
+    // getServerSession can read the database, so it lives inside the try: a
+    // database outage answers JSON 500 instead of a non-JSON crash.
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
+
+    const { id } = await params;
     const trip = await prisma.trip.findFirst({
       where: { id, userId, status: 'active' },
       select: { id: true },

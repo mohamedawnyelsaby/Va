@@ -229,6 +229,23 @@ export function formatCount(count: number, locale: string = 'en'): string {
   return formatNumber(count, locale);
 }
 
+/**
+ * The Arabic noun that goes with a count of results. Arabic agrees the noun with
+ * the number: 2 takes نتيجتان, 3-10 take the plural نتائج, 11 and above take the
+ * singular نتيجة again. The search and hotel pages printed the singular for every
+ * count, so "3 نتيجة" and "2 نتيجة" were both wrong.
+ *
+ * The digit stays in the page (it is styled separately); this returns the word only.
+ * Same shape as the night count in formatDuration above.
+ */
+export function arabicResultUnit(count: number): string {
+  switch (new Intl.PluralRules('ar').select(count)) {
+    case 'two': return 'نتيجتان';
+    case 'few': return 'نتائج';
+    default: return 'نتيجة';
+  }
+}
+
 /** 0.25 → "25%". `value` is a percentage (25), not a fraction (0.25). */
 export function formatPercent(
   value: number,

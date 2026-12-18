@@ -157,6 +157,18 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
           </div>
         </div>
 
+        {/* Pi's trademark guidelines require this attribution and forbid any
+            suggestion that the app is endorsed or sponsored by Pi. */}
+        <p style={{
+          margin:          '0.9rem 0 0',
+          fontFamily:      'var(--font-dm-sans)',
+          fontSize:        VG.font.micro,
+          color:           'var(--vg-text-3)',
+          lineHeight:      1.6,
+        }}>
+          {tr.footer.piNotice}
+        </p>
+
       </div>
     </div>
   );

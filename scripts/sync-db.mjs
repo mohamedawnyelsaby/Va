@@ -4,6 +4,12 @@
 // as part of `npm run build`, so a deploy can never ship code that reads
 // columns the database doesn't have yet.
 //
+// It runs AFTER `next build` (see the "build" script in package.json), not
+// before it: a build that fails must not leave the schema ahead of the code
+// that is still serving traffic. By the time this runs, the build has already
+// succeeded and the only remaining outcome is a deploy, so a schema change
+// here always has matching code waiting to ship.
+//
 // Why it lives in the build script and not only in `vercel-build`: Vercel
 // uses `vercel-build` only when the project has no custom Build Command, and
 // this project does (its build log shows plain `npm run build`), so a
@@ -23,6 +29,17 @@
 // nothing downstream notices: /api/health used to answer "healthy" on an empty
 // database. SYNC_DB_STRICT=0 is the deliberate escape hatch for a one-off
 // recovery deploy; it must not be set in the project's normal env.
+//
+// The escape hatch tolerates a failed `db push` only. It never skips the
+// partial unique index at the end, and it never covers a missing
+// DATABASE_URL: both of those decide whether the database still enforces its
+// invariants, so they are always fatal.
+//
+// If the index cannot be created, the log names the query that finds the
+// duplicate active payments and the recovery for each kind (refund a completed
+// one, let the reconcile sweep close an unsettled one). The recovery is a data
+// fix and then another build: the index step is verified after it runs, so a
+// build still fails if the index is absent, whatever the recovery did.
 
 import { spawnSync } from 'node:child_process';
 
@@ -34,6 +51,16 @@ if (!isVercelProduction) {
 }
 
 const strict = process.env.SYNC_DB_STRICT !== '0';
+
+// Always fatal: used for the steps SYNC_DB_STRICT=0 must not be able to skip.
+function failBuild(message, code) {
+  console.error(`[sync-db] ${message}`);
+  console.error('[sync-db] failing the build (this step is not skippable).');
+  process.exit(code || 1);
+}
+
+// Fatal unless SYNC_DB_STRICT=0, in which case the build continues and the
+// remaining steps still run.
 function giveUp(message, code) {
   console.error(`[sync-db] ${message}`);
   if (strict) {
@@ -41,11 +68,10 @@ function giveUp(message, code) {
     process.exit(code || 1);
   }
   console.error('[sync-db] SYNC_DB_STRICT=0 — CONTINUING THE BUILD without a schema sync. The database may be behind the code.');
-  process.exit(0);
 }
 
 if (!process.env.DATABASE_URL) {
-  giveUp('DATABASE_URL is not set — cannot sync the schema.');
+  failBuild('DATABASE_URL is not set — cannot sync the schema.');
 }
 
 // schema.prisma declares directUrl = env("DIRECT_URL"); with no pooler it is
@@ -72,13 +98,55 @@ const result = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate'], { s
 
 if (result.status !== 0) {
   giveUp('schema sync failed.', result.status ?? 1);
+} else {
+  console.log('[sync-db] schema is in sync.');
 }
-console.log('[sync-db] schema is in sync.');
 
 // `db push` knows nothing about the partial unique index that stops a booking
 // from having two active payments (Prisma cannot declare partial indexes), and
-// may drop it. Put it back. Idempotent; a failure is loud but never blocks a
-// deploy (set SYNC_DB_STRICT=1 to make it fatal).
+// may drop it. Put it back. Idempotent, and ALWAYS fatal on failure: without
+// it a booking can collect two active payments, and no schema sync is
+// "successful" if it leaves that window open. SYNC_DB_STRICT=0 does not skip
+// it — the one-active-payment rule is the reason this step exists.
+// The only way this index can fail to be created is duplicate rows: it is
+// UNIQUE over "bookingId" for the four active statuses, so two active payments
+// on one booking is the one data state that blocks it. That state is a real
+// money problem, not a build problem, so the build stops and prints what to
+// look at and how to recover. There is no flag that skips this step: a deploy
+// that ships without the index can take two payments for one booking.
+const DUPLICATES_SQL = [
+  'SELECT "bookingId", count(*) AS active,',
+  '       string_agg(id || \' \' || status || COALESCE(\' tx=\' || "piTxid", \' no-tx\'), \', \' ORDER BY "createdAt") AS payments',
+  'FROM "Payment"',
+  'WHERE "bookingId" IS NOT NULL',
+  "  AND status IN ('pending','created','approved','completed')",
+  'GROUP BY "bookingId" HAVING count(*) > 1',
+  'ORDER BY active DESC;',
+].join('\n');
+
+function reportPaymentIndexFailure(status) {
+  for (const line of [
+    'the one-active-payment index could not be created, so at least one booking',
+    'has more than one active payment (pending, created, approved or completed).',
+    '',
+    'Find them with this query — it must return no rows:',
+    ...DUPLICATES_SQL.split('\n').map((line) => `  ${line}`),
+    '',
+    'Then recover like this, and nothing else:',
+    '  1. Keep the payment you mean to honour on each booking.',
+    '  2. A completed duplicate is money that moved: refund it through',
+    '     POST /api/admin/refunds (it becomes refunded, which is not active).',
+    '  3. A pending or approved duplicate with no transaction is closed by the',
+    '     reconcile sweep: call GET /api/cron/reconcile-payments with',
+    '     "Authorization: Bearer $CRON_SECRET" (it runs daily at 03:00 UTC).',
+    '  4. Re-run the build. This step runs again, and it fails again if the',
+    '     index is still absent: recovery is the data fix, never a skipped step.',
+  ]) {
+    console.error(`[sync-db] ${line}`);
+  }
+  failBuild('refusing to deploy without Payment_one_active_per_booking.', status);
+}
+
 console.log('[sync-db] re-applying the one-active-payment-per-booking index...');
 const indexResult = spawnSync(
   'npx',
@@ -86,6 +154,31 @@ const indexResult = spawnSync(
   { stdio: 'inherit', env }
 );
 if (indexResult.status !== 0) {
-  giveUp('could not (re)create Payment_one_active_per_booking. Duplicate active payments may already exist: see 004_payment_hardening.sql.', indexResult.status ?? 1);
+  reportPaymentIndexFailure(indexResult.status ?? 1);
+}
+
+// Do not take `db execute` at its word: it can exit 0 with the index still
+// missing (a file that no longer creates it, a statement the server skipped).
+// The build continues only once the index is really there, so no exit path
+// leaves the database without the one-active-payment guarantee.
+const verifyIndex = spawnSync(
+  'npx',
+  ['prisma', 'db', 'execute', '--stdin', '--schema', 'prisma/schema.prisma'],
+  {
+    input: [
+      'DO $$',
+      'BEGIN',
+      `  IF to_regclass('"Payment_one_active_per_booking"') IS NULL THEN`,
+      "    RAISE EXCEPTION 'Payment_one_active_per_booking is missing';",
+      '  END IF;',
+      'END',
+      '$$;',
+    ].join('\n'),
+    stdio: ['pipe', 'inherit', 'inherit'],
+    env,
+  }
+);
+if (verifyIndex.status !== 0) {
+  failBuild('Payment_one_active_per_booking is not present after the re-apply, so the deploy would ship without the one-active-payment guarantee.', verifyIndex.status ?? 1);
 }
 console.log('[sync-db] payment index is in place.');

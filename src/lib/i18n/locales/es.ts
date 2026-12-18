@@ -130,7 +130,8 @@ export const es: Translations = {
       btn: 'Suscribirse',
     },
     copyright: 'Va Travel. Todos los derechos reservados.',
-    poweredBy: 'Impulsado por π Pi Network',
+    poweredBy: 'Funciona en Pi Network™',
+    piNotice: 'Pi Network es una marca de Pi Community Company.',
     aiPowered: 'Con IA',
   },
   profile: {
@@ -193,6 +194,7 @@ export const es: Translations = {
   },
   aiCards: {
     langName: 'Spanish',
+    signInRequired: 'Inicia sesión con Pi para usar las funciones de IA.',
     moodTitle: 'Conserje Emocional con IA',
     moodSub: 'Cuéntame cómo te sientes — la IA encuentra tu destino perfecto.',
     moodPlaceholder: 'O describe tu estado de ánimo libremente…',
@@ -212,8 +214,8 @@ export const es: Translations = {
     predict: 'Predecir',
     priceAnalyzing: 'La IA analiza patrones de precios…',
     priceErrorTemplate: 'Mejor ventana de reserva: día {bestIdx} — ahorra hasta {saving}%.',
-    voiceTitle: 'Traducción por Voz con IA',
-    voiceSub: 'Habla o escribe — la IA traduce al instante.',
+    voiceTitle: 'Traducción con IA',
+    voiceSub: 'Escribe el texto y la IA lo traduce al instante.',
     speak: 'Hablar',
     translatePlaceholder: 'O escribe el texto a traducir…',
     translateBtn: 'Traducir',

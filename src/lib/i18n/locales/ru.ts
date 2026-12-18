@@ -130,7 +130,8 @@ export const ru: Translations = {
       btn: 'Подписаться',
     },
     copyright: 'Va Travel. Все права защищены.',
-    poweredBy: 'Работает на π Pi Network',
+    poweredBy: 'Работает в сети Pi Network™',
+    piNotice: 'Pi Network является товарным знаком Pi Community Company.',
     aiPowered: 'На базе ИИ',
   },
   profile: {
@@ -193,6 +194,7 @@ export const ru: Translations = {
   },
   aiCards: {
     langName: 'Russian',
+    signInRequired: 'Войдите через Pi, чтобы использовать функции ИИ.',
     moodTitle: 'Эмоциональный ИИ-консьерж',
     moodSub: 'Расскажите, что вы чувствуете — ИИ найдёт идеальное направление.',
     moodPlaceholder: 'Или опишите своё настроение свободно…',
@@ -212,8 +214,8 @@ export const ru: Translations = {
     predict: 'Прогноз',
     priceAnalyzing: 'ИИ анализирует динамику цен…',
     priceErrorTemplate: 'Лучшее время для бронирования: день {bestIdx} — экономия до {saving}%.',
-    voiceTitle: 'Голосовой ИИ-перевод',
-    voiceSub: 'Говорите или печатайте — ИИ переводит мгновенно.',
+    voiceTitle: 'ИИ-перевод',
+    voiceSub: 'Введите текст, и ИИ переведёт его сразу.',
     speak: 'Говорить',
     translatePlaceholder: 'Или введите текст для перевода…',
     translateBtn: 'Перевести',

@@ -23,6 +23,8 @@ interface Message {
 interface Words {
   subtitle: string; headline: string; sub: string; placeholder: string; newChat: string;
   copy: string; copied: string; retry: string; disclaimer: string; errorText: string; send: string;
+  /** Shown instead of errorText when the app's daily AI budget is spent. */
+  budgetSpent?: string;
   findHotels: (destination: string) => string;
   planTrip?: (destination: string) => string;
   suggestions: string[];
@@ -32,11 +34,13 @@ const WORDS: Record<string, Words> = {
   en: { subtitle: 'Your travel assistant', headline: 'Where to next?', sub: 'Ask about hotels, trips and plans. I answer in your language.',
     placeholder: 'Ask anything about your trip…', newChat: 'New chat', copy: 'Copy', copied: 'Copied', retry: 'Try again', send: 'Send',
     disclaimer: 'AI can make mistakes. Check prices and details before you travel.', errorText: 'Something went wrong. Please try again.',
+    budgetSpent: 'The app has used its AI budget for today, so the assistant is paused. It comes back at midnight UTC. This is a spending cap, not an outage.',
     findHotels: (d) => `Find hotels in ${d}`, planTrip: (d) => `Build a 5-day plan for ${d}`,
     suggestions: ['🏖️ Plan a 3-day trip to Dubai', '🏨 Best hotels in Paris', '💸 Budget stays in Tokyo', '🗽 What to do in New York'] },
   ar: { subtitle: 'مساعد السفر الذكي', headline: 'إلى أين تسافر؟', sub: 'اسأل عن الفنادق والرحلات والخطط. أجيب بلغتك.',
     placeholder: 'اسأل عن رحلتك…', newChat: 'محادثة جديدة', copy: 'نسخ', copied: 'تم النسخ', retry: 'حاول مجدداً', send: 'إرسال',
     disclaimer: 'قد يخطئ الذكاء الاصطناعي. تحقق من الأسعار والتفاصيل قبل السفر.', errorText: 'حدث خطأ ما. حاول مرة أخرى.',
+    budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم، والمساعد متوقف مؤقتاً. يعود عند منتصف الليل بتوقيت UTC. هذا سقف إنفاق، وليس عطلاً.',
     findHotels: (d) => `ابحث عن فنادق في ${d}`, planTrip: (d) => `ابنِ خطة ٥ أيام في ${d}`,
     suggestions: ['🏖️ خطط لي رحلة 3 أيام إلى دبي', '🏨 أفضل الفنادق في باريس', '💸 إقامة اقتصادية في طوكيو', '🗽 ماذا أفعل في نيويورك'] },
   fr: { subtitle: 'Votre assistant voyage', headline: 'Où partons-nous ?', sub: 'Posez vos questions sur les hôtels et les voyages. Je réponds dans votre langue.',
@@ -239,6 +243,12 @@ export default function AIPage({ params }: Props) {
         signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 429 && data.error === 'ai_budget_exhausted') {
+        // Not an outage and not this visitor's doing: the app's shared daily
+        // budget is spent, so say that instead of "something went wrong".
+        setMessages((prev) => [...prev, { id: uid(), role: 'assistant', content: w.budgetSpent ?? w.errorText, time: formatTime(new Date(), locale), error: true }]);
+        return;
+      }
       if (!res.ok || typeof data.message !== 'string' || !data.message) { throw new Error('bad response'); }
 
       const sp = data.searchParams as Partial<Stay> | undefined;
@@ -253,7 +263,7 @@ export default function AIPage({ params }: Props) {
       loadingRef.current = false;
       setLoading(false);
     }
-  }, [locale, w.errorText]);
+  }, [locale, w.errorText, w.budgetSpent]);
 
   const retry = () => {
     const list = messagesRef.current;
@@ -344,7 +354,7 @@ export default function AIPage({ params }: Props) {
   const isEmpty = messages.length === 0 && !loading;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ai-chat-page`}>
       <header className={styles.top}>
         <div className={styles.brand}>
           <span className={styles.avatar}><IconSpark /></span>

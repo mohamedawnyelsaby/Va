@@ -37,6 +37,9 @@ declare global {
 
 const isAr = (locale: string) => locale === 'ar';
 
+/** 401 from the API: the visitor needs to sign in, not to retry. */
+class SignInRequiredError extends Error {}
+
 async function askAI(message: string): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20_000);
@@ -47,6 +50,7 @@ async function askAI(message: string): Promise<string> {
       body: JSON.stringify({ message, history: [] }),
       signal: controller.signal,
     });
+    if (res.status === 401) {throw new SignInRequiredError('sign in required');}
     const data = await res.json().catch(() => null);
     if (!res.ok || data?.error) {throw new Error('AI service unavailable');}
     const answer = typeof data?.message === 'string' ? data.message.trim() : '';
@@ -111,8 +115,8 @@ export function AIFeatureCards({ locale }: Props) {
     try {
       const prompt = `Traveler feels: "${chosen}". Recommend ONE travel destination with a brief reason. Answer in ${lang}, max 3 sentences.`;
       setMoodResp(await askAI(prompt));
-    } catch {
-      setMoodResp(ac.moodError);
+    } catch (err) {
+      setMoodResp(err instanceof SignInRequiredError ? ac.signInRequired : ac.moodError);
     } finally {
       setMoodLoading(false);
     }
@@ -130,8 +134,8 @@ export function AIFeatureCards({ locale }: Props) {
     try {
       const prompt = `${passport} passport traveling to ${visaDest}. Is a visa required? Duration allowed? Answer in ${lang}, max 3 sentences.`;
       setVisaResp(await askAI(prompt));
-    } catch {
-      setVisaResp(ac.visaError);
+    } catch (err) {
+      setVisaResp(err instanceof SignInRequiredError ? ac.signInRequired : ac.visaError);
     } finally {
       setVisaLoading(false);
     }
@@ -156,8 +160,8 @@ export function AIFeatureCards({ locale }: Props) {
     try {
       const reply = await askAI(`Translate the following text to ${targetLang}. Reply with only the translated text, nothing else:\n\n${text}`);
       setTranslateOut(reply.trim());
-    } catch {
-      setTranslateOut(ac.translateError);
+    } catch (err) {
+      setTranslateOut(err instanceof SignInRequiredError ? ac.signInRequired : ac.translateError);
     } finally {
       setTranslateLoading(false);
     }

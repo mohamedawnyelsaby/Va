@@ -23,8 +23,8 @@ describe('BottomNav', () => {
     expect(html).toMatch(/class="bni on"[^>]*aria-current="page"[^>]*href="\/en\/favorites"|href="\/en\/favorites"[^>]*class="bni on"/);
   });
 
-  it('keeps the AI tab dot', () => {
-    expect(html).toContain('bni-dot on');
+  it('carries no unread dot: nothing behind the AI tab ever produced one', () => {
+    expect(html).not.toContain('bni-dot');
   });
 
   it('icons are decorative: hidden from assistive tech', () => {

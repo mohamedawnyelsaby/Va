@@ -83,7 +83,7 @@ const net = vi.hoisted(() => ({
 
 vi.mock('axios', () => ({ default: { post: net.post, isAxiosError: () => false } }));
 
-vi.mock('stellar-sdk', () => {
+vi.mock('@stellar/stellar-sdk', () => {
   class Server {
     loadAccount(...args: unknown[]) {return net.loadAccount(...args);}
     fetchBaseFee() {return Promise.resolve(100);}

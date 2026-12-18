@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     const guard = await requireAdmin();
     if ('response' in guard) {return guard.response;}
 
-    const data = restaurantBaseSchema.parse(await request.json());
+    const data = restaurantBaseSchema.parse(await request.json().catch(() => null));
 
     const city = await prisma.city.findUnique({ where: { id: data.cityId }, select: { id: true } });
     if (!city) {

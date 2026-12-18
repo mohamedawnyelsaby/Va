@@ -2,6 +2,13 @@
 import { localeDirection } from '@/lib/i18n/locales';
 import { legalCopy } from '@/lib/i18n/translations';
 import { VG } from '@/lib/tokens';
+import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMetadata({ locale, path: '/about', page: 'about' });
+}
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

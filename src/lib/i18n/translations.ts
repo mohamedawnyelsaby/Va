@@ -227,6 +227,7 @@ export interface Translations {
     };
     copyright: string;
     poweredBy: string;
+    piNotice: string;
     aiPowered: string;
   };
   // Homepage (hero, search widget, section headers — previously hardcoded ar/en only)
@@ -335,6 +336,7 @@ export interface Translations {
   // AI Feature Cards (Mood Concierge, Visa Checker, Predictive Pricing, Voice Translation, Budget Planner, Carbon Tracker)
   aiCards: {
     langName: string;
+    signInRequired: string;
     moodTitle: string;
     moodSub: string;
     moodPlaceholder: string;

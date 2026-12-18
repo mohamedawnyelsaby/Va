@@ -8,7 +8,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { isShareToken, shareLookupWhere } from '@/lib/plan/share';
-import { planDocumentSchema, planTotals, type PlanDocument } from '@/lib/plan/schema';
+import { planDocumentSchema, type PlanDocument } from '@/lib/plan/schema';
+import { planAmount, planPiTotals, PLAN_UNIT } from '@/lib/plan/display';
 import { PlanView } from '@/components/plan/PlanView';
 import { checkText, planWords } from '@/components/plan/words';
 import s from '@/components/plan/plan.module.css';
@@ -58,7 +59,7 @@ export default async function SharedPlanPage({ params }: Props) {
   if (!parsed.success) {notFound();}
 
   const plan = parsed.data;
-  const totals = planTotals(plan);
+  const totals = planPiTotals(plan);
 
   return (
     <div className={s.page} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
@@ -75,9 +76,7 @@ export default async function SharedPlanPage({ params }: Props) {
         <div className={s.card}>
           <div className={s.cardHead}>
             <span className={s.label}>{words.estimated}</span>
-            <span className={s.big}>
-              {totals.estimated} {totals.unit ?? ''}
-            </span>
+            <span className={s.big}>{planAmount(totals.estimated)}</span>
           </div>
         </div>
 
@@ -94,7 +93,7 @@ export default async function SharedPlanPage({ params }: Props) {
           </div>
         ) : null}
 
-        <p className={s.note}>{words.planNote(totals.unit ?? 'Pi')}</p>
+        <p className={s.note}>{words.planNote(PLAN_UNIT)}</p>
 
         <Link className={`${s.btn} ${s.btnGold}`} href={`/${locale}/plan`}>
           {words.planYourOwn}

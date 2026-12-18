@@ -9,6 +9,7 @@ import Link from 'next/link';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/utils';
 import { parseStayParams, stayQuery } from '@/lib/stay';
+import { arabicResultUnit } from '@/lib/i18n/formatters';
 
 interface ApiHotel {
   id: string;
@@ -167,7 +168,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
       {/* ── Sort Row ── */}
       <div className={styles.sortRow}>
         <span className="text-small muted">
-          {loading ? '...' : `${total} ${isAr ? 'نتيجة' : 'results'}`}
+          {loading ? '...' : (isAr ? `${total} ${arabicResultUnit(total)}` : `${total} results`)}
         </span>
         <div className={styles.sortBtns}>
           <button

@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
     user: { findUnique: vi.fn(), update: vi.fn() },
   },
   bookingFindUnique: vi.fn(),
+  bookingUpdate: vi.fn(),
   paymentFindFirst: vi.fn(),
 }));
 
@@ -29,6 +30,7 @@ vi.mock('@/lib/db', () => ({
       findUnique: m.bookingFindUnique,
       findFirst: m.bookingFindFirst,
       create: m.bookingCreate,
+      update: m.bookingUpdate,
       count: m.bookingCount,
     },
     hotel: { findUnique: m.hotelFindUnique },
@@ -288,5 +290,48 @@ describe('POST /api/bookings — unpaid hold cap', () => {
     m.bookingCount.mockResolvedValue(9);
     const res = await book();
     expect(res.status).toBe(201);
+  });
+});
+
+/* ---------------- POST: reuse of an open pending booking ---------------- */
+
+describe('POST /api/bookings — reuse of a recent pending booking', () => {
+  beforeEach(() => {
+    m.hotelFindUnique.mockResolvedValue(hotelWith(2));
+    m.tx.booking.aggregate.mockResolvedValue({ _sum: { rooms: 0 } });
+    m.tx.booking.create.mockImplementation(async ({ data }: { data: object }) => ({ id: 'new', ...data }));
+    m.bookingUpdate.mockImplementation(
+      async ({ where, data }: { where: { id: string }; data: object }) => ({ id: where.id, ...data })
+    );
+  });
+
+  it('only matches a pending booking of the SAME room type', async () => {
+    m.bookingFindFirst.mockResolvedValue(null);
+    await book();
+    expect(m.bookingFindFirst.mock.calls[0][0].where.roomType).toBe('Deluxe');
+  });
+
+  it('reuses the identical booking instead of creating a second one', async () => {
+    m.bookingFindFirst.mockResolvedValue({ id: 'b0' });
+    const res = await book();
+    expect(res.status).toBe(200);
+    expect((await res.json()).id).toBe('b0');
+    expect(m.tx.booking.create).not.toHaveBeenCalled();
+    expect(m.bookingCreate).not.toHaveBeenCalled();
+  });
+
+  it('creates a separate booking, with its own inventory check, for a different room type', async () => {
+    m.hotelFindUnique.mockResolvedValue({
+      ...hotelWith(2),
+      roomTypes: [
+        { type: 'Deluxe', price: 100, totalRooms: 2 },
+        { type: 'Suite', price: 300, totalRooms: 1 },
+      ],
+    });
+    m.bookingFindFirst.mockResolvedValue(null);
+    const res = await book({ roomType: 'Suite' });
+    expect(res.status).toBe(201);
+    expect(m.tx.booking.aggregate.mock.calls[0][0].where.roomType).toBe('Suite');
+    expect(m.tx.booking.create.mock.calls[0][0].data.roomType).toBe('Suite');
   });
 });

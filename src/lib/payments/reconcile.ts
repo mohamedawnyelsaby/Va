@@ -10,6 +10,11 @@
 // (`developer_completed`) BEFORE persisting. Without that last step a payment
 // could be 'completed' here yet stay "incomplete" on Pi, and Pi allows only one
 // open payment per user, so they would be unable to pay again.
+//
+// Two states are never left behind: a payment that is terminal here but still
+// open on Pi is closed there, and a payment that Pi approved with no transaction
+// at all is closed out after an hour (see STUCK_AFTER_MS). Anything that might
+// be money that moved is left untouched and flagged for a human instead.
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
@@ -19,8 +24,26 @@ import { cancelPayment, completePayment, getPayment } from '@/lib/pi-network/pla
 import type { PiPayment } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
 import { transitionPayment } from '@/lib/payments/state-machine';
+import { paymentStuckSince } from '@/lib/payments/stuck-clock';
 
 const AMOUNT_TOLERANCE = 1e-6;
+
+/**
+ * How long an approved payment may sit without a transaction before it is
+ * closed out. An approved payment with no transaction holds its booking at
+ * 'processing' (unpayable, uncancellable, holding inventory) and holds one of
+ * the user's Pi payments open, and nothing else ever releases either.
+ */
+export const STUCK_AFTER_MS = 60 * 60 * 1000;
+
+/** Reasons recorded on a payment that a human has to look at. */
+export const REVIEW_REASON = {
+  transactionUnverified: 'Pi reports a transaction that is not verified',
+  stillPending: 'Pi approved the payment but our record is still pending',
+  cancelRefused: 'A stale approved payment could not be cancelled on Pi',
+  piUnreachable: 'Pi could not be asked about this payment',
+  reconcileFailed: 'Driving this payment failed (database or finalize error), not Pi',
+} as const;
 
 export interface ReconcilablePayment {
   id: string;
@@ -28,10 +51,46 @@ export interface ReconcilablePayment {
   status: string;
   amount: number;
   piPaymentId: string | null;
+  /**
+   * Last write to the row. NOT the stuck clock: the cron's claim rewrites
+   * it on every pass (see stuck-clock.ts). Only a fallback.
+   */
+  updatedAt: Date;
+}
+
+/**
+ * Durable marker that a payment needs a human. It lives on the payment's own
+ * metadata (not only in Sentry) so it survives and can be found later, and it
+ * moves the row's updatedAt, which is the cron's rotation key: that is what
+ * stops one stuck payment from occupying the batch run after run.
+ */
+export async function flagPaymentForReview(paymentId: string, reason: string): Promise<void> {
+  try {
+    const row = await prisma.payment.findUnique({
+      where: { id: paymentId },
+      select: { metadata: true },
+    });
+    if (!row) {return;}
+    const meta = (row.metadata ?? {}) as Record<string, unknown>;
+    const previous = meta.needsReview as { since?: string } | undefined;
+    const now = new Date().toISOString();
+    await prisma.payment.update({
+      where: { id: paymentId },
+      data: {
+        metadata: {
+          ...meta,
+          needsReview: { reason, since: previous?.since ?? now, lastCheckedAt: now },
+        } as Prisma.InputJsonValue,
+      },
+    });
+  } catch (err) {
+    // The marker is a safety net, never a reason to fail a reconcile pass.
+    logger.warn('[reconcile] could not record the review marker:', err instanceof Error ? err.message : err);
+  }
 }
 
 export type ReconcileResult =
-  | { resolved: 'already_completed' | 'cancelled' | 'failed' | 'cancelled_unapproved' | 'pending_transaction'; paymentId: string }
+  | { resolved: 'already_completed' | 'cancelled' | 'failed' | 'cancelled_unapproved' | 'cancelled_stale' | 'pending_transaction'; paymentId: string }
   | { resolved: 'finalized'; paymentId: string; finalized: boolean; cashback: number }
   /** Pi's record does not match ours; nothing was changed. */
   | { resolved: 'refused'; paymentId: string; problems: string[] }
@@ -73,6 +132,10 @@ export async function reconcilePiPayment(params: {
   const referencedPaymentId = (piPayment.metadata as { paymentId?: string } | undefined)?.paymentId;
   const txid = piPayment.transaction?.txid;
   const hasVerifiedTx = Boolean(txid && piPayment.transaction?.verified);
+  // "Any transaction" is deliberately wider than "a verified one": an
+  // unverified transaction may be money that moved, and nothing here may ever
+  // cancel or discard a payment in that state.
+  const hasAnyTransaction = Boolean(txid) || Boolean(piPayment.status?.transaction_verified);
   const ctx = { paymentId: payment.id, piPaymentId, requestId };
 
   // Already settled on our side. If Pi still shows it open (an earlier
@@ -90,6 +153,24 @@ export async function reconcilePiPayment(params: {
     return { resolved: 'already_completed', paymentId: payment.id };
   }
   if (payment.status === 'cancelled' || payment.status === 'failed') {
+    // Our row is terminal, so this payment can never be completed here. If Pi
+    // still holds it open, close it there too: Pi allows one open payment per
+    // user, so an open one left behind blocks the user's next payment (this is
+    // the shape /approve leaves when its own write lost the race). A payment
+    // carrying a transaction is never touched: that may be money that moved.
+    if (
+      payment.piPaymentId === piPaymentId &&
+      !piPayment.status?.developer_completed &&
+      !piPayment.status?.cancelled &&
+      !piPayment.status?.user_cancelled &&
+      !hasAnyTransaction
+    ) {
+      try {
+        await cancelPayment(piPaymentId);
+      } catch (err) {
+        logger.warn('[reconcile] could not close a terminal payment on Pi:', err instanceof Error ? err.message : err);
+      }
+    }
     return { resolved: payment.status, paymentId: payment.id };
   }
 
@@ -185,6 +266,60 @@ export async function reconcilePiPayment(params: {
     return { resolved: 'cancelled_unapproved', paymentId: payment.id };
   }
 
-  // Approved but no transaction yet: leave it; a later pass picks it up.
-  return { resolved: 'pending_transaction', paymentId: payment.id };
+  // Approved on Pi, no verified transaction yet. The clock is the newest
+  // status-change event, never updatedAt: the cron's claim rewrites updatedAt
+  // on every pass, so at any cadence faster than this threshold it would reset
+  // the clock the threshold is measured against and the rule would never fire.
+  const blockedMs = Date.now() - (await paymentStuckSince(payment)).getTime();
+  if (blockedMs < STUCK_AFTER_MS) {
+    // Normal in-flight payment: give it the hour.
+    return { resolved: 'pending_transaction', paymentId: payment.id };
+  }
+
+  if (hasAnyTransaction || payment.status !== 'approved') {
+    // Money may have moved (an unverified transaction), or Pi approved a
+    // payment our record never moved: nothing destructive, and a human has to
+    // look. The cron keeps selecting it, and the marker moves updatedAt, which
+    // is the cron's rotation key.
+    await flagPaymentForReview(
+      payment.id,
+      hasAnyTransaction ? REVIEW_REASON.transactionUnverified : REVIEW_REASON.stillPending
+    );
+    return { resolved: 'pending_transaction', paymentId: payment.id };
+  }
+
+  // Approved on Pi with no transaction at all for an hour: Pi never saw money
+  // move, so this is the same situation as a never-approved payment and can be
+  // closed the same way. Without it the booking stays at 'processing' (it can
+  // be neither paid nor cancelled and keeps holding a room) and the payment
+  // keeps one of the user's Pi payments open, both forever.
+  try {
+    await cancelPayment(piPaymentId);
+  } catch (err) {
+    logger.warn('[reconcile] cancelPayment failed for a stale approved payment:', err instanceof Error ? err.message : err);
+    await flagPaymentForReview(payment.id, REVIEW_REASON.cancelRefused);
+    return { resolved: 'pending_transaction', paymentId: payment.id };
+  }
+
+  const cancelled = await prisma.$transaction((tx: Prisma.TransactionClient) =>
+    transitionPayment(tx, {
+      paymentId: payment.id,
+      from: ['approved'],
+      to: 'cancelled',
+      actor: 'reconcile',
+      reason: 'Approved on Pi with no transaction for an hour: closed so the booking and the Pi account are freed',
+    })
+  );
+  if (!cancelled) {
+    // Something else moved the row between the read and the cancel; the next
+    // pass sees the real state.
+    return { resolved: 'pending_transaction', paymentId: payment.id };
+  }
+  if (payment.bookingId) {
+    await prisma.booking.updateMany({
+      where: { id: payment.bookingId, paymentStatus: { not: 'paid' } },
+      data: { status: 'cancelled', paymentStatus: 'failed' },
+    });
+  }
+  return { resolved: 'cancelled_stale', paymentId: payment.id };
 }

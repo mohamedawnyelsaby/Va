@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const providedSecret: string = body?.secret ?? '';
 
     const provided = Buffer.from(providedSecret);

@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     const guard = await requireAdmin();
     if ('response' in guard) {return guard.response;}
 
-    const data = citySchema.parse(await request.json());
+    const data = citySchema.parse(await request.json().catch(() => null));
     const slug = generateSlug(data.name);
 
     if (!slug) {

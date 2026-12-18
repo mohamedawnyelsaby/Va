@@ -11,11 +11,13 @@ import { logger } from '@/lib/logger';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
-
   try {
+    // getServerSession can read the database, so it lives inside the try: a
+    // database outage answers JSON 500 instead of a non-JSON crash.
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
+
     const trips = await prisma.trip.findMany({
       where: { userId, status: 'active' },
       orderBy: { updatedAt: 'desc' },

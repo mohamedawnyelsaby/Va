@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The AI route used to call Booking.com through RapidAPI. We have no contract
 // with them, so it must not reach for hotels at all — even if a key is set.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -20,12 +20,16 @@ export const legalEn: LegalCopy = {
         body: 'Va Travel is an early-stage travel-planning project. Hotel bookings are not open yet. This policy explains what data we collect and how we use it.',
       },
       {
+        title: 'Data Controller',
+        body: 'The data controller for the personal data described in this policy is the operator of Va Travel, the person or business that publishes the app. Privacy questions and requests can be sent to {email}.',
+      },
+      {
         title: 'Data We Collect',
-        body: 'We collect your name, your Pi Network username and Pi user ID, your email address if you provide one, your wallet address if you approve that permission when signing in with Pi, your booking details, and the payment records linked to your bookings.',
+        body: 'We collect your Pi Network username and user ID, and the account record we create from them; the email address on that record is an internal placeholder, not a mailbox we read. We also store what you save or add in the app (trip plans, favorites, reviews, a display name and avatar if you set them, and your language or other preferences), security logs that include your IP address and browser user agent, and the text you send to the AI assistant. We do not ask for your name or your email address, and we hold no booking or payment records while bookings are closed. If that changes, we will update this policy before we collect them.',
       },
       {
         title: 'Pi Network Data',
-        body: 'When you sign in with Pi, we receive your Pi username and user ID, plus your wallet address if you approve it. We use this data to identify your account. Payments are not currently accepted. If that changes, payment data would be processed only to complete the booking you ask for. We never ask for or receive your Pi password, passphrase, or private keys. We do not sell Pi Network user data.',
+        body: 'When you sign in with Pi, we receive your Pi username and user ID. We use them to identify your account. We do not store your Pi wallet address. Payments are not currently accepted. If that changes, payment data would be processed only to complete the booking you ask for. We never ask for or receive your Pi password, passphrase, or private keys. We do not sell Pi Network user data.',
       },
       {
         title: 'How We Use Your Data',
@@ -72,6 +76,10 @@ export const legalEn: LegalCopy = {
         body: 'By using Va Travel, you agree to these terms. Va Travel provides trip-planning information and Pi Network sign-in. Hotel bookings are not open yet. If you do not agree, please do not use the service.',
       },
       {
+        title: 'Who We Are',
+        body: 'Va Travel is a travel-planning app operated by the person or business that publishes it. You can reach the operator at {email} for any question about these terms.',
+      },
+      {
         title: 'Your Account',
         body: 'You sign in with your Pi Network account. You are responsible for activity on your account and for keeping your Pi credentials safe. Never share your Pi password, passphrase, or private keys with anyone. Va Travel will never ask for them.',
       },
@@ -97,7 +105,7 @@ export const legalEn: LegalCopy = {
       },
       {
         title: 'Third-Party Providers',
-        body: 'Va Travel acts as an intermediary between travelers and service providers. We are not responsible for the actions, services, or omissions of third-party providers.',
+        body: 'Va Travel does not act as an intermediary between travelers and service providers today, because no booking can be made through Va Travel. We are not responsible for the actions, services, or omissions of third-party providers whose information appears in the app.',
       },
       {
         title: 'Liability',
@@ -351,7 +359,8 @@ export const en: Translations = {
       btn: 'Subscribe',
     },
     copyright: 'Va Travel. All rights reserved.',
-    poweredBy: 'Powered by π Pi Network',
+    poweredBy: 'Works on the Pi Network™',
+    piNotice: 'Pi Network is a trademark of Pi Community Company.',
     aiPowered: 'AI-Powered',
   },
   profile: {
@@ -414,6 +423,7 @@ export const en: Translations = {
   },
   aiCards: {
     langName: 'English',
+    signInRequired: 'Sign in with Pi to use the AI features.',
     moodTitle: 'Emotional AI Concierge',
     moodSub: 'Tell me how you feel — AI finds your perfect destination.',
     moodPlaceholder: 'Or describe your mood freely…',
@@ -433,8 +443,8 @@ export const en: Translations = {
     predict: 'Predict',
     priceAnalyzing: 'Analyzing price patterns…',
     priceErrorTemplate: 'Best booking window: day {bestIdx} — save up to {saving}%.',
-    voiceTitle: 'Voice AI + Translation',
-    voiceSub: 'Speak or type — AI translates instantly.',
+    voiceTitle: 'AI Translation',
+    voiceSub: 'Type text and AI translates it instantly.',
     speak: 'Speak',
     translatePlaceholder: 'Or type text to translate…',
     translateBtn: 'Translate',

@@ -1,0 +1,175 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  paymentFindUnique: vi.fn(),
+  paymentUpdate: vi.fn(),
+  bookingUpdateMany: vi.fn(),
+  cancelPayment: vi.fn(),
+  completePayment: vi.fn(),
+  getPayment: vi.fn(),
+  finalize: vi.fn(),
+  tx: {
+    payment: { updateMany: vi.fn() },
+    paymentEvent: { create: vi.fn() },
+  },
+}));
+
+vi.mock('@/lib/db', () => ({
+  prisma: {
+    $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
+    payment: { findUnique: m.paymentFindUnique, update: m.paymentUpdate },
+    booking: { updateMany: m.bookingUpdateMany },
+  },
+}));
+vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
+vi.mock('@/lib/pi-network/platform-api', () => ({
+  cancelPayment: m.cancelPayment,
+  completePayment: m.completePayment,
+  getPayment: m.getPayment,
+}));
+vi.mock('@/lib/payments/finalize', () => ({ finalizePayment: m.finalize }));
+
+import { reconcilePiPayment, REVIEW_REASON } from '@/lib/payments/reconcile';
+
+const HOUR = 60 * 60 * 1000;
+
+const payment = (over: Record<string, unknown> = {}) => ({
+  id: 'pay1',
+  bookingId: 'b1',
+  status: 'approved',
+  amount: 31.4,
+  piPaymentId: 'pi_1',
+  updatedAt: new Date(Date.now() - 2 * HOUR),
+  ...over,
+});
+
+const piPayment = (over: Record<string, unknown> = {}) => ({
+  identifier: 'pi_1',
+  user_uid: 'uid1',
+  amount: 31.4,
+  memo: 'Va Travel',
+  metadata: { paymentId: 'pay1' },
+  from_address: 'from',
+  to_address: 'to',
+  direction: 'user_to_app',
+  network: 'Pi Network',
+  status: {
+    developer_approved: true,
+    transaction_verified: false,
+    developer_completed: false,
+    cancelled: false,
+    user_cancelled: false,
+  },
+  created_at: new Date().toISOString(),
+  ...over,
+});
+
+const run = (p = payment(), pi = piPayment()) =>
+  reconcilePiPayment({
+    payment: p as never,
+    piPayment: pi as never,
+    piPaymentId: 'pi_1',
+    requestId: 'r1',
+    source: 'reconcile',
+  });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.cancelPayment.mockResolvedValue(undefined);
+  m.paymentFindUnique.mockResolvedValue({ metadata: {} });
+  m.paymentUpdate.mockResolvedValue({});
+  m.bookingUpdateMany.mockResolvedValue({ count: 1 });
+  m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
+  m.tx.paymentEvent.create.mockResolvedValue({});
+});
+
+describe('reconcilePiPayment — an approved payment with no transaction', () => {
+  it('closes it on Pi and locally once it has been blocked for an hour', async () => {
+    const result = await run();
+    expect(result).toEqual({ resolved: 'cancelled_stale', paymentId: 'pay1' });
+    expect(m.cancelPayment).toHaveBeenCalledWith('pi_1');
+    expect(m.tx.payment.updateMany.mock.calls[0][0].data.status).toBe('cancelled');
+    expect(m.bookingUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', paymentStatus: { not: 'paid' } },
+      data: { status: 'cancelled', paymentStatus: 'failed' },
+    });
+  });
+
+  it('gives a freshly approved payment the full hour', async () => {
+    const result = await run(payment({ updatedAt: new Date(Date.now() - 5 * 60 * 1000) }));
+    expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
+    expect(m.cancelPayment).not.toHaveBeenCalled();
+    expect(m.tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(m.paymentUpdate).not.toHaveBeenCalled();
+  });
+
+  it('never cancels on a transaction Pi has not verified, and flags it for a human', async () => {
+    const result = await run(
+      payment(),
+      piPayment({ transaction: { txid: 'tx1', verified: false, _link: '' } })
+    );
+    expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
+    expect(m.cancelPayment).not.toHaveBeenCalled();
+    expect(m.tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(m.paymentUpdate.mock.calls[0][0].data.metadata.needsReview.reason).toBe(
+      REVIEW_REASON.transactionUnverified
+    );
+  });
+
+  it("treats Pi's transaction_verified flag as a transaction even without a txid", async () => {
+    const result = await run(
+      payment(),
+      piPayment({
+        status: {
+          developer_approved: true,
+          transaction_verified: true,
+          developer_completed: false,
+          cancelled: false,
+          user_cancelled: false,
+        },
+      })
+    );
+    expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
+    expect(m.cancelPayment).not.toHaveBeenCalled();
+  });
+
+  it('does nothing destructive when Pi refuses the cancel, and flags it', async () => {
+    m.cancelPayment.mockRejectedValue(new Error('Pi says no'));
+    const result = await run();
+    expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
+    expect(m.tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(m.bookingUpdateMany).not.toHaveBeenCalled();
+    expect(m.paymentUpdate.mock.calls[0][0].data.metadata.needsReview.reason).toBe(
+      REVIEW_REASON.cancelRefused
+    );
+  });
+
+  it('does not cancel a payment our record never moved to approved, but flags it', async () => {
+    const result = await run(payment({ status: 'pending' }));
+    expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
+    expect(m.cancelPayment).not.toHaveBeenCalled();
+    expect(m.paymentUpdate.mock.calls[0][0].data.metadata.needsReview.reason).toBe(
+      REVIEW_REASON.stillPending
+    );
+  });
+});
+
+describe('reconcilePiPayment — a payment that is terminal on our side', () => {
+  it('closes it on Pi when Pi still holds it open', async () => {
+    const result = await run(payment({ status: 'cancelled' }));
+    expect(result).toEqual({ resolved: 'cancelled', paymentId: 'pay1' });
+    expect(m.cancelPayment).toHaveBeenCalledWith('pi_1');
+    expect(m.tx.payment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('leaves it alone when Pi carries a transaction', async () => {
+    const result = await run(
+      payment({ status: 'failed' }),
+      piPayment({ transaction: { txid: 'tx1', verified: false, _link: '' } })
+    );
+    expect(result).toEqual({ resolved: 'failed', paymentId: 'pay1' });
+    expect(m.cancelPayment).not.toHaveBeenCalled();
+  });
+});

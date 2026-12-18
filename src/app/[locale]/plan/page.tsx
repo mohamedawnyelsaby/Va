@@ -206,7 +206,10 @@ export default function PlanPage({ params }: Props) {
         const when = data.resetAt
           ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(data.resetAt))
           : '';
-        setError(`${words.rateLimited} ${when}`.trim());
+        // Two different 429s: this visitor's free plans for the day, and the
+        // app's shared AI budget. Telling someone who built nothing that they
+        // built five plans today would be a lie about what they did.
+        setError(`${data.error === 'ai_budget_exhausted' ? words.budgetSpent : words.rateLimited} ${when}`.trim());
         return;
       }
       if (!res.ok || !data.plan) {

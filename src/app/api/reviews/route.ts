@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const data = createReviewSchema.parse(body);
 
     // The reviewed item must exist (previously a review for a non-existent

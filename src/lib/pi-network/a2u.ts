@@ -26,7 +26,7 @@
 // - The secret seed is read from the environment only and is never logged.
 
 import axios from 'axios';
-import * as StellarSdk from 'stellar-sdk';
+import * as StellarSdk from '@stellar/stellar-sdk';
 import { logger } from '@/lib/logger';
 
 const PI_API_URL = 'https://api.minepi.com';

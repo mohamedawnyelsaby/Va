@@ -11,7 +11,10 @@
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  z-index: 1;
+  /* Above the site footer, whose inner block is position:relative z-index:1 and
+     comes later in the DOM: at the same level the footer painted over the chat.
+     Still below the header (300) and the bottom nav (200). */
+  z-index: 3;
 }
 /* keyboard open: bottom nav is hidden, sit right above the keyboard */
 :global(html[data-kb="open"]) .page { bottom: var(--kb-h, 0px); }

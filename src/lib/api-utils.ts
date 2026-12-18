@@ -53,3 +53,18 @@ export function isUniqueViolation(error: unknown): boolean {
     (error as { code?: unknown }).code === 'P2002'
   );
 }
+
+/**
+ * How far in the past a check-in may be. Check-in dates are the UTC midnight of
+ * the chosen day, so "today" is already up to 24h behind us; this window is what
+ * lets a guest book the current day from any timezone. It is the ONE definition
+ * of "not already started", shared by POST /api/bookings (which creates the
+ * booking) and POST /api/payments/pi/create (which takes the money), so the two
+ * can never disagree.
+ */
+export const CHECK_IN_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/** True when a stay's check-in is too far in the past to be sold or paid for. */
+export function checkInIsTooOld(start: Date, now: Date = new Date()): boolean {
+  return start.getTime() < now.getTime() - CHECK_IN_GRACE_MS;
+}

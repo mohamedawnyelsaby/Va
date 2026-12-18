@@ -96,7 +96,9 @@ describe('legal copy is in translations.ts, in both languages', () => {
     expect(en.privacy.sections[0].body).toBe(
       'Va Travel is an early-stage travel-planning project. Hotel bookings are not open yet. This policy explains what data we collect and how we use it.',
     );
-    expect(en.terms.sections[2].body).toBe(
+    // Looked up by title, not index: adding a section must not silently point
+    // this assertion at a different paragraph.
+    expect(en.terms.sections.find((s) => s.title === 'Bookings')?.body).toBe(
       'Hotel bookings are not open yet. Va Travel does not currently accept hotel reservations or hotel payments.',
     );
     expect(en.about.intro).toBe(

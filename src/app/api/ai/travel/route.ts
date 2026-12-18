@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { buildSystemPrompt, todayIn } from '@/lib/ai/travel-prompt';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { chargeAiBudget } from '@/lib/ai/daily-ceiling';
 import { captureException, captureMessage } from '@/lib/monitoring/sentry';
 
 // SECURITY / COST FIXES
@@ -30,7 +31,6 @@ const FETCH_TIMEOUT_MS = 15_000;
 // Per Gemini model. Shorter than FETCH_TIMEOUT_MS so that one slow model leaves
 // time to try the next model and then OpenAI within the function's budget.
 const GEMINI_TIMEOUT_MS = 8_000;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // One or more comma-separated Gemini model ids, tried in order. Configure
 // via GEMINI_MODELS if Google retires/renames a model without notice.
@@ -79,6 +79,28 @@ interface AiResponse {
 export async function POST(request: NextRequest) {
   const limited = await checkRateLimit(request, 'ai');
   if (limited) {return limited;}
+
+  // A hard ceiling on the day's output tokens, shared by every caller. The
+  // per-IP limit above cannot bound a rotating-IP flood, and every request
+  // here spends the owner's provider key. It fails closed and says why.
+  const budget = await chargeAiBudget('travel');
+  if (!budget.allowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'ai_budget_exhausted',
+        message: `The app's daily AI budget (${budget.ceiling} output tokens) is used up. It resets at ${budget.resetAt.toISOString()}. This is a spending cap, not an outage.`,
+        resetAt: budget.resetAt.toISOString(),
+        limit: budget.ceiling,
+      },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, Math.ceil((budget.resetAt.getTime() - Date.now()) / 1000))),
+        },
+      }
+    );
+  }
 
   try {
     const parsed = requestSchema.safeParse(await request.json().catch(() => null));

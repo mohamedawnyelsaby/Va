@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { parsePagination } from '@/lib/api-utils';
+import { parsePagination, checkInIsTooOld } from '@/lib/api-utils';
 import { logger } from '@/lib/logger';
 import { captureException } from '@/lib/monitoring/sentry';
 import { sendRefundRequestEmail } from '@/lib/email/notifications';
@@ -29,7 +29,6 @@ import {
   computeHotelTotal,
   countNights,
   resolveNightlyPrice,
-  round2,
   roundPi,
   toPiAmount,
 } from '@/lib/pricing';
@@ -118,7 +117,7 @@ export async function POST(request: NextRequest) {
     const limited = await checkRateLimit(request, 'payment', `bookings-post:${userId}`);
     if (limited) {return limited;}
 
-    const data = createBookingSchema.parse(await request.json());
+    const data = createBookingSchema.parse(await request.json().catch(() => null));
 
     // Unpaid bookings hold rooms for PENDING_HOLD_MS. Cap how many a single
     // user can hold at once so one account can't lock a hotel's inventory.
@@ -141,8 +140,8 @@ export async function POST(request: NextRequest) {
     const endDate = endDateRaw ? new Date(endDateRaw) : undefined;
 
     // Allow "today" in any timezone: only reject dates before yesterday (UTC).
-    const earliest = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    if (startDate < earliest) {
+    // The payment route applies the same boundary before it takes money.
+    if (checkInIsTooOld(startDate)) {
       return NextResponse.json({ error: 'Start date is in the past' }, { status: 400 });
     }
 
@@ -214,6 +213,13 @@ export async function POST(request: NextRequest) {
     const piAmount = requiresPayment ? toPiAmount(totalPrice, currency) : 0;
 
     // Reuse an identical, recent, still-unpaid booking (page refresh / retry).
+    //
+    // The room type is part of "identical": this branch rewrites roomType,
+    // totalPrice and itemName on the row it finds, and it runs before the
+    // advisory lock and the inventory check, so a reuse that matched a different
+    // room type would silently reprice an open tab's booking and take a room of
+    // a type whose availability was never counted. Same room type only, which
+    // leaves the row holding exactly the inventory it already held.
     if (requiresPayment) {
       const existing = await prisma.booking.findFirst({
         where: {
@@ -222,6 +228,7 @@ export async function POST(request: NextRequest) {
           itemType: data.type,
           status: 'pending',
           paymentStatus: 'unpaid',
+          roomType: roomTypeLabel,
           startDate,
           endDate: endDate ?? null,
           guests: data.guests,
@@ -352,7 +359,7 @@ export async function PATCH(request: NextRequest) {
     const limited = await checkRateLimit(request, 'payment', `bookings-patch:${userId}`);
     if (limited) {return limited;}
 
-    const { bookingId, reason } = cancelSchema.parse(await request.json());
+    const { bookingId, reason } = cancelSchema.parse(await request.json().catch(() => null));
 
     const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
     if (!booking || booking.userId !== userId) {
@@ -396,6 +403,14 @@ export async function PATCH(request: NextRequest) {
     // needed to send the refund manually from the Pi Wallet app.
     //
     // Only for bookings that haven't started yet, and only once.
+    //
+    // What "haven't started" means here, and its known consequence: startDate
+    // is the UTC midnight of the check-in date, so `startDate > now` is false for
+    // the whole of the check-in day. A booking that checks in today therefore
+    // cannot be refunded at all, not even minutes after paying, and the guard
+    // closes at 00:00Z, hours before a same-day check-in. Widening it (to the
+    // check-in hour, or to the whole check-in day) is a refund-policy decision,
+    // so it is recorded here and deliberately left unchanged.
     //
     // The 2% Pi cashback credited when the payment completed is reversed in
     // the SAME transaction (capped at the user's current balance), so a user

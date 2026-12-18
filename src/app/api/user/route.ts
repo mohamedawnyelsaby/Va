@@ -103,7 +103,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const { name, image, language } = updateProfileSchema.parse(body);
 
     // Preference first: if this write fails the profile is left untouched, so a

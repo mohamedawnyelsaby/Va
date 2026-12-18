@@ -165,8 +165,15 @@ export async function POST(request: NextRequest) {
     }
 
     // ---- Persist ---------------------------------------------------------
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await transitionPayment(tx, {
+    // transitionPayment is a compare-and-set: it returns false and writes
+    // nothing when the row is no longer pending/created (the user cancelled the
+    // booking in another tab, or the reconciler closed the payment, while Pi was
+    // being approved). That result must not be ignored: reporting success would
+    // mark a cancelled booking 'processing' and leave a payment in a terminal
+    // state that can never reach 'completed', so the lost race is answered with
+    // a conflict and the booking is left untouched.
+    const recorded = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const moved = await transitionPayment(tx, {
         paymentId: payment.id,
         from: ['pending', 'created'],
         to: 'approved',
@@ -180,13 +187,20 @@ export async function POST(request: NextRequest) {
         },
         metadata: { piPaymentId, requestId },
       });
+      if (!moved) {return false;}
       if (payment.bookingId) {
         await tx.booking.updateMany({
           where: { id: payment.bookingId, paymentStatus: 'unpaid' },
           data: { paymentStatus: 'processing' },
         });
       }
+      return true;
     });
+
+    if (!recorded) {
+      logger.warn(`[${requestId}] Payment ${payment.id} was no longer pending when approval was recorded`);
+      return NextResponse.json({ error: 'Payment state changed, retry', requestId }, { status: 409 });
+    }
 
     return NextResponse.json({ success: true, paymentId, piPaymentId, status: 'approved', requestId });
   } catch (error) {

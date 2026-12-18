@@ -35,6 +35,13 @@ const VERIFY_TIMEOUT_MS = 3_000;
 const VERIFY_MAX_RETRIES = 2;
 const VERIFY_RETRY_DELAY_MS = 250;
 
+// The payment calls below run inside /api/payments/pi/* (and the reconcile
+// cron), whose budget is 30 s (maxDuration). They keep the default retries,
+// so each attempt has to fail fast enough that the retries still fit:
+// 4 attempts x 5 s + (1 + 2 + 4) s of backoff = 27 s worst case, instead of a
+// hung socket holding the route open until the platform kills it.
+const PAYMENT_TIMEOUT_MS = 5_000;
+
 /**
  * Error carrying the HTTP status of the failed Pi API call (undefined when
  * Pi never answered: network error / timeout), so callers can classify it.
@@ -281,6 +288,7 @@ export async function getPayment(paymentId: string): Promise<PiPayment> {
       headers: {
         'Authorization': `Key ${PI_API_KEY}`,
       },
+      timeout: PAYMENT_TIMEOUT_MS,
     });
     
     logger.log(`✅ Payment fetched: ${payment.identifier}`);
@@ -309,6 +317,7 @@ export async function approvePayment(paymentId: string): Promise<void> {
       headers: {
         'Authorization': `Key ${PI_API_KEY}`,
       },
+      timeout: PAYMENT_TIMEOUT_MS,
     });
     
     logger.log('✅ Payment approved successfully');
@@ -342,6 +351,7 @@ export async function completePayment(
         'Content-Type': 'application/json',
       },
       data: { txid },
+      timeout: PAYMENT_TIMEOUT_MS,
     });
     
     logger.log('✅ Payment completed successfully');
@@ -368,6 +378,7 @@ export async function cancelPayment(paymentId: string): Promise<void> {
       headers: {
         'Authorization': `Key ${PI_API_KEY}`,
       },
+      timeout: PAYMENT_TIMEOUT_MS,
     });
     
     logger.log('✅ Payment cancelled successfully');

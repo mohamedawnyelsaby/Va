@@ -36,6 +36,7 @@ const booking = (over: Record<string, unknown> = {}) => ({
   userId: 'u1',
   status: 'pending',
   paymentStatus: 'unpaid',
+  startDate: new Date(Date.now() + 10 * 86_400_000),
   totalPrice: 100,
   currency: 'USD',
   itemName: 'Hotel',
@@ -84,6 +85,20 @@ describe('POST /api/payments/pi/create', () => {
     expect(res.status).toBe(200);
     expect(m.createPayment).not.toHaveBeenCalled();
     expect((await res.json()).paymentId).toBe('p0');
+  });
+
+  it('refuses to take money for a stay whose check-in has already passed', async () => {
+    m.findBooking.mockResolvedValue(booking({ startDate: new Date(Date.now() - 25 * 3600_000) }));
+    const res = await POST(req({ bookingId: 'b1' }));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/already started/i);
+    expect(m.createPayment).not.toHaveBeenCalled();
+    expect(m.updatePayment).not.toHaveBeenCalled();
+  });
+
+  it('still pays a same-day check-in, the window the booking route allows', async () => {
+    m.findBooking.mockResolvedValue(booking({ startDate: new Date(Date.now() - 2 * 3600_000) }));
+    expect((await POST(req({ bookingId: 'b1' }))).status).toBe(200);
   });
 
   it('rejects a zero / invalid amount', async () => {

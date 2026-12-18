@@ -22,7 +22,7 @@ const SHAPE = `Return one JSON object with exactly these keys and nothing else. 
           "title": "the place or the activity",
           "timeOfDay": "morning" | "afternoon" | "evening",
           "durationMin": 90,
-          "cost": { "amount": 25, "unit": "USD" },
+          "cost": { "amount": 25, "unit": "Pi" },
           "note": "one practical line, optional"
         }
       ]
@@ -34,7 +34,7 @@ const SHAPE = `Return one JSON object with exactly these keys and nothing else. 
 export const PLANNER_RULES = `You plan one trip for one traveller.
 
 1. What you may state: only what the traveller gave you, plus general travel practice that is true of the category ("most museums close one day a week"), never of a named place.
-2. Never state a price, a total, availability, opening hours, a visa or entry rule, or a safety guarantee as fact. A "cost" is your own rough estimate in the unit the brief gives. Nothing in the plan is a quote and nothing is bookable.
+2. Never state a price, a total, availability, opening hours, a visa or entry rule, or a safety guarantee as fact. A "cost" is your own rough estimate, and every cost you write is in Pi: the number with the π symbol or the word Pi. Never write a dollar sign, a dollar amount, or any other currency, in a cost and in the prose. Nothing in the plan is a quote and nothing is bookable.
 3. Never use a clock time. Times are morning, afternoon or evening, because you do not know when anything opens.
 4. Three to five items a day. One area a day. No place twice in the whole trip.
 5. Never say or imply that anything is booked, held, confirmed, reserved or paid.
@@ -57,10 +57,10 @@ export function buildGeneratePrompt({ brief, today, timezone, language, dayCount
   system: string;
   user: string;
 } {
-  const unit = brief.budget?.unit ?? 'USD';
+  const unit = brief.budget?.unit ?? 'Pi';
   const budgetLine = brief.budget
     ? `The traveller's budget is ${brief.budget.amount} ${brief.budget.unit} for the whole trip. Keep the sum of your estimated costs near it, and do not exceed it.`
-    : 'The traveller gave no budget. Estimate costs in USD so they can judge the plan.';
+    : 'The traveller gave no budget. Estimate costs in Pi so they can judge the plan.';
 
   const system = `${PLANNER_RULES}
 
@@ -110,13 +110,13 @@ Places already used in the trip (do not repeat any of them): ${usedElsewhere.len
 }
 
 const ITEM_SHAPE = `Return one JSON object and nothing else:
-{ "kind": "see" | "eat" | "move" | "stay" | "note", "title": "the place or activity", "timeOfDay": "morning" | "afternoon" | "evening", "durationMin": 90, "cost": { "amount": 25, "unit": "USD" }, "note": "one practical line, optional" }`;
+{ "kind": "see" | "eat" | "move" | "stay" | "note", "title": "the place or activity", "timeOfDay": "morning" | "afternoon" | "evening", "durationMin": 90, "cost": { "amount": 25, "unit": "Pi" }, "note": "one practical line, optional" }`;
 
 export function buildReplaceItemPrompt(args: FragmentArgs & { replaceTitle: string }): { system: string; user: string } {
   const { plan, dayNumber, instruction, usedElsewhere, language, today, timezone, replaceTitle } = args;
   const system = `${PLANNER_RULES}
 
-Today is ${today} (${timezone}). Write in ${language}. All costs in ${plan.brief.budget?.unit ?? 'USD'}.
+Today is ${today} (${timezone}). Write in ${language}. All costs in ${plan.brief.budget?.unit ?? 'Pi'}.
 
 ${ITEM_SHAPE}`;
   const user = `${tripContext(plan, usedElsewhere)}
@@ -131,7 +131,7 @@ export function buildAddItemPrompt(args: FragmentArgs): { system: string; user: 
   const { plan, dayNumber, instruction, usedElsewhere, language, today, timezone } = args;
   const system = `${PLANNER_RULES}
 
-Today is ${today} (${timezone}). Write in ${language}. All costs in ${plan.brief.budget?.unit ?? 'USD'}.
+Today is ${today} (${timezone}). Write in ${language}. All costs in ${plan.brief.budget?.unit ?? 'Pi'}.
 
 ${ITEM_SHAPE}`;
   const user = `${tripContext(plan, usedElsewhere)}
@@ -146,10 +146,10 @@ export function buildDayPrompt(args: FragmentArgs): { system: string; user: stri
   const { plan, dayNumber, instruction, usedElsewhere, language, today, timezone } = args;
   const system = `${PLANNER_RULES}
 
-Today is ${today} (${timezone}). Write in ${language}. All costs in ${plan.brief.budget?.unit ?? 'USD'}.
+Today is ${today} (${timezone}). Write in ${language}. All costs in ${plan.brief.budget?.unit ?? 'Pi'}.
 
 Return one JSON object for a single day and nothing else:
-{ "area": "the neighbourhood", "theme": "three or four words", "items": [ { "kind": "see", "title": "the place", "timeOfDay": "morning", "durationMin": 90, "cost": { "amount": 25, "unit": "USD" }, "note": "optional" } ] }`;
+{ "area": "the neighbourhood", "theme": "three or four words", "items": [ { "kind": "see", "title": "the place", "timeOfDay": "morning", "durationMin": 90, "cost": { "amount": 25, "unit": "Pi" }, "note": "optional" } ] }`;
   const user = `${tripContext(plan, usedElsewhere)}
 
 Plan this day again from scratch, three to five items, one area.

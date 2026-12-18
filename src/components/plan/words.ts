@@ -42,6 +42,7 @@ export interface PlanWords {
   slow: string;
   malformed: string;
   rateLimited: string;
+  budgetSpent: string;
   invalidBrief: string;
   retry: string;
   removedNotice: (n: number) => string;
@@ -141,6 +142,7 @@ const en: PlanWords = {
   malformed:
     'The planner sent back something we could not read, so nothing was saved. Try again, or change one detail.',
   rateLimited: 'You have built 5 plans today. The next one unlocks at',
+  budgetSpent: 'The app has used its AI budget for today. It resets at',
   invalidBrief: 'Check the dates and the destination, then try again.',
   retry: 'Try again',
   removedNotice: (n) =>
@@ -242,6 +244,7 @@ const ar: PlanWords = {
   slow: 'لا نزال نعمل. عادةً يستغرق هذا نحو ٢٠ ثانية.',
   malformed: 'أعاد المخطّط شيئاً لم نستطع قراءته، فلم يُحفظ شيء. جرّب مرة أخرى أو غيّر تفصيلاً واحداً.',
   rateLimited: 'بنيت ٥ خطط اليوم. الخطة التالية تُفتح في',
+  budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم. تتجدد في',
   invalidBrief: 'راجع التواريخ والوجهة، ثم جرّب مرة أخرى.',
   retry: 'حاول مجدداً',
   removedNotice: (n) =>
