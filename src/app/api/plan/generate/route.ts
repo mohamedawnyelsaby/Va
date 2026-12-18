@@ -4,9 +4,8 @@
 // the screen can say out loud.
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { captureMessage } from '@/lib/monitoring/sentry';
@@ -78,7 +77,7 @@ export async function POST(request: NextRequest) {
 
   let userId: string | null = null;
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getSession();
     userId = session?.user?.id ?? null;
   } catch {
     userId = null;

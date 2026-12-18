@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { encode } from 'next-auth/jwt';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
+import { signSessionToken } from '@/lib/auth/session-token';
 
 const visit = (path: string, headers: Record<string, string> = {}) =>
   middleware(new NextRequest(`http://localhost${path}`, { headers }));
@@ -147,5 +148,73 @@ describe('middleware with a real NextAuth session cookie', () => {
   it('rejects a cookie signed with a different secret', async () => {
     vi.stubEnv('NEXTAUTH_SECRET', 'y'.repeat(40));
     expect((await call('/api/bookings', 'next-auth.session-token')).status).toBe(401);
+  });
+});
+
+// A browser that refuses the third-party session cookie carries the same
+// session in an Authorization header. The gate has to accept it for the API
+// and for protected pages, and reject anything invalid exactly like a cookie.
+describe('middleware with a bearer session token (no cookie)', () => {
+  const SECRET = 'z'.repeat(40);
+  const sv = 'abc123def456abcd';
+
+  beforeEach(() => {
+    process.env.CATALOG_OPEN = 'true';
+    vi.stubEnv('NEXTAUTH_SECRET', SECRET);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete process.env.CATALOG_OPEN;
+  });
+
+  const token = (nowMs?: number) =>
+    signSessionToken({ userId: 'user-1', role: 'user', tier: 'free', sv }, SECRET, nowMs) as Promise<string>;
+
+  const call = async (path: string, authorization: string, method = 'GET') =>
+    middleware(new NextRequest(`http://localhost${path}`, { method, headers: { authorization } }));
+
+  it('accepts a valid token for a protected API route', async () => {
+    expect((await call('/api/bookings', `Bearer ${await token()}`, 'POST')).status).toBe(200);
+    expect((await call('/api/user', `Bearer ${await token()}`)).status).toBe(200);
+  });
+
+  it('accepts a valid token for a protected page instead of redirecting to sign-in', async () => {
+    const res = await call('/en/wallet', `Bearer ${await token()}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('still refuses a request without any session', async () => {
+    expect((await call('/api/bookings', '', 'POST')).status).toBe(401);
+  });
+
+  it('rejects an expired token', async () => {
+    const stale = await token(Date.now() - 24 * 60 * 60 * 1000);
+    expect((await call('/api/bookings', `Bearer ${stale}`, 'POST')).status).toBe(401);
+    expect(target(await call('/en/wallet', `Bearer ${stale}`))).toBe('/en/auth/signin');
+  });
+
+  it('rejects a token signed with a different secret', async () => {
+    const foreign = await signSessionToken({ userId: 'user-1', role: 'user', tier: 'free', sv }, 'q'.repeat(40));
+    expect((await call('/api/bookings', `Bearer ${foreign}`, 'POST')).status).toBe(401);
+  });
+
+  it('rejects a tampered token', async () => {
+    const [prefix, header, , signature] = (await token()).split('.');
+    const forged = Buffer.from(
+      JSON.stringify({ v: 1, sub: 'user-1', role: 'admin', tier: 'free', sv, iat: 1, exp: 9999999999 })
+    ).toString('base64url');
+    expect((await call('/api/bookings', `Bearer ${prefix}.${header}.${forged}.${signature}`, 'POST')).status).toBe(401);
+  });
+
+  it('keeps the Origin allowlist: a valid token does not excuse a foreign Origin', async () => {
+    const res = await middleware(
+      new NextRequest('http://localhost/api/bookings', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${await token()}`, origin: 'https://evil.example' },
+      })
+    );
+    expect(res.status).toBe(403);
   });
 });

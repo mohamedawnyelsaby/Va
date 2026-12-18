@@ -8,9 +8,11 @@
 //   self-authenticated (webhook signature / cron secret / seed secret).
 // - Sensitive pages (profile, wallet, bookings, ...) redirect to sign-in
 //   without a session.
-// - This is a first gate only: it checks that a valid, signed session cookie
-//   exists. Route handlers still re-check the user in the database
-//   (requireUser / requireAdmin), which is what revokes deactivated users.
+// - This is a first gate only: it checks that a valid, signed session exists -
+//   the NextAuth cookie, or the bearer token a browser that refuses the
+//   third-party cookie carries instead. Route handlers still re-check the user
+//   in the database (requireUser / requireAdmin), which is what revokes
+//   deactivated users and sessions older than a password change.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
@@ -18,6 +20,7 @@ import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 import { HIDDEN_SLUGS } from '@/lib/features';
 import { isKnownPageSegment } from '@/lib/routes';
 import { hostPiNetwork } from '@/lib/security/deployment';
+import { readBearerToken, verifySessionToken } from '@/lib/auth/session-token';
 import {
   classifyApi,
   getAllowedOrigins,
@@ -42,23 +45,39 @@ const VALIDATION_KEYS: Record<string, string> = {
   'va-mainnet.vercel.app': 'd94228e67abeffc15c2ad34a613cfd7af51201db1e5502a7767807cdae9a1904393a0d011dd22f83412da289a1cbc973853b1f1d642e5920d460812aa828f3b3',
 };
 
-// Reads and verifies the signed NextAuth session cookie. The cookie name must
-// match the one configured in src/lib/auth/options.ts. Any failure means
-// "no session" (fail closed).
-async function readSession(request: NextRequest) {
+// Reads and verifies the session, from the signed NextAuth session cookie or
+// from an `Authorization: Bearer` session token. The cookie name must match the
+// one configured in src/lib/auth/options.ts. Any failure means "no session"
+// (fail closed).
+//
+// Both transports are only *signature and expiry* checks here, which is all the
+// cookie path ever did: the database checks (isActive, session version) run in
+// the route handlers and server components, where the session is resolved again
+// through src/lib/auth/session.ts. This gate stays edge-safe and stateless.
+async function readSession(request: NextRequest): Promise<{ id?: string; sub?: string } | null> {
   const secret = process.env.NEXTAUTH_SECRET;
   if (!secret) {return null;}
   try {
     const secure = process.env.NODE_ENV === 'production';
-    return await getToken({
+    const cookieToken = await getToken({
       req: request,
       secret,
       secureCookie: secure,
       cookieName: secure ? '__Secure-next-auth.session-token' : 'next-auth.session-token',
     });
+    if (cookieToken) {return cookieToken;}
   } catch {
-    return null;
+    // Fall through: a malformed cookie must not stop a valid header session.
   }
+
+  // Browsers that block third-party cookies never keep the cookie (the app
+  // runs in an iframe on another registrable domain), so the client carries
+  // the same session in a header instead.
+  const bearer = readBearerToken(request.headers.get('authorization'));
+  if (!bearer) {return null;}
+  const claims = await verifySessionToken(bearer, secret);
+  if (!claims) {return null;}
+  return { id: claims.sub, sub: claims.sub };
 }
 
 export async function middleware(request: NextRequest) {

@@ -2,10 +2,9 @@
 // One saved trip, for its owner only. A plan that does not match the schema is
 // reported as such rather than half-rendered.
 
-import { getServerSession } from 'next-auth';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { planDocumentSchema, type PlanDocument } from '@/lib/plan/schema';
 import { PlanScreen } from '@/components/plan/PlanScreen';
@@ -20,7 +19,7 @@ interface Props {
 
 export default async function TripPage({ params }: Props) {
   const { locale, id } = await params;
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   const userId = session?.user?.id;
   if (!userId) {
     redirect(`/${locale}/auth/signin?callbackUrl=${encodeURIComponent(`/${locale}/plan/${id}`)}`);

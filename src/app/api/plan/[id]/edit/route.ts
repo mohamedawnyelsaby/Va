@@ -6,9 +6,8 @@
 // or a single day. An untouched day cannot change here.
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -52,7 +51,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   const limited = await checkRateLimit(request, 'ai');
   if (limited) {return limited;}
 
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   const userId = session?.user?.id;
   if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
 

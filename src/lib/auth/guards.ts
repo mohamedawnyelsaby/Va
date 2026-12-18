@@ -13,14 +13,13 @@
 //   UPDATE "User" SET role = 'admin' WHERE email = 'you@example.com';
 
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 
 export type GuardResult = { userId: string } | { response: NextResponse };
 
 export async function requireUser(): Promise<GuardResult> {
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   const userId = session?.user?.id;
   if (!userId) {
     return { response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };

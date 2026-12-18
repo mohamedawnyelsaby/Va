@@ -2,9 +2,8 @@
 // Rename a plan, turn its share link on or off, and archive it. Owner only.
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -27,9 +26,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (limited) {return limited;}
 
   try {
-    // getServerSession can read the database, so it lives inside the try: a
+    // getSession can read the database, so it lives inside the try: a
     // database outage answers JSON 500 instead of a non-JSON crash.
-    const session = await getServerSession(authOptions);
+    const session = await getSession();
     const userId = session?.user?.id;
     if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
 
@@ -73,9 +72,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 /** Deleting a plan archives it: it leaves the list, nothing else changes. */
 export async function DELETE(request: NextRequest, { params }: Params) {
   try {
-    // getServerSession can read the database, so it lives inside the try: a
+    // getSession can read the database, so it lives inside the try: a
     // database outage answers JSON 500 instead of a non-JSON crash.
-    const session = await getServerSession(authOptions);
+    const session = await getSession();
     const userId = session?.user?.id;
     if (!userId) {return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });}
 

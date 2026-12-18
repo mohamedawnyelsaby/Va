@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { use } from 'react';
 import { CalendarDays, CreditCard, Heart, User } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
+import { clearSessionToken, getSessionToken } from '@/lib/auth/session-token-client';
 import styles from './page.module.css';
 import { t } from '@/lib/i18n/translations';
 
@@ -27,6 +28,19 @@ export default function ProfilePage({ params }: Props) {
   const p = tr.profile;
   const { data: session, status } = useSession();
   const authenticated = status === 'authenticated' && !!session?.user;
+
+  // Sign-out covers both transports. NextAuth clears the cookie; a browser that
+  // never kept that cookie (third-party cookie blocking) carries the session in
+  // a header token instead, so dropping the token is what signs it out.
+  const handleSignOut = () => {
+    const hadToken = Boolean(getSessionToken());
+    clearSessionToken();
+    if (hadToken) {
+      window.location.assign(`/${locale}`);
+      return;
+    }
+    signOut({ callbackUrl: `/${locale}` });
+  };
 
   // The Settings entry is hidden on purpose: /settings is still a "coming soon"
   // placeholder, and a production menu should not lead to an unfinished page.
@@ -58,7 +72,7 @@ export default function ProfilePage({ params }: Props) {
           <button
             className="sbtn"
             style={{ marginTop: 14, padding: 12 }}
-            onClick={() => signOut({ callbackUrl: `/${locale}` })}
+            onClick={handleSignOut}
           >
             <span className="sbtn-txt">{p.signOut}</span>
           </button>

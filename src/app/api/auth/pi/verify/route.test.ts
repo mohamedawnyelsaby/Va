@@ -7,6 +7,8 @@ const m = vi.hoisted(() => ({
   captureException: vi.fn(),
   userFindUnique: vi.fn(),
   txUpsert: vi.fn(),
+  getVerifiedToken: vi.fn(),
+  issueSessionTokenForUser: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -20,9 +22,12 @@ vi.mock('@/lib/monitoring/sentry', () => ({
 }));
 vi.mock('@/lib/pi-network/platform-api', () => ({ verifyPiUser: m.verifyPiUser }));
 vi.mock('@/lib/pi-network/verified-token-cache', () => ({
-  getVerifiedToken: vi.fn().mockReturnValue(null),
+  getVerifiedToken: m.getVerifiedToken,
   rememberVerifiedToken: vi.fn(),
 }));
+// The token itself is covered by src/lib/auth/session.test.ts; here we only
+// check that a verified user gets one, and that a refused one gets none.
+vi.mock('@/lib/auth/session', () => ({ issueSessionTokenForUser: m.issueSessionTokenForUser }));
 vi.mock('@/lib/db', () => ({
   prisma: {
     securityLog: { create: vi.fn().mockResolvedValue({}) },
@@ -51,6 +56,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.userFindUnique.mockResolvedValue(null);
   m.txUpsert.mockResolvedValue({ id: 'u1' });
+  m.getVerifiedToken.mockReturnValue(null);
+  m.issueSessionTokenForUser.mockResolvedValue('signed.session.token');
 });
 
 describe('POST /api/auth/pi/verify', () => {
@@ -99,5 +106,57 @@ describe('POST /api/auth/pi/verify', () => {
     const res = await call();
     expect(res.status).toBe(200);
     expect((await res.json()).verified).toBe(true);
+  });
+});
+
+describe('POST /api/auth/pi/verify — the session token in the body', () => {
+  it('returns a signed session token for the verified user', async () => {
+    m.verifyPiUser.mockResolvedValue({ uid: 'pi_1', username: 'a' });
+    m.userFindUnique.mockResolvedValue({ isActive: true });
+
+    const res = await call();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.sessionToken).toBe('signed.session.token');
+    expect(m.issueSessionTokenForUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1' }));
+    // The response carries a credential: never cache it.
+    expect(res.headers.get('Cache-Control')).toContain('no-store');
+  });
+
+  it('returns one on the cache-hit path too (the log line from the report)', async () => {
+    m.getVerifiedToken.mockReturnValue({ uid: 'pi_1', username: 'a' });
+    m.userFindUnique.mockResolvedValue({ id: 'u1', role: 'user', tier: 'free', password: null, isActive: true });
+
+    const res = await call();
+    const body = await res.json();
+
+    expect(body.cached).toBe(true);
+    expect(body.sessionToken).toBe('signed.session.token');
+    expect(res.headers.get('Cache-Control')).toContain('no-store');
+  });
+
+  it('does not issue a token for an inactive account on the cache-hit path', async () => {
+    m.getVerifiedToken.mockReturnValue({ uid: 'pi_1', username: 'a' });
+    m.userFindUnique.mockResolvedValue({ id: 'u1', isActive: false });
+
+    const body = await (await call()).json();
+
+    expect(body.cached).toBe(true);
+    expect(body.sessionToken).toBeUndefined();
+    expect(m.issueSessionTokenForUser).not.toHaveBeenCalled();
+  });
+
+  it('omits the token when signing is not configured, without failing verification', async () => {
+    m.verifyPiUser.mockResolvedValue({ uid: 'pi_1', username: 'a' });
+    m.userFindUnique.mockResolvedValue({ isActive: true });
+    m.issueSessionTokenForUser.mockResolvedValue(null);
+
+    const res = await call();
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.verified).toBe(true);
+    expect(body.sessionToken).toBeUndefined();
   });
 });

@@ -1,13 +1,27 @@
 'use client';
 import { usePi } from '@/components/providers/pi-provider';
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from '@/lib/i18n/translations';
 import {
   PiSignInError, readPiSignInFailure, sdkNotLoadedReason, type PiSignInFailure,
 } from '@/lib/pi-network/sign-in-failure';
+import {
+  clearSessionToken,
+  getSessionToken,
+  persistSessionToken,
+} from '@/lib/auth/session-token-client';
 import Link from 'next/link';
+
+/** Where a failed silent resume is remembered, so it cannot loop. */
+const RESUME_KEY = 'va.signin.resume-tried';
+
+/** Only a path inside this app is a valid place to send the user back to. */
+function isInternalPath(value: string | null): value is string {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {return false;}
+  return !value.includes('\\');
+}
 
 // A request that never answers must become a visible error, not an endless
 // "Connecting...". The calling stage sets the appropriate safe reason.
@@ -21,6 +35,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, reason: PiSignInFailure
 
 export default function SignInPage() {
   const params = useParams();
+  const router = useRouter();
   const locale = (params?.locale as string) || 'en';
   const isAr = locale === 'ar';
   const copy = useTranslations(locale).piSignIn;
@@ -39,6 +54,35 @@ export default function SignInPage() {
 
   useEffect(() => { setMounted(true); }, []);
 
+  // SILENT RESUME. A browser that refuses the third-party session cookie keeps
+  // the signed session token instead, but a page load carries no header, so
+  // the middleware sent the visitor here even though the session is alive. If
+  // a token is stored and the server still accepts it, go back to the page
+  // they asked for with a client-side navigation, which does carry the header.
+  // One attempt per tab: if that bounces back here, the user gets the button.
+  useEffect(() => {
+    if (!mounted) {return;}
+    const callbackUrl = new URLSearchParams(window.location.search).get('callbackUrl');
+    if (!isInternalPath(callbackUrl)) {return;}
+    if (!getSessionToken()) {return;}
+
+    let alreadyTried = false;
+    try {
+      alreadyTried = window.sessionStorage.getItem(RESUME_KEY) === '1';
+      window.sessionStorage.setItem(RESUME_KEY, '1');
+    } catch {
+      // No sessionStorage: still resume, just without the loop guard.
+    }
+    if (alreadyTried) {return;}
+
+    fetch('/api/auth/session', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((session) => {
+        if (session?.user) {router.replace(callbackUrl);}
+      })
+      .catch(() => undefined);
+  }, [mounted, router]);
+
   const handlePiNetworkLogin = async () => {
     if (isSdkInitializing || isPiLoading) {return;}
     if (!isAvailable) {
@@ -56,7 +100,12 @@ export default function SignInPage() {
       // re-verifies the access token with Pi's servers.
       step = 'creating session';
       setPiStep('2/2');
-      const result = await withTimeout(
+      // signIn() reports failure when the browser refuses to store the
+      // NextAuth cookie, even though the server did authenticate the user. The
+      // outcome is therefore decided by asking the server which session it
+      // actually has, below, not by this call alone.
+      let signInFailure: PiSignInFailure | null = null;
+      await withTimeout(
         signIn('pi-network', {
           accessToken: piUser.accessToken,
           uid: piUser.uid,
@@ -65,15 +114,17 @@ export default function SignInPage() {
         }),
         20_000,
         'PiServerError'
-      );
-      // NextAuth v4 exposes HTTP success and callback errors independently.
-      if (!result?.ok || result.error) {
-        throw new PiSignInError(readPiSignInFailure(result?.error));
-      }
+      ).then((result) => {
+        // NextAuth v4 exposes HTTP success and callback errors independently.
+        if (!result?.ok || result.error) {
+          signInFailure = readPiSignInFailure(result?.error);
+        }
+      }).catch((err: unknown) => {
+        signInFailure = err instanceof PiSignInError ? err.code : 'PiServerError';
+      });
 
-      // signIn() can report ok while the browser refused to keep the session
-      // cookie (embedded / third-party context). Check before navigating,
-      // otherwise the protected page bounces straight back to sign-in.
+      // The server is the only authority on whether a session exists: the
+      // cookie it set, or the signed token this tab carries in the header.
       step = 'checking session';
       const check = await withTimeout(
         fetch('/api/auth/session', { cache: 'no-store' }).then((r) => {
@@ -82,12 +133,33 @@ export default function SignInPage() {
         }),
         10_000,
         'PiServerError'
-      );
+      ).catch((err: unknown) => {
+        // If signIn() already named the cause, that is the better message.
+        if (signInFailure) {throw new PiSignInError(signInFailure);}
+        throw err;
+      });
       if (!check?.user) {
-        throw new PiSignInError('PiSessionMissing');
+        // A specific failure from signIn() wins over the generic missing-session one.
+        throw new PiSignInError(signInFailure ?? 'PiSessionMissing');
       }
-      // Hard navigation so the very first request already carries the cookie.
-      window.location.assign(`/${locale}/dashboard`);
+
+      if (check.via === 'bearer') {
+        // Third-party cookies are blocked, so the header session is the
+        // session. Keep the token across reloads and navigate client-side so
+        // this same tab's requests carry it (a document load cannot).
+        persistSessionToken();
+        try {
+          window.sessionStorage.removeItem(RESUME_KEY);
+        } catch {
+          // Nothing stored.
+        }
+        router.replace(`/${locale}/dashboard`);
+      } else {
+        // The cookie was kept: no JS-readable credential is needed.
+        clearSessionToken();
+        // Hard navigation so the very first request already carries the cookie.
+        window.location.assign(`/${locale}/dashboard`);
+      }
     } catch (err) {
       const reason = err instanceof PiSignInError ? err.code : 'PiServerError';
       console.error(`[pi-login] ${step}: ${reason}`);

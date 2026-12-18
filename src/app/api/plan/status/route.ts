@@ -3,8 +3,7 @@
 // out that the planner is off. Public: it answers for a signed-out visitor too.
 
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { aiConfigured } from '@/lib/plan/generate';
 import { PLAN_LIMIT_PER_DAY, PLAN_WINDOW_MS, quotaState } from '@/lib/plan/quota';
@@ -19,7 +18,7 @@ export async function GET() {
   let resetAt: string | null = null;
 
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getSession();
     const userId = session?.user?.id;
     signedIn = Boolean(userId);
     if (userId) {

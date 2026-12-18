@@ -13,6 +13,7 @@ import {
   ReactNode, 
 } from 'react';
 import { logger } from '@/lib/logger';
+import { clearSessionToken, setSessionToken } from '@/lib/auth/session-token-client';
 
 // ============================================
 // Types & Interfaces
@@ -295,6 +296,9 @@ export function PiProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.removeItem('pi_user');
       localStorage.removeItem('pi_user_timestamp');
+      // The header session token is part of the session: drop it here too, or a
+      // failed sign-in would leave the previous session usable.
+      clearSessionToken();
       setUser(null);
       setIsAuthenticated(false);
     } catch (error) {
@@ -664,6 +668,14 @@ export function PiProvider({ children }: { children: ReactNode }) {
           throw new PiSignInError(readPiSignInFailure(result?.code));
         }
         if (result?.verified !== true) {throw new PiSignInError('PiServerError');}
+
+        // The verify response also carries a signed session token. It stays in
+        // memory for now: a browser that keeps the NextAuth cookie needs no
+        // JS-readable credential, and the sign-in page persists this one only
+        // after the server reports the cookie was not kept.
+        if (typeof result?.sessionToken === 'string' && result.sessionToken) {
+          setSessionToken(result.sessionToken);
+        }
         emitPiStage('backend verify body read');
       } catch (error) {
         logger.error('❌ Backend verification failed:', error);

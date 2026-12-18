@@ -20,10 +20,42 @@ import { captureException, captureMessage } from '@/lib/monitoring/sentry';
 
 import { logger } from '@/lib/logger';
 import { checkRateLimit, getClientId } from '@/lib/rate-limit';
+import { issueSessionTokenForUser } from '@/lib/auth/session';
+
 import {
   getVerifiedToken,
   rememberVerifiedToken,
 } from '@/lib/pi-network/verified-token-cache';
+
+/**
+ * The session token for an already-verified Pi user, or null.
+ *
+ * Pi verification and the NextAuth session are separate steps: verification
+ * proves who the user is, and the session cookie is what carries that across
+ * requests. In an iframe on another registrable domain that cookie is a
+ * third-party cookie, which browsers may refuse to keep - the verification
+ * then succeeds and the user still has no session. The signed token returned
+ * in the body is the same session in a place cookie blocking cannot reach; the
+ * client sends it back as an Authorization header (src/lib/auth/session.ts).
+ *
+ * Issued only for an active account, and it carries the session-version
+ * fingerprint, so a password change or reset revokes it exactly like a cookie.
+ */
+async function sessionTokenForPiUid(piUid: string): Promise<string | null> {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { piWalletId: piUid },
+      select: { id: true, role: true, tier: true, password: true, isActive: true },
+    });
+    if (!user || !user.isActive) {return null;}
+    return await issueSessionTokenForUser(user);
+  } catch (e) {
+    // The cookie session still works for most users; a token that cannot be
+    // issued must not fail the verification itself.
+    logger.error('[pi/verify] session token issuance failed:', e instanceof Error ? e.message : e);
+    return null;
+  }
+}
 
 // ============================================
 // SECURITY UTILITIES
@@ -73,15 +105,23 @@ export async function POST(request: NextRequest) {
     const cached = getVerifiedToken(accessToken, uid);
     if (cached) {
       logger.log(`[${requestId}] ⚡ Cache hit for ${uid}`);
-      return NextResponse.json({
-        verified: true,
-        cached: true,
-        user: {
-          uid: cached.uid,
-          username: cached.username,
+      const sessionToken = await sessionTokenForPiUid(cached.uid);
+      return NextResponse.json(
+        {
+          verified: true,
+          cached: true,
+          user: {
+            uid: cached.uid,
+            username: cached.username,
+          },
+          requestId,
+          ...(sessionToken ? { sessionToken } : {}),
         },
-        requestId,
-      });
+        {
+          status: 200,
+          headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
+        }
+      );
     }
 
     // Verify with Pi Platform API
@@ -194,6 +234,15 @@ export async function POST(request: NextRequest) {
     const duration = Date.now() - startTime;
     logger.log(`[${requestId}] 🎉 Verification completed in ${duration}ms`);
 
+    // The upsert above returned the whole row, so role / tier / password are
+    // already here; no second read is needed.
+    // A token that cannot be issued must never fail a verification that
+    // succeeded: the cookie session does not depend on it.
+    const sessionToken = await issueSessionTokenForUser(user).catch((e: unknown) => {
+      logger.error('[pi/verify] session token issuance failed:', e instanceof Error ? e.message : e);
+      return null;
+    });
+
     return NextResponse.json(
       {
         verified: true,
@@ -204,6 +253,7 @@ export async function POST(request: NextRequest) {
           id: user.id,
         },
         requestId,
+        ...(sessionToken ? { sessionToken } : {}),
         performance: {
           verificationTime: duration,
           cached: false,

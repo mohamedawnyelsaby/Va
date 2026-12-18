@@ -5,7 +5,10 @@ import { PiProvider } from '@/components/providers/pi-provider';
 import SignInPage from './page';
 
 const m = vi.hoisted(() => ({ locale: 'en', signIn: vi.fn() }));
-vi.mock('next/navigation', () => ({ useParams: () => ({ locale: m.locale }) }));
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ locale: m.locale }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 vi.mock('next-auth/react', () => ({ signIn: m.signIn }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 

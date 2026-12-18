@@ -1,7 +1,6 @@
 // PATH: src/app/api/reviews/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth/options';
+import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -23,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (limited) {return limited;}
 
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getSession();
 
     // ✅ FIX: guest reviews previously all shared a single hardcoded
     // 'guest@pi.network' account. That meant every anonymous visitor was
