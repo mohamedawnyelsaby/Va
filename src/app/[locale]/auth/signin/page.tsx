@@ -109,11 +109,29 @@ export default function SignInPage() {
       setIsPiLoading(true);
       setPiStep('1/2');
       const outsidePiBrowser = sdkNotLoadedReason() === 'PiBrowserNotDetected';
-      const piUser = await withTimeout(
-        authenticate(['username', 'payments', 'wallet_address']),
-        outsidePiBrowser ? PI_BROWSER_GRACE_MS : PI_AUTH_TIMEOUT_MS,
-        outsidePiBrowser ? 'PiBrowserNotDetected' : 'PiTimedOut'
-      );
+      // Say it early, but do NOT give up on the attempt: Pi's consent sheet can
+      // take longer than this, and an attempt abandoned here still runs - it
+      // lands its /api/auth/pi/verify on the server and then its answer is
+      // thrown away, so the visitor sees "Pi Browser was not detected" while
+      // the server has just signed them in. That was a live regression. The
+      // timer now only puts the message on screen; the promise keeps running
+      // and wins if it answers.
+      const earlyNotice = outsidePiBrowser
+        ? setTimeout(() => setFailure((current) => current ?? 'PiBrowserNotDetected'), PI_BROWSER_GRACE_MS)
+        : null;
+      const piUser = await (async () => {
+        try {
+          return await withTimeout(
+            authenticate(['username', 'payments', 'wallet_address']),
+            PI_AUTH_TIMEOUT_MS,
+            outsidePiBrowser ? 'PiBrowserNotDetected' : 'PiTimedOut'
+          );
+        } finally {
+          if (earlyNotice !== null) {clearTimeout(earlyNotice);}
+        }
+      })();
+      // The attempt answered: whatever the notice said, it no longer applies.
+      setFailure(null);
       // Session is created only through the 'pi-network' provider, which
       // re-verifies the access token with Pi's servers.
       step = 'creating session';

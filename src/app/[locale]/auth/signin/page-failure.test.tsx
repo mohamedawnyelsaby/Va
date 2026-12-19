@@ -189,8 +189,42 @@ describe('Pi sign-in failure and retry', () => {
     sdk.authenticate.mockImplementation(() => new Promise(() => {}));
     const view = await show();
     await click(view);
+
+    // A few seconds in, the plain answer - while Pi is still being asked.
     await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expect(view.container.querySelector('[role="alert"]')?.textContent)
+      .toBe('Pi Browser was not detected. Open Va Travel in Pi Browser to sign in.');
+
+    // And it ends: no endless "Connecting...", the button comes back.
+    await act(async () => { await vi.advanceTimersByTimeAsync(40_000); });
     expectReason(view, 'Pi Browser was not detected. Open Va Travel in Pi Browser to sign in.');
+  });
+
+  // The live regression: the four-second notice used to throw the attempt away.
+  // Pi's consent sheet can take longer than that, so the visitor was told Pi
+  // Browser was not detected while the abandoned attempt went on to verify on
+  // the server - a 200 in the logs and nothing after it.
+  it('still signs in when Pi answers after the early notice', async () => {
+    vi.useFakeTimers();
+    sdk.authenticate.mockImplementation(() => new Promise((resolve) => {
+      setTimeout(() => resolve({ accessToken: 'test-token', user: { uid: 'p1', username: 'alice' } }), 10_000);
+    }));
+    network
+      .mockResolvedValueOnce(new Response(JSON.stringify({ verified: true, sessionToken: 'signed-token' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ user: { id: 'p1' }, via: 'bearer' }), { status: 200 }));
+
+    const view = await show();
+    await click(view);
+
+    // The notice appears while Pi is still thinking...
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expect(view.container.querySelector('[role="alert"]')?.textContent)
+      .toBe('Pi Browser was not detected. Open Va Travel in Pi Browser to sign in.');
+
+    // ...and the answer, when it comes, still finishes the sign-in.
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
+    expect(m.signIn).toHaveBeenCalled();
+    expect(view.container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('does not blame the connection for a browser it cannot see inside of', async () => {
