@@ -16,6 +16,8 @@ export interface PlanWords {
   dates: string;
   startDate: string;
   endDate: string;
+  /** Shown while either date is still empty, instead of a day count. */
+  pickDates: string;
   dayCount: (n: number) => string;
   travellers: string;
   budget: string;
@@ -105,6 +107,7 @@ const en: PlanWords = {
   dates: 'Dates',
   startDate: 'Start',
   endDate: 'End',
+  pickDates: 'Pick your dates to build the plan.',
   dayCount: (n) => (n === 1 ? '1 day' : `${n} days`),
   travellers: 'Travellers',
   budget: 'Budget',
@@ -208,6 +211,7 @@ const ar: PlanWords = {
   dates: 'التواريخ',
   startDate: 'من',
   endDate: 'إلى',
+  pickDates: 'اختر تواريخ رحلتك لبناء الخطة.',
   dayCount: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`),
   travellers: 'المسافرون',
   budget: 'الميزانية',
