@@ -76,11 +76,13 @@ describe('carrying the session token', () => {
 
   it('works when the caller passes a Request object', async () => {
     mod.setSessionToken('token-1');
-    await window.fetch(new Request(`${window.location.origin}/api/user`, { method: 'POST' }));
+    const request = new Request(`${window.location.origin}/api/user`, { method: 'POST' });
+    await window.fetch(request);
 
-    const sent = fetchMock.mock.calls[0][0] as Request;
-    expect(sent.headers.get('authorization')).toBe('Bearer token-1');
-    expect(sent.method).toBe('POST');
+    // The caller's Request goes to fetch as it is; the header rides on the init.
+    expect(fetchMock.mock.calls[0][0]).toBe(request);
+    expect(headersOf(0).get('authorization')).toBe('Bearer token-1');
+    expect(request.method).toBe('POST');
   });
 
   it('carries init.signal through when the input is a Request object', async () => {
@@ -88,15 +90,16 @@ describe('carrying the session token', () => {
     // an abort from the caller never reached the real fetch.
     mod.setSessionToken('token-1');
     const controller = new AbortController();
+    const request = new Request(`${window.location.origin}/api/user`);
 
-    await window.fetch(new Request(`${window.location.origin}/api/user`), {
-      signal: controller.signal,
-    });
+    await window.fetch(request, { signal: controller.signal });
     controller.abort();
 
-    const sent = fetchMock.mock.calls[0][0] as Request;
-    expect(sent.headers.get('authorization')).toBe('Bearer token-1');
-    expect(sent.signal.aborted).toBe(true);
+    // The caller's signal travels in the init, so the abort reaches the real fetch.
+    expect(fetchMock.mock.calls[0][0]).toBe(request);
+    expect(headersOf(0).get('authorization')).toBe('Bearer token-1');
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal);
+    expect((fetchMock.mock.calls[0][1]?.signal as AbortSignal).aborted).toBe(true);
   });
 });
 
