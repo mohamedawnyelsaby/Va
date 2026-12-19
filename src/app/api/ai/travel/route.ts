@@ -6,13 +6,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { buildSystemPrompt, todayIn } from '@/lib/ai/travel-prompt';
+import { getSession } from '@/lib/auth/session';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { chargeAiBudget } from '@/lib/ai/daily-ceiling';
+import {
+  chargeAiBudget,
+  chargeAiUserBudget,
+  refundAiBudget,
+  refundAiUserBudget,
+} from '@/lib/ai/daily-ceiling';
 import { captureException, captureMessage } from '@/lib/monitoring/sentry';
 
 // SECURITY / COST FIXES
 // - Rate limited (this endpoint spends paid Gemini / OpenAI / RapidAPI quota
 //   and used to be completely open).
+// - Signed in: it spends the owner's provider key, so a visitor signs in with
+//   Pi first.
+// - Checked in this order: rate limit, body, sign-in, then the budget. It used
+//   to charge the day's budget BEFORE validating the body, so ~200 anonymous
+//   POSTs with an empty body spent the whole day without one provider call and
+//   every real user got 429 ai_budget_exhausted until UTC midnight. A request
+//   refused after the charge now gives the charge back.
 // - Input validated & capped: message length, history length, and roles are
 //   restricted to user/assistant (a client could previously inject arbitrary
 //   roles / huge histories).
@@ -80,6 +93,31 @@ export async function POST(request: NextRequest) {
   const limited = await checkRateLimit(request, 'ai');
   if (limited) {return limited;}
 
+  // Order matters: a request that cannot run must not touch the day's budget.
+  // The body is validated first, then the caller is identified, and only then
+  // is anything charged (see the header: charging first let an empty body spend
+  // the whole day without one provider call).
+  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  }
+  const { message, history } = parsed.data;
+
+  // This endpoint spends the owner's provider key, so it is for signed-in
+  // people only. A visitor signs in with Pi and comes back.
+  const session = await getSession().catch(() => null);
+  const userId = session?.user?.id;
+  if (!userId) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'sign_in_required',
+        message: 'Sign in with Pi to use the travel assistant.',
+      },
+      { status: 401 }
+    );
+  }
+
   // A hard ceiling on the day's output tokens, shared by every caller. The
   // per-IP limit above cannot bound a rotating-IP flood, and every request
   // here spends the owner's provider key. It fails closed and says why.
@@ -102,13 +140,34 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  try {
-    const parsed = requestSchema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) {
-      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-    }
-    const { message, history } = parsed.data;
+  // A second ceiling, per person, so one signed-in account cannot spend the
+  // shared day on its own. This request never ran, so the shared charge it just
+  // took goes back.
+  const userBudget = await chargeAiUserBudget('travel', userId);
+  if (!userBudget.allowed) {
+    await refundAiBudget('travel');
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'ai_user_budget_exhausted',
+        message: `Your daily AI budget (${userBudget.ceiling} output tokens) is used up. It resets at ${userBudget.resetAt.toISOString()}; the shared budget is untouched.`,
+        resetAt: userBudget.resetAt.toISOString(),
+        limit: userBudget.ceiling,
+      },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.max(1, Math.ceil((userBudget.resetAt.getTime() - Date.now()) / 1000))),
+        },
+      }
+    );
+  }
 
+  // Both charges are held from here. Anything that ends this request without an
+  // answer gives them back, so a refusal never costs the day's budget.
+  let keepsCharge = false;
+
+  try {
     const messages = [...history, { role: 'user', content: message }];
 
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -244,6 +303,8 @@ export async function POST(request: NextRequest) {
     // response shape (an empty list) so clients do not have to change.
     const hotels: unknown[] = [];
 
+    // It answered, so it keeps the charge.
+    keepsCharge = true;
     return NextResponse.json({
       success: true,
       message: aiResponse.message,
@@ -260,5 +321,13 @@ export async function POST(request: NextRequest) {
       error: 'AI error',
       message: 'Sorry, an error occurred. Please try again.',
     }, { status: 500 });
+  } finally {
+    // Refused after the charge: no answer was produced, so the day's budget and
+    // the person's are both put back. This covers the missing-key 500, the
+    // every-provider-failed 503 and anything thrown in between.
+    if (!keepsCharge) {
+      await refundAiBudget('travel');
+      await refundAiUserBudget('travel', userId);
+    }
   }
 }
