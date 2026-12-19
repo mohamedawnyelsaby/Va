@@ -65,6 +65,10 @@ function withAuthorization(value: string | null) {
 }
 
 beforeEach(() => {
+  // The tokens below are signed at NOW and the product code checks expiry against
+  // the real clock, so the clock has to be pinned to NOW for these to stay valid.
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
   vi.clearAllMocks();
   vi.stubEnv('NEXTAUTH_SECRET', SECRET);
   m.getServerSession.mockResolvedValue(null);
@@ -73,6 +77,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
