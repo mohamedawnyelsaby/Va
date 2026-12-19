@@ -1,12 +1,14 @@
 'use client';
 // PATH: src/app/[locale]/plan/page.tsx
-// The Plan tab: the brief form, the traveller's trips, and a plan built before
-// signing in.
+// The Plan tab: the brief form and the traveller's trips.
 //
-// Three honest states are visible here, never discovered by pressing a button:
-// the planner is off (the button is disabled and says why), the plan was built
-// but not saved (the banner says so, with the one button that fixes it), and
-// the free limit is used up (the reset time is named).
+// Building a plan needs a signed-in account: the planner spends the owner's
+// provider key, the same rule the chat follows. Four honest states are visible
+// here, never discovered by pressing a button: the planner is off (the button
+// is disabled and says why), the route refused because nobody is signed in
+// (the banner says so and links to the sign-in page), the plan was built but
+// not saved (the banner says so, with the one button that fixes it), and the
+// free limit is used up (the reset time is named).
 
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -68,6 +70,10 @@ export default function PlanPage({ params }: Props) {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The route needs a signed-in account. This is not an outage and not worth
+  // retrying, so it gets its own state and its own link instead of the generic
+  // "we could not read that" message.
+  const [signInNeeded, setSignInNeeded] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);
   const [draft, setDraft] = useState<PlanDocument | null>(null);
   const [keeping, setKeeping] = useState(false);
@@ -185,6 +191,7 @@ export default function PlanPage({ params }: Props) {
   async function generate() {
     setError(null);
     setRemoved([]);
+    setSignInNeeded(false);
     if (destination.trim().length < 2) {setError(words.invalidBrief); return;}
     if (!startDate || !endDate) {setError(words.pickDates); return;}
     if (endDate < startDate) {setError(words.invalidBrief); return;}
@@ -225,6 +232,13 @@ export default function PlanPage({ params }: Props) {
       });
       const data = await res.json().catch(() => ({}));
 
+      // 401 is the route saying who may build a plan. The middleware answers it
+      // too (the path is no longer public), so this reads the status and not the
+      // body: either answer means the same thing to the traveller.
+      if (res.status === 401) {
+        setSignInNeeded(true);
+        return;
+      }
       if (res.status === 429) {
         const when = data.resetAt
           ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(data.resetAt))
@@ -435,6 +449,12 @@ export default function PlanPage({ params }: Props) {
             </div>
           </div>
 
+          {signInNeeded ? (
+            <div className={s.banner}>
+              <p style={{ margin: '0 0 10px' }}>{words.signInRequired}</p>
+              <Link href={`/${locale}/auth/signin`} className={s.btn}>{words.signIn}</Link>
+            </div>
+          ) : null}
           {error ? <p className={s.error}>{error}</p> : null}
           {busy && slow ? <p className={s.hint}>{words.slow}</p> : null}
 

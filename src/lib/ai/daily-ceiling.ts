@@ -2,11 +2,12 @@
 //
 // A hard daily ceiling on what the AI endpoints may spend, in output tokens.
 //
-// Why it exists: /api/ai/travel and /api/plan/generate are reachable without
-// signing in (a visitor can plan a trip before creating an account), and each
-// one spends the owner's provider key: up to 1000 output tokens for a chat
-// reply, up to 3000 for a plan. The per-IP rate limits (10/min and 8/hour) do
-// not bound the total: rotating IPs removes the ceiling entirely.
+// Why it exists: /api/ai/travel and /api/plan/generate each spend the owner's
+// provider key: up to 1000 output tokens for a chat reply, up to 3000 for a
+// plan. Both need a signed-in account now (the route answers 401, and the
+// planner is not public at the middleware either), but a per-IP rate limit
+// still does not bound the total: rotating IPs, or many accounts, remove the
+// ceiling entirely.
 //
 // This ceiling is server-side, counts every caller together (one counter, not
 // one per IP), and fails closed: once the day's tokens are used, both endpoints

@@ -53,6 +53,8 @@ export interface PlanWords {
   notSaved: string;
   signInToKeep: string;
   signIn: string;
+  /** Shown when the route refuses because nobody is signed in. */
+  signInRequired: string;
   estimated: string;
   ofBudget: string;
   overBudget: string;
@@ -158,6 +160,7 @@ const en: PlanWords = {
   notSaved: 'This plan is not saved. Sign in to keep it.',
   signInToKeep: 'Keep this plan',
   signIn: 'Sign in',
+  signInRequired: 'Sign in with Pi to build a plan.',
   estimated: 'Estimated',
   ofBudget: 'of',
   overBudget: 'Over your budget by',
@@ -262,6 +265,7 @@ const ar: PlanWords = {
   notSaved: 'هذه الخطة غير محفوظة. سجّل الدخول للاحتفاظ بها.',
   signInToKeep: 'احتفظ بهذه الخطة',
   signIn: 'تسجيل الدخول',
+  signInRequired: 'سجّل الدخول عبر Pi لبناء خطة.',
   estimated: 'التقدير',
   ofBudget: 'من',
   overBudget: 'تجاوزت ميزانيتك بـ',
