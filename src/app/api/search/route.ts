@@ -62,10 +62,13 @@ export async function GET(request: NextRequest) {
     // invented prices and ratings. Same env flag, same rule.
     const catalogueOpen = process.env.CATALOG_OPEN === 'true';
 
-    // Search Hotels
+    // Search Hotels. The flag only says the catalogue may be shown at all;
+    // provenance says whether a row is a listing. Both, or the demo rows come
+    // back the moment someone opens the flag (H3).
     if (catalogueOpen && (!type || type === 'hotels' || type === 'all')) {
       results.hotels = await prisma.hotel.findMany({
         where: {
+          ...REAL_LISTING_WHERE,
           OR: [
             { name: searchQuery },
             { description: searchQuery },
@@ -118,10 +121,13 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Search Attractions (catalogue: closed, like hotels)
+    // Search Attractions (catalogue: closed, like hotels, and the same
+    // provenance filter: Attraction has supplier/externalRef at
+    // schema.prisma:162-163).
     if (catalogueOpen && (!type || type === 'attractions' || type === 'all')) {
       results.attractions = await prisma.attraction.findMany({
         where: {
+          ...REAL_LISTING_WHERE,
           OR: [
             { name: searchQuery },
             { description: searchQuery },
@@ -147,31 +153,12 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Search Restaurants (catalogue: closed, like hotels)
-    if (catalogueOpen && (!type || type === 'restaurants' || type === 'all')) {
-      results.restaurants = await prisma.restaurant.findMany({
-        where: {
-          OR: [
-            { name: searchQuery },
-            { description: searchQuery },
-            { city: searchQuery },
-          ],
-        },
-        take: limit,
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          cuisine: true,
-          priceRange: true,
-          city: true,
-          country: true,
-          rating: true,
-          thumbnail: true,
-          isFeatured: true,
-        },
-      });
-    }
+    // Restaurants are not searched at all. The vertical is hidden, and
+    // Restaurant has no supplier/externalRef to filter on (H3 forbids adding
+    // them), so every row in it is demo data with an invented price range and
+    // rating. The key stays in the response so clients do not have to change,
+    // and it is always empty.
+    results.restaurants = [];
 
     const totalResults = 
       results.hotels.length + 
