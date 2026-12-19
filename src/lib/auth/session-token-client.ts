@@ -165,14 +165,13 @@ export function installSessionTokenFetch(): void {
     }
     headers.set('authorization', `Bearer ${token}`);
 
-    const response =
-      input instanceof Request
-        ? await original(
-            // An init.signal overrides the Request's own, and dropping either
-            // leaves the caller unable to abort the request it asked for.
-            new Request(input, { headers, signal: init?.signal ?? input.signal })
-          )
-        : await original(input, { ...init, headers });
+    // Add the header on the way out instead of rebuilding the Request: a
+    // rebuilt Request re-validates its signal against the fetch
+    // implementation's own AbortSignal class and throws when the signal came
+    // from another realm. Handing fetch the caller's input with the merged
+    // headers keeps the Request's own signal, and init.signal when the caller
+    // set one, so either still aborts the request they asked for.
+    const response = await original(input, { ...init, headers });
 
     adoptRenewedToken(response);
     return response;
