@@ -13,6 +13,9 @@ vi.mock('@/lib/monitoring/sentry', () => ({
   captureException: vi.fn(),
   captureMessage: vi.fn(),
 }));
+vi.mock('@/lib/auth/session', () => ({
+  getSession: vi.fn().mockResolvedValue({ user: { id: 'test-user' } }),
+}));
 
 import { POST } from '@/app/api/ai/travel/route';
 
