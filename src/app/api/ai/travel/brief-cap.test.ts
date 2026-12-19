@@ -15,6 +15,10 @@ import { addDays } from '@/lib/stay';
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: async () => null }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), log: vi.fn() } }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
+// The route this test drives is signed-in only, and reading the session means
+// next-auth and the database. Neither is what this file is about, so it stands
+// in one signed-in caller and the cap is tested on its own.
+vi.mock('@/lib/auth/session', () => ({ getSession: async () => ({ user: { id: 'user_brief_cap' } }) }));
 
 import { POST } from '@/app/api/ai/travel/route';
 import { buildSystemPrompt } from '@/lib/ai/travel-prompt';
