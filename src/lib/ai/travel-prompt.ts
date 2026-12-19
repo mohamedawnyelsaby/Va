@@ -9,6 +9,8 @@
 // written so that the day it carries ids the model is already obliged to name
 // what it used.
 
+import { MAX_TRIP_DAYS } from '@/lib/plan/schema';
+
 export interface PromptInput {
   /** Today's date in the user's timezone, YYYY-MM-DD. */
   today: string;
@@ -39,7 +41,7 @@ WHAT YOU MUST NEVER DO
 
 DATES
 13. Today is ${today} in the user's timezone (${timezone}). The user is writing from that timezone. Never compute a date from UTC.
-14. When the user says "tomorrow", "next Friday", "in two weeks", resolve it against the date above and write the resolved date in the message in words, so they can correct you. Never invent a date they did not give.
+14. When the user says "tomorrow", "next Friday", "in two weeks", resolve it against the date above and write the resolved date in the message in words, so they can correct you. Never invent a date they did not give. A trip covers at most ${MAX_TRIP_DAYS} days: if the dates the user gives span longer, keep startDate, leave endDate null, and say in the message that the planner covers at most ${MAX_TRIP_DAYS} days. Never shorten their trip without telling them.
 
 LANGUAGE
 15. Reply in the language of the user's last message. Arabic in, Arabic out; English in, English out. Keep place names as the user wrote them. Do not switch language because CONTEXT is in English.

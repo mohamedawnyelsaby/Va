@@ -9,6 +9,7 @@ import { buildSystemPrompt, todayIn } from '@/lib/ai/travel-prompt';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { chargeAiBudget } from '@/lib/ai/daily-ceiling';
 import { captureException, captureMessage } from '@/lib/monitoring/sentry';
+import { MAX_TRIP_DAYS, daysBetween } from '@/lib/plan/schema';
 
 // SECURITY / COST FIXES
 // - Rate limited (this endpoint spends paid Gemini / OpenAI / RapidAPI quota
@@ -67,12 +68,62 @@ interface ChatMessage {
 interface AiResponse {
   message: string;
   action: 'chat' | 'search_hotels';
-  searchParams?: {
-    destination: string;
-    checkIn: string;
-    checkOut: string;
-    budget?: number;
-    guests?: number;
+  brief?: unknown;
+}
+
+/** What the assistant understood about the trip, and nothing it did not hear. */
+interface TravelBrief {
+  destination: string;
+  startDate: string | null;
+  endDate: string | null;
+  adults: number | null;
+  budget: { amount: number; currency: string } | null;
+}
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+// The model's brief, field by field. A field it got wrong is dropped instead of
+// failing the whole reply: the traveller still gets the answer, and the planner
+// asks for whatever is missing.
+const briefFromModel = z.object({
+  destination: z.string().trim().max(80).nullish().catch(null),
+  startDate: isoDate.nullish().catch(null),
+  endDate: isoDate.nullish().catch(null),
+  adults: z.number().finite().nullish().catch(null),
+  budget: z
+    .object({ amount: z.number().finite().positive().max(1_000_000), currency: z.string().trim().length(3) })
+    .nullish()
+    .catch(null),
+});
+
+/**
+ * The brief as the chat page can use it. Dates the planner would refuse - a trip
+ * over MAX_TRIP_DAYS, or an end before a start - are dropped rather than
+ * shortened, so the planner asks for dates instead of planning a length the
+ * traveller never chose. MAX_TRIP_DAYS is the one constant the prompt, this
+ * route and the planner all read.
+ */
+function readBrief(value: unknown): TravelBrief | null {
+  const parsed = briefFromModel.safeParse(value);
+  if (!parsed.success) {return null;}
+
+  const destination = parsed.data.destination?.trim() ?? '';
+  if (!destination) {return null;}
+
+  const start = parsed.data.startDate ?? null;
+  const end = parsed.data.endDate ?? null;
+  const datesUsable = start !== null && end !== null && end >= start && daysBetween(start, end) <= MAX_TRIP_DAYS;
+  const adults =
+    typeof parsed.data.adults === 'number' ? Math.min(12, Math.max(1, Math.round(parsed.data.adults))) : null;
+
+  return {
+    destination,
+    startDate: datesUsable ? start : null,
+    endDate: datesUsable ? end : null,
+    adults,
+    budget: parsed.data.budget
+      ? { amount: parsed.data.budget.amount, currency: parsed.data.budget.currency.toUpperCase() }
+      : null,
   };
 }
 
@@ -248,7 +299,7 @@ export async function POST(request: NextRequest) {
       success: true,
       message: aiResponse.message,
       action: aiResponse.action ?? 'chat',
-      searchParams: aiResponse.searchParams ?? null,
+      brief: readBrief(aiResponse.brief),
       hotels,
       history: [...messages, { role: 'assistant', content: JSON.stringify(aiResponse) }],
     });

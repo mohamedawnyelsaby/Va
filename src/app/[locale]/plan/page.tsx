@@ -11,7 +11,7 @@
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { INTERESTS, PACES, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
+import { INTERESTS, PACES, MAX_TRIP_DAYS, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
 import { PlanScreen } from '@/components/plan/PlanScreen';
 import { planWords } from '@/components/plan/words';
 import s from '@/components/plan/plan.module.css';
@@ -47,12 +47,6 @@ const iso = (date: Date): string => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-const plusDays = (days: number): string => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return iso(date);
-};
-
 export default function PlanPage({ params }: Props) {
   const { locale } = use(params);
   const words = planWords(locale);
@@ -62,8 +56,11 @@ export default function PlanPage({ params }: Props) {
   const [trips, setTrips] = useState<TripCard[] | null>(null);
   const [tripsFailed, setTripsFailed] = useState(false);
   const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState(plusDays(1));
-  const [endDate, setEndDate] = useState(plusDays(5));
+  // Empty until the traveller picks them. These used to default to tomorrow and
+  // tomorrow+5, so a visitor who chose nothing got a plan for a week nobody
+  // chose - built, shown and offered to keep, with no sign it was a guess.
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [travellers, setTravellers] = useState(2);
   const [budgetAmount, setBudgetAmount] = useState('');
   const [pace, setPace] = useState<Pace>('balanced');
@@ -77,7 +74,7 @@ export default function PlanPage({ params }: Props) {
   const [copied, setCopied] = useState(false);
   const requestId = useRef<string>('');
 
-  const dayCount = daysBetween(startDate, endDate);
+  const dayCount = startDate && endDate ? daysBetween(startDate, endDate) : 0;
 
   const loadTrips = useCallback(() => {
     setTripsFailed(false);
@@ -159,7 +156,7 @@ export default function PlanPage({ params }: Props) {
   const briefText = useCallback((): string => {
     return [
       `Plan a trip to ${destination || '(destination)'}.`,
-      `Dates: ${startDate} to ${endDate} (${dayCount} days).`,
+      `Dates: ${startDate || 'not chosen'} to ${endDate || 'not chosen'}${dayCount > 0 ? ` (${dayCount} days)` : ''}.`,
       `Travellers: ${travellers}.`,
       budgetAmount ? `Budget: ${budgetAmount} Pi.` : 'No budget set.',
       `Pace: ${pace}.`,
@@ -189,7 +186,8 @@ export default function PlanPage({ params }: Props) {
     setError(null);
     setRemoved([]);
     if (destination.trim().length < 2) {setError(words.invalidBrief); return;}
-    if (!startDate || !endDate || endDate < startDate || dayCount > 21) {setError(words.invalidBrief); return;}
+    if (!startDate || !endDate) {setError(words.pickDates); return;}
+    if (endDate < startDate || dayCount > MAX_TRIP_DAYS) {setError(words.invalidBrief); return;}
 
     if (!requestId.current) {requestId.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;}
 
@@ -372,7 +370,9 @@ export default function PlanPage({ params }: Props) {
             </label>
           </div>
           <p className={s.hint}>
-            {dayCount > 0 ? words.dayCount(dayCount) : ''} {dayCount > 21 ? `· ${words.invalidBrief}` : ''}
+            {!startDate || !endDate
+              ? words.pickDates
+              : `${dayCount > 0 ? words.dayCount(dayCount) : ''} ${dayCount > MAX_TRIP_DAYS ? `· ${words.invalidBrief}` : ''}`}
           </p>
 
           <label className={s.row}>
