@@ -10,14 +10,14 @@ import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './page.module.css';
 
-interface Stay { destination: string; checkIn?: string; checkOut?: string; guests?: number }
+interface Brief { destination: string; startDate?: string; endDate?: string; adults?: number }
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   time: string;
   error?: boolean;
-  stay?: Stay;
+  brief?: Brief;
 }
 
 interface Words {
@@ -26,22 +26,27 @@ interface Words {
   /** Shown instead of errorText when the app's daily AI budget is spent. */
   budgetSpent?: string;
   findHotels: (destination: string) => string;
-  planTrip?: (destination: string) => string;
+  planTrip?: string;
   suggestions: string[];
 }
+
+// The one label for the step from a conversation to a plan. It names the action
+// and no duration: the assistant does not know how long the trip is until the
+// brief says so, and "5-day" was wrong for every trip that was not five days.
+const PLAN_TRIP_LABEL = 'Plan this trip';
 
 const WORDS: Record<string, Words> = {
   en: { subtitle: 'Your travel assistant', headline: 'Where to next?', sub: 'Ask about hotels, trips and plans. I answer in your language.',
     placeholder: 'Ask anything about your trip…', newChat: 'New chat', copy: 'Copy', copied: 'Copied', retry: 'Try again', send: 'Send',
     disclaimer: 'AI can make mistakes. Check prices and details before you travel.', errorText: 'Something went wrong. Please try again.',
     budgetSpent: 'The app has used its AI budget for today, so the assistant is paused. It comes back at midnight UTC. This is a spending cap, not an outage.',
-    findHotels: (d) => `Find hotels in ${d}`, planTrip: (d) => `Build a 5-day plan for ${d}`,
+    findHotels: (d) => `Find hotels in ${d}`, planTrip: PLAN_TRIP_LABEL,
     suggestions: ['🏖️ Plan a 3-day trip to Dubai', '🏨 Best hotels in Paris', '💸 Budget stays in Tokyo', '🗽 What to do in New York'] },
   ar: { subtitle: 'مساعد السفر الذكي', headline: 'إلى أين تسافر؟', sub: 'اسأل عن الفنادق والرحلات والخطط. أجيب بلغتك.',
     placeholder: 'اسأل عن رحلتك…', newChat: 'محادثة جديدة', copy: 'نسخ', copied: 'تم النسخ', retry: 'حاول مجدداً', send: 'إرسال',
     disclaimer: 'قد يخطئ الذكاء الاصطناعي. تحقق من الأسعار والتفاصيل قبل السفر.', errorText: 'حدث خطأ ما. حاول مرة أخرى.',
     budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم، والمساعد متوقف مؤقتاً. يعود عند منتصف الليل بتوقيت UTC. هذا سقف إنفاق، وليس عطلاً.',
-    findHotels: (d) => `ابحث عن فنادق في ${d}`, planTrip: (d) => `ابنِ خطة ٥ أيام في ${d}`,
+    findHotels: (d) => `ابحث عن فنادق في ${d}`, planTrip: 'خطّط الرحلة',
     suggestions: ['🏖️ خطط لي رحلة 3 أيام إلى دبي', '🏨 أفضل الفنادق في باريس', '💸 إقامة اقتصادية في طوكيو', '🗽 ماذا أفعل في نيويورك'] },
   fr: { subtitle: 'Votre assistant voyage', headline: 'Où partons-nous ?', sub: 'Posez vos questions sur les hôtels et les voyages. Je réponds dans votre langue.',
     placeholder: 'Posez une question sur votre voyage…', newChat: 'Nouveau chat', copy: 'Copier', copied: 'Copié', retry: 'Réessayer', send: 'Envoyer',
@@ -251,11 +256,16 @@ export default function AIPage({ params }: Props) {
       }
       if (!res.ok || typeof data.message !== 'string' || !data.message) { throw new Error('bad response'); }
 
-      const sp = data.searchParams as Partial<Stay> | undefined;
-      const stay: Stay | undefined = sp?.destination
-        ? { destination: String(sp.destination).slice(0, 80), checkIn: sp.checkIn, checkOut: sp.checkOut, guests: sp.guests }
+      const raw = data.brief as Partial<Brief> | undefined;
+      const brief: Brief | undefined = raw?.destination
+        ? {
+            destination: String(raw.destination).slice(0, 80),
+            startDate: typeof raw.startDate === 'string' ? raw.startDate : undefined,
+            endDate: typeof raw.endDate === 'string' ? raw.endDate : undefined,
+            adults: typeof raw.adults === 'number' ? Math.min(12, Math.max(1, raw.adults)) : undefined,
+          }
         : undefined;
-      setMessages((prev) => [...prev, { id: uid(), role: 'assistant', content: data.message, time: formatTime(new Date(), locale), stay }]);
+      setMessages((prev) => [...prev, { id: uid(), role: 'assistant', content: data.message, time: formatTime(new Date(), locale), brief }]);
     } catch {
       setMessages((prev) => [...prev, { id: uid(), role: 'assistant', content: w.errorText, time: formatTime(new Date(), locale), error: true }]);
     } finally {
@@ -341,12 +351,12 @@ export default function AIPage({ params }: Props) {
   // The chat used to send the traveller to the hotel list, which has no
   // listings while the catalogue is closed. It now hands the brief to the
   // planner, which can actually do something with it.
-  const planHref = (s: Stay): string => {
+  const planHref = (b: Brief): string => {
     const sp = new URLSearchParams();
-    if (s.destination) {sp.set('destination', s.destination);}
-    if (s.checkIn) {sp.set('start', s.checkIn);}
-    if (s.checkOut) {sp.set('end', s.checkOut);}
-    if (s.guests) {sp.set('travellers', String(Math.min(12, Math.max(1, s.guests))));}
+    if (b.destination) {sp.set('destination', b.destination);}
+    if (b.startDate) {sp.set('start', b.startDate);}
+    if (b.endDate) {sp.set('end', b.endDate);}
+    if (b.adults) {sp.set('travellers', String(Math.min(12, Math.max(1, b.adults))));}
     return `/${locale}/plan?${sp.toString()}`;
   };
 
@@ -406,9 +416,9 @@ export default function AIPage({ params }: Props) {
                       )}
                       <span className={styles.time}>{m.time}</span>
                     </div>
-                    {m.stay && idx === lastIndex && (
-                      <Link href={planHref(m.stay)} className={styles.cta}>
-                        ✨ {(w.planTrip ?? ((destination: string) => `Build a plan for ${destination}`))(m.stay.destination)}
+                    {m.brief?.destination && m.brief.startDate && m.brief.endDate && idx === lastIndex && (
+                      <Link href={planHref(m.brief)} className={styles.cta}>
+                        ✨ {w.planTrip ?? PLAN_TRIP_LABEL}
                       </Link>
                     )}
                   </div>

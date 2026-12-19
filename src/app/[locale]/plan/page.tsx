@@ -11,7 +11,7 @@
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { INTERESTS, PACES, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
+import { INTERESTS, PACES, MAX_TRIP_DAYS, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
 import { PlanScreen } from '@/components/plan/PlanScreen';
 import { planWords } from '@/components/plan/words';
 import s from '@/components/plan/plan.module.css';
@@ -189,7 +189,7 @@ export default function PlanPage({ params }: Props) {
     setError(null);
     setRemoved([]);
     if (destination.trim().length < 2) {setError(words.invalidBrief); return;}
-    if (!startDate || !endDate || endDate < startDate || dayCount > 21) {setError(words.invalidBrief); return;}
+    if (!startDate || !endDate || endDate < startDate || dayCount > MAX_TRIP_DAYS) {setError(words.invalidBrief); return;}
 
     if (!requestId.current) {requestId.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;}
 
@@ -372,7 +372,7 @@ export default function PlanPage({ params }: Props) {
             </label>
           </div>
           <p className={s.hint}>
-            {dayCount > 0 ? words.dayCount(dayCount) : ''} {dayCount > 21 ? `· ${words.invalidBrief}` : ''}
+            {dayCount > 0 ? words.dayCount(dayCount) : ''} {dayCount > MAX_TRIP_DAYS ? `· ${words.invalidBrief}` : ''}
           </p>
 
           <label className={s.row}>
