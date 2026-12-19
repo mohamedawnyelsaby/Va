@@ -132,7 +132,7 @@ describe('the shared trip length cap on the planner', () => {
     await act(async () => { buildButton()?.click(); });
 
     expect(generateCalls).toBe(0);
-    expect(page?.text()).toContain('Check the dates and the destination');
+    expect(page?.text()).toContain(`Trips can be up to ${MAX_TRIP_DAYS} days. Shorten the trip or split it into two plans.`);
     expect(page?.text()).not.toContain('Three days in Istanbul');
   });
 });

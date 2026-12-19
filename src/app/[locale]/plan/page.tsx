@@ -187,7 +187,10 @@ export default function PlanPage({ params }: Props) {
     setRemoved([]);
     if (destination.trim().length < 2) {setError(words.invalidBrief); return;}
     if (!startDate || !endDate) {setError(words.pickDates); return;}
-    if (endDate < startDate || dayCount > MAX_TRIP_DAYS) {setError(words.invalidBrief); return;}
+    if (endDate < startDate) {setError(words.invalidBrief); return;}
+    // One number, one place: the same MAX_TRIP_DAYS the route, the prompt and
+    // the plan schema read, so the message cannot drift from the rule.
+    if (dayCount > MAX_TRIP_DAYS) {setError(words.tripTooLong(MAX_TRIP_DAYS)); return;}
 
     if (!requestId.current) {requestId.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;}
 
@@ -372,7 +375,7 @@ export default function PlanPage({ params }: Props) {
           <p className={s.hint}>
             {!startDate || !endDate
               ? words.pickDates
-              : `${dayCount > 0 ? words.dayCount(dayCount) : ''} ${dayCount > MAX_TRIP_DAYS ? `· ${words.invalidBrief}` : ''}`}
+              : `${dayCount > 0 ? words.dayCount(dayCount) : ''} ${dayCount > MAX_TRIP_DAYS ? `· ${words.tripTooLong(MAX_TRIP_DAYS)}` : ''}`}
           </p>
 
           <label className={s.row}>

@@ -46,6 +46,8 @@ export interface PlanWords {
   rateLimited: string;
   budgetSpent: string;
   invalidBrief: string;
+  /** Shown when the dates span more than the one shared cap, MAX_TRIP_DAYS. */
+  tripTooLong: (max: number) => string;
   retry: string;
   removedNotice: (n: number) => string;
   notSaved: string;
@@ -147,6 +149,7 @@ const en: PlanWords = {
   rateLimited: 'You have built 5 plans today. The next one unlocks at',
   budgetSpent: 'The app has used its AI budget for today. It resets at',
   invalidBrief: 'Check the dates and the destination, then try again.',
+  tripTooLong: (max) => `Trips can be up to ${max} days. Shorten the trip or split it into two plans.`,
   retry: 'Try again',
   removedNotice: (n) =>
     n === 1
@@ -250,6 +253,7 @@ const ar: PlanWords = {
   rateLimited: 'بنيت ٥ خطط اليوم. الخطة التالية تُفتح في',
   budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم. تتجدد في',
   invalidBrief: 'راجع التواريخ والوجهة، ثم جرّب مرة أخرى.',
+  tripTooLong: (max) => `الحد الأقصى للرحلة ${max} يومًا. قلّل المدة أو قسّم الرحلة إلى خطتين.`,
   retry: 'حاول مجدداً',
   removedNotice: (n) =>
     n === 1
