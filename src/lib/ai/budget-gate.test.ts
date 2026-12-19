@@ -15,8 +15,11 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
-vi.mock('next-auth', () => ({ getServerSession: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
+// Both routes resolve the caller through getSession(). /api/ai/travel requires
+// a signed-in user now, so these tests sign one in.
+vi.mock('@/lib/auth/session', () => ({
+  getSession: vi.fn().mockResolvedValue({ user: { id: 'budget-user' } }),
+}));
 vi.mock('@/lib/db', () => ({
   prisma: { trip: { create: m.tripCreate, findMany: m.tripFindMany } },
 }));

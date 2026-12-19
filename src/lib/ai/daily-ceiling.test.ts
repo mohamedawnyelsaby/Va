@@ -7,6 +7,8 @@ import {
   DEFAULT_AI_DAILY_TOKEN_CEILING,
   aiDailyTokenCeiling,
   chargeAiBudget,
+  chargeAiUserBudget,
+  refundAiBudget,
 } from '@/lib/ai/daily-ceiling';
 
 // Each test charges its own UTC day: the counter is module-level, and a day is
@@ -15,9 +17,11 @@ const day = (n: number, hour = 12) => new Date(Date.UTC(2030, 0, n, hour, 0, 0))
 
 beforeEach(() => {
   delete process.env.AI_DAILY_TOKEN_CEILING;
+  delete process.env.AI_DAILY_USER_TOKEN_CEILING;
 });
 afterEach(() => {
   delete process.env.AI_DAILY_TOKEN_CEILING;
+  delete process.env.AI_DAILY_USER_TOKEN_CEILING;
 });
 
 describe('chargeAiBudget', () => {
@@ -62,5 +66,37 @@ describe('chargeAiBudget', () => {
     process.env.AI_DAILY_TOKEN_CEILING = 'not a number';
     expect(aiDailyTokenCeiling()).toBe(DEFAULT_AI_DAILY_TOKEN_CEILING);
     expect(DEFAULT_AI_DAILY_TOKEN_CEILING).toBe(200_000);
+  });
+});
+
+describe('refunds and the per-person counter', () => {
+  it('gives a charge back, and never pushes the counter below zero', async () => {
+    const at = day(20);
+    expect((await chargeAiBudget('travel', at)).spent).toBe(AI_MAX_OUTPUT_TOKENS.travel);
+
+    await refundAiBudget('travel', at);
+    // The charge is gone: the next request starts from nothing again.
+    expect((await chargeAiBudget('travel', at)).spent).toBe(AI_MAX_OUTPUT_TOKENS.travel);
+
+    // Two refunds with nothing charged cannot create credit for a caller.
+    await refundAiBudget('travel', day(21));
+    await refundAiBudget('travel', day(21));
+    expect((await chargeAiBudget('travel', day(21))).spent).toBe(AI_MAX_OUTPUT_TOKENS.travel);
+  });
+
+  it('counts each person separately, and leaves the shared counter alone', async () => {
+    process.env.AI_DAILY_USER_TOKEN_CEILING = '2000';
+    const at = day(22);
+
+    expect((await chargeAiUserBudget('travel', 'person-a', at)).allowed).toBe(true);
+    expect((await chargeAiUserBudget('travel', 'person-a', at)).allowed).toBe(true);
+    const third = await chargeAiUserBudget('travel', 'person-a', at);
+    expect(third.allowed).toBe(false);
+    expect(third.spent).toBe(3000);
+
+    // Someone else still has their own allowance...
+    expect((await chargeAiUserBudget('travel', 'person-b', at)).allowed).toBe(true);
+    // ...and none of this touched the shared day.
+    expect((await chargeAiBudget('travel', at)).spent).toBe(AI_MAX_OUTPUT_TOKENS.travel);
   });
 });
