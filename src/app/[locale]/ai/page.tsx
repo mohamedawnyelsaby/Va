@@ -17,6 +17,8 @@ interface Message {
   content: string;
   time: string;
   error?: boolean;
+  /** The route refused because nobody is signed in, so the answer offers the sign-in link. */
+  signIn?: boolean;
   stay?: Stay;
 }
 
@@ -25,6 +27,10 @@ interface Words {
   copy: string; copied: string; retry: string; disclaimer: string; errorText: string; send: string;
   /** Shown instead of errorText when the app's daily AI budget is spent. */
   budgetSpent?: string;
+  /** Shown instead of errorText when the route needs a signed-in account. */
+  signInRequired?: string;
+  /** The label of the link that leads to the sign-in page. */
+  signIn?: string;
   findHotels: (destination: string) => string;
   planTrip?: (destination: string) => string;
   suggestions: string[];
@@ -35,42 +41,50 @@ const WORDS: Record<string, Words> = {
     placeholder: 'Ask anything about your trip…', newChat: 'New chat', copy: 'Copy', copied: 'Copied', retry: 'Try again', send: 'Send',
     disclaimer: 'AI can make mistakes. Check prices and details before you travel.', errorText: 'Something went wrong. Please try again.',
     budgetSpent: 'The app has used its AI budget for today, so the assistant is paused. It comes back at midnight UTC. This is a spending cap, not an outage.',
+    signInRequired: 'Sign in with Pi to use the travel assistant.', signIn: 'Sign in',
     findHotels: (d) => `Find hotels in ${d}`, planTrip: (d) => `Build a 5-day plan for ${d}`,
     suggestions: ['🏖️ Plan a 3-day trip to Dubai', '🏨 Best hotels in Paris', '💸 Budget stays in Tokyo', '🗽 What to do in New York'] },
   ar: { subtitle: 'مساعد السفر الذكي', headline: 'إلى أين تسافر؟', sub: 'اسأل عن الفنادق والرحلات والخطط. أجيب بلغتك.',
     placeholder: 'اسأل عن رحلتك…', newChat: 'محادثة جديدة', copy: 'نسخ', copied: 'تم النسخ', retry: 'حاول مجدداً', send: 'إرسال',
     disclaimer: 'قد يخطئ الذكاء الاصطناعي. تحقق من الأسعار والتفاصيل قبل السفر.', errorText: 'حدث خطأ ما. حاول مرة أخرى.',
     budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم، والمساعد متوقف مؤقتاً. يعود عند منتصف الليل بتوقيت UTC. هذا سقف إنفاق، وليس عطلاً.',
+    signInRequired: 'سجّل الدخول عبر Pi لاستخدام مساعد السفر.', signIn: 'تسجيل الدخول',
     findHotels: (d) => `ابحث عن فنادق في ${d}`, planTrip: (d) => `ابنِ خطة ٥ أيام في ${d}`,
     suggestions: ['🏖️ خطط لي رحلة 3 أيام إلى دبي', '🏨 أفضل الفنادق في باريس', '💸 إقامة اقتصادية في طوكيو', '🗽 ماذا أفعل في نيويورك'] },
   fr: { subtitle: 'Votre assistant voyage', headline: 'Où partons-nous ?', sub: 'Posez vos questions sur les hôtels et les voyages. Je réponds dans votre langue.',
     placeholder: 'Posez une question sur votre voyage…', newChat: 'Nouveau chat', copy: 'Copier', copied: 'Copié', retry: 'Réessayer', send: 'Envoyer',
     disclaimer: 'L’IA peut se tromper. Vérifiez les prix et les détails avant de réserver.', errorText: 'Une erreur est survenue. Réessayez.',
+    signInRequired: 'Connectez-vous avec Pi pour utiliser l’assistant de voyage.', signIn: 'Se connecter',
     findHotels: (d) => `Trouver des hôtels à ${d}`,
     suggestions: ['🏖️ Un voyage de 3 jours à Dubaï', '🏨 Meilleurs hôtels à Paris', '💸 Séjours pas chers à Tokyo', '🗽 Que faire à New York'] },
   es: { subtitle: 'Tu asistente de viajes', headline: '¿A dónde vamos?', sub: 'Pregunta por hoteles y viajes. Respondo en tu idioma.',
     placeholder: 'Pregunta sobre tu viaje…', newChat: 'Nuevo chat', copy: 'Copiar', copied: 'Copiado', retry: 'Reintentar', send: 'Enviar',
     disclaimer: 'La IA puede equivocarse. Revisa precios y detalles antes de reservar.', errorText: 'Algo salió mal. Inténtalo de nuevo.',
+    signInRequired: 'Inicia sesión con Pi para usar el asistente de viajes.', signIn: 'Iniciar sesión',
     findHotels: (d) => `Buscar hoteles en ${d}`,
     suggestions: ['🏖️ Un viaje de 3 días a Dubái', '🏨 Mejores hoteles en París', '💸 Alojamiento barato en Tokio', '🗽 Qué hacer en Nueva York'] },
   de: { subtitle: 'Dein Reiseassistent', headline: 'Wohin geht es?', sub: 'Frag nach Hotels und Reisen. Ich antworte in deiner Sprache.',
     placeholder: 'Frag etwas zu deiner Reise…', newChat: 'Neuer Chat', copy: 'Kopieren', copied: 'Kopiert', retry: 'Erneut versuchen', send: 'Senden',
     disclaimer: 'KI kann Fehler machen. Prüfe Preise und Details vor der Buchung.', errorText: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    signInRequired: 'Melde dich mit Pi an, um den Reiseassistenten zu nutzen.', signIn: 'Anmelden',
     findHotels: (d) => `Hotels in ${d} finden`,
     suggestions: ['🏖️ 3-Tage-Reise nach Dubai', '🏨 Beste Hotels in Paris', '💸 Günstig übernachten in Tokio', '🗽 Was tun in New York'] },
   ru: { subtitle: 'Ваш помощник по путешествиям', headline: 'Куда отправимся?', sub: 'Спрашивайте об отелях и поездках. Отвечаю на вашем языке.',
     placeholder: 'Спросите о вашей поездке…', newChat: 'Новый чат', copy: 'Копировать', copied: 'Скопировано', retry: 'Повторить', send: 'Отправить',
     disclaimer: 'ИИ может ошибаться. Проверяйте цены и детали перед бронированием.', errorText: 'Что-то пошло не так. Попробуйте ещё раз.',
+    signInRequired: 'Войдите через Pi, чтобы пользоваться помощником по путешествиям.', signIn: 'Войти',
     findHotels: (d) => `Найти отели: ${d}`,
     suggestions: ['🏖️ Поездка в Дубай на 3 дня', '🏨 Лучшие отели Парижа', '💸 Недорогое жильё в Токио', '🗽 Чем заняться в Нью-Йорке'] },
   zh: { subtitle: '你的旅行助手', headline: '下一站去哪里？', sub: '询问酒店、行程和计划，我会用你的语言回答。',
     placeholder: '询问你的旅行…', newChat: '新对话', copy: '复制', copied: '已复制', retry: '重试', send: '发送',
     disclaimer: 'AI 可能出错。预订前请核实价格和详情。', errorText: '出了点问题，请重试。',
+    signInRequired: '使用 Pi 登录后即可使用旅行助手。', signIn: '登录',
     findHotels: (d) => `查找${d}的酒店`,
     suggestions: ['🏖️ 迪拜3日游规划', '🏨 巴黎最佳酒店', '💸 东京经济住宿', '🗽 纽约有什么好玩的'] },
   ja: { subtitle: 'あなたの旅行アシスタント', headline: '次はどこへ？', sub: 'ホテルや旅行について質問してください。あなたの言語で答えます。',
     placeholder: '旅行について質問…', newChat: '新しいチャット', copy: 'コピー', copied: 'コピーしました', retry: '再試行', send: '送信',
     disclaimer: 'AIは間違える可能性があります。予約前に料金と詳細をご確認ください。', errorText: '問題が発生しました。もう一度お試しください。',
+    signInRequired: '旅行アシスタントを使うには Pi でサインインしてください。', signIn: 'サインイン',
     findHotels: (d) => `${d}のホテルを探す`,
     suggestions: ['🏖️ ドバイ3日間の旅行プラン', '🏨 パリのおすすめホテル', '💸 東京の格安宿', '🗽 ニューヨークで何をする'] },
 };
@@ -249,6 +263,13 @@ export default function AIPage({ params }: Props) {
         setMessages((prev) => [...prev, { id: uid(), role: 'assistant', content: w.budgetSpent ?? w.errorText, time: formatTime(new Date(), locale), error: true }]);
         return;
       }
+      if (res.status === 401 && data.error === 'sign_in_required') {
+        // The route spends the owner's provider key, so it needs a signed-in
+        // account. That is not an outage and not worth retrying: the visitor
+        // needs the sign-in page, so say that and offer it.
+        setMessages((prev) => [...prev, { id: uid(), role: 'assistant', content: w.signInRequired ?? w.errorText, time: formatTime(new Date(), locale), error: true, signIn: true }]);
+        return;
+      }
       if (!res.ok || typeof data.message !== 'string' || !data.message) { throw new Error('bad response'); }
 
       const sp = data.searchParams as Partial<Stay> | undefined;
@@ -263,7 +284,7 @@ export default function AIPage({ params }: Props) {
       loadingRef.current = false;
       setLoading(false);
     }
-  }, [locale, w.errorText, w.budgetSpent]);
+  }, [locale, w.errorText, w.budgetSpent, w.signInRequired]);
 
   const retry = () => {
     const list = messagesRef.current;
@@ -396,10 +417,15 @@ export default function AIPage({ params }: Props) {
                   <span className={styles.avatarSm}><IconSpark /></span>
                   <div className={styles.aiBody}>
                     {m.error ? <p className={styles.errorText}>{m.content}</p> : <Markdown text={m.content} />}
+                    {m.signIn && (
+                      <Link href={`/${locale}/auth/signin`} className={styles.cta}>
+                        {w.signIn ?? 'Sign in'}
+                      </Link>
+                    )}
                     <div className={styles.actions}>
-                      {m.error ? (
+                      {m.error && !m.signIn ? (
                         <button type="button" className={styles.actionBtn} onClick={retry}><IconRetry /> {w.retry}</button>
-                      ) : (
+                      ) : m.error ? null : (
                         <button type="button" className={styles.actionBtn} onClick={() => void copy(m)}>
                           {copiedId === m.id ? <IconCheck /> : <IconCopy />} {copiedId === m.id ? w.copied : w.copy}
                         </button>
