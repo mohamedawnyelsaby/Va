@@ -64,7 +64,10 @@ const goodBody = (extra: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   forgetAll();
-  m.session.mockResolvedValue(null);
+  // Building a plan needs a signed-in account (the route spends the owner's
+  // provider key), so the signed-in case is the default here; the signed-out
+  // case has its own test below.
+  m.session.mockResolvedValue({ user: { id: 'u1' } });
   m.aiConfigured.mockReturnValue(true);
   m.tripCreate.mockResolvedValue({ id: 'trip-1' });
   m.tripFindMany.mockResolvedValue([]);
@@ -86,13 +89,14 @@ describe('POST /api/plan/generate', () => {
     expect((await res.json()).error).toBe('ai_unavailable');
   });
 
-  it('returns the plan to a signed-out visitor and saves nothing', async () => {
+  it('refuses a signed-out visitor, and builds nothing', async () => {
+    m.session.mockResolvedValue(null);
     const res = await post(goodBody());
     const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.plan.days).toHaveLength(3);
-    expect(body.tripId).toBeNull();
-    expect(body.saved).toBe(false);
+    expect(res.status).toBe(401);
+    expect(body.error).toBe('sign_in_required');
+    expect(body.plan).toBeUndefined();
+    expect(m.generatePlan).not.toHaveBeenCalled();
     expect(m.tripCreate).not.toHaveBeenCalled();
   });
 

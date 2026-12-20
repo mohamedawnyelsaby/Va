@@ -1,17 +1,19 @@
 'use client';
 // PATH: src/app/[locale]/plan/page.tsx
-// The Plan tab: the brief form, the traveller's trips, and a plan built before
-// signing in.
+// The Plan tab: the brief form and the traveller's trips.
 //
-// Three honest states are visible here, never discovered by pressing a button:
-// the planner is off (the button is disabled and says why), the plan was built
-// but not saved (the banner says so, with the one button that fixes it), and
-// the free limit is used up (the reset time is named).
+// Building a plan needs a signed-in account: the planner spends the owner's
+// provider key, the same rule the chat follows. Four honest states are visible
+// here, never discovered by pressing a button: the planner is off (the button
+// is disabled and says why), the route refused because nobody is signed in
+// (the banner says so and links to the sign-in page), the plan was built but
+// not saved (the banner says so, with the one button that fixes it), and the
+// free limit is used up (the reset time is named).
 
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { INTERESTS, PACES, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
+import { INTERESTS, PACES, MAX_TRIP_DAYS, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
 import { PlanScreen } from '@/components/plan/PlanScreen';
 import { planWords } from '@/components/plan/words';
 import s from '@/components/plan/plan.module.css';
@@ -47,12 +49,6 @@ const iso = (date: Date): string => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
-const plusDays = (days: number): string => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return iso(date);
-};
-
 export default function PlanPage({ params }: Props) {
   const { locale } = use(params);
   const words = planWords(locale);
@@ -62,8 +58,11 @@ export default function PlanPage({ params }: Props) {
   const [trips, setTrips] = useState<TripCard[] | null>(null);
   const [tripsFailed, setTripsFailed] = useState(false);
   const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState(plusDays(1));
-  const [endDate, setEndDate] = useState(plusDays(5));
+  // Empty until the traveller picks them. These used to default to tomorrow and
+  // tomorrow+5, so a visitor who chose nothing got a plan for a week nobody
+  // chose - built, shown and offered to keep, with no sign it was a guess.
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [travellers, setTravellers] = useState(2);
   const [budgetAmount, setBudgetAmount] = useState('');
   const [pace, setPace] = useState<Pace>('balanced');
@@ -71,13 +70,17 @@ export default function PlanPage({ params }: Props) {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The route needs a signed-in account. This is not an outage and not worth
+  // retrying, so it gets its own state and its own link instead of the generic
+  // "we could not read that" message.
+  const [signInNeeded, setSignInNeeded] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);
   const [draft, setDraft] = useState<PlanDocument | null>(null);
   const [keeping, setKeeping] = useState(false);
   const [copied, setCopied] = useState(false);
   const requestId = useRef<string>('');
 
-  const dayCount = daysBetween(startDate, endDate);
+  const dayCount = startDate && endDate ? daysBetween(startDate, endDate) : 0;
 
   const loadTrips = useCallback(() => {
     setTripsFailed(false);
@@ -159,7 +162,7 @@ export default function PlanPage({ params }: Props) {
   const briefText = useCallback((): string => {
     return [
       `Plan a trip to ${destination || '(destination)'}.`,
-      `Dates: ${startDate} to ${endDate} (${dayCount} days).`,
+      `Dates: ${startDate || 'not chosen'} to ${endDate || 'not chosen'}${dayCount > 0 ? ` (${dayCount} days)` : ''}.`,
       `Travellers: ${travellers}.`,
       budgetAmount ? `Budget: ${budgetAmount} Pi.` : 'No budget set.',
       `Pace: ${pace}.`,
@@ -188,8 +191,13 @@ export default function PlanPage({ params }: Props) {
   async function generate() {
     setError(null);
     setRemoved([]);
+    setSignInNeeded(false);
     if (destination.trim().length < 2) {setError(words.invalidBrief); return;}
-    if (!startDate || !endDate || endDate < startDate || dayCount > 21) {setError(words.invalidBrief); return;}
+    if (!startDate || !endDate) {setError(words.pickDates); return;}
+    if (endDate < startDate) {setError(words.invalidBrief); return;}
+    // One number, one place: the same MAX_TRIP_DAYS the route, the prompt and
+    // the plan schema read, so the message cannot drift from the rule.
+    if (dayCount > MAX_TRIP_DAYS) {setError(words.tripTooLong(MAX_TRIP_DAYS)); return;}
 
     if (!requestId.current) {requestId.current = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;}
 
@@ -224,6 +232,13 @@ export default function PlanPage({ params }: Props) {
       });
       const data = await res.json().catch(() => ({}));
 
+      // 401 is the route saying who may build a plan. The middleware answers it
+      // too (the path is no longer public), so this reads the status and not the
+      // body: either answer means the same thing to the traveller.
+      if (res.status === 401) {
+        setSignInNeeded(true);
+        return;
+      }
       if (res.status === 429) {
         const when = data.resetAt
           ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(data.resetAt))
@@ -372,7 +387,9 @@ export default function PlanPage({ params }: Props) {
             </label>
           </div>
           <p className={s.hint}>
-            {dayCount > 0 ? words.dayCount(dayCount) : ''} {dayCount > 21 ? `· ${words.invalidBrief}` : ''}
+            {!startDate || !endDate
+              ? words.pickDates
+              : `${dayCount > 0 ? words.dayCount(dayCount) : ''} ${dayCount > MAX_TRIP_DAYS ? `· ${words.tripTooLong(MAX_TRIP_DAYS)}` : ''}`}
           </p>
 
           <label className={s.row}>
@@ -432,6 +449,12 @@ export default function PlanPage({ params }: Props) {
             </div>
           </div>
 
+          {signInNeeded ? (
+            <div className={s.banner}>
+              <p style={{ margin: '0 0 10px' }}>{words.signInRequired}</p>
+              <Link href={`/${locale}/auth/signin`} className={s.btn}>{words.signIn}</Link>
+            </div>
+          ) : null}
           {error ? <p className={s.error}>{error}</p> : null}
           {busy && slow ? <p className={s.hint}>{words.slow}</p> : null}
 

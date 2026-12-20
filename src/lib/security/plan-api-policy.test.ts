@@ -7,8 +7,11 @@ describe('the planner on the API policy', () => {
     expect(classifyApi('/api/plan/status', 'GET')).toBe('public');
   });
 
-  it('lets a signed-out visitor build a plan, like the chat', () => {
-    expect(classifyApi('/api/plan/generate', 'POST')).toBe('public');
+  it('does not let a signed-out visitor build a plan any more', () => {
+    // The planner spends the owner's provider key, the same rule the chat
+    // follows since #19. The route answers 401 itself as well; this is the
+    // gate in front of it.
+    expect(classifyApi('/api/plan/generate', 'POST')).toBe('protected');
   });
 
   it('does not open anything else about plans', () => {

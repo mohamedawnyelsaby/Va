@@ -16,6 +16,8 @@ export interface PlanWords {
   dates: string;
   startDate: string;
   endDate: string;
+  /** Shown while either date is still empty, instead of a day count. */
+  pickDates: string;
   dayCount: (n: number) => string;
   travellers: string;
   budget: string;
@@ -44,11 +46,15 @@ export interface PlanWords {
   rateLimited: string;
   budgetSpent: string;
   invalidBrief: string;
+  /** Shown when the dates span more than the one shared cap, MAX_TRIP_DAYS. */
+  tripTooLong: (max: number) => string;
   retry: string;
   removedNotice: (n: number) => string;
   notSaved: string;
   signInToKeep: string;
   signIn: string;
+  /** Shown when the route refuses because nobody is signed in. */
+  signInRequired: string;
   estimated: string;
   ofBudget: string;
   overBudget: string;
@@ -105,6 +111,7 @@ const en: PlanWords = {
   dates: 'Dates',
   startDate: 'Start',
   endDate: 'End',
+  pickDates: 'Pick your dates to build the plan.',
   dayCount: (n) => (n === 1 ? '1 day' : `${n} days`),
   travellers: 'Travellers',
   budget: 'Budget',
@@ -144,6 +151,7 @@ const en: PlanWords = {
   rateLimited: 'You have built 5 plans today. The next one unlocks at',
   budgetSpent: 'The app has used its AI budget for today. It resets at',
   invalidBrief: 'Check the dates and the destination, then try again.',
+  tripTooLong: (max) => `Trips can be up to ${max} days. Shorten the trip or split it into two plans.`,
   retry: 'Try again',
   removedNotice: (n) =>
     n === 1
@@ -152,6 +160,7 @@ const en: PlanWords = {
   notSaved: 'This plan is not saved. Sign in to keep it.',
   signInToKeep: 'Keep this plan',
   signIn: 'Sign in',
+  signInRequired: 'Sign in with Pi to build a plan.',
   estimated: 'Estimated',
   ofBudget: 'of',
   overBudget: 'Over your budget by',
@@ -208,6 +217,7 @@ const ar: PlanWords = {
   dates: 'التواريخ',
   startDate: 'من',
   endDate: 'إلى',
+  pickDates: 'اختر تواريخ رحلتك لبناء الخطة.',
   dayCount: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`),
   travellers: 'المسافرون',
   budget: 'الميزانية',
@@ -246,6 +256,7 @@ const ar: PlanWords = {
   rateLimited: 'بنيت ٥ خطط اليوم. الخطة التالية تُفتح في',
   budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم. تتجدد في',
   invalidBrief: 'راجع التواريخ والوجهة، ثم جرّب مرة أخرى.',
+  tripTooLong: (max) => `الحد الأقصى للرحلة ${max} يومًا. قلّل المدة أو قسّم الرحلة إلى خطتين.`,
   retry: 'حاول مجدداً',
   removedNotice: (n) =>
     n === 1
@@ -254,6 +265,7 @@ const ar: PlanWords = {
   notSaved: 'هذه الخطة غير محفوظة. سجّل الدخول للاحتفاظ بها.',
   signInToKeep: 'احتفظ بهذه الخطة',
   signIn: 'تسجيل الدخول',
+  signInRequired: 'سجّل الدخول عبر Pi لبناء خطة.',
   estimated: 'التقدير',
   ofBudget: 'من',
   overBudget: 'تجاوزت ميزانيتك بـ',

@@ -7,6 +7,9 @@ import { NextRequest } from 'next/server';
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: async () => null }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), log: vi.fn() } }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
+vi.mock('@/lib/auth/session', () => ({
+  getSession: vi.fn().mockResolvedValue({ user: { id: 'test-user' } }),
+}));
 
 import { POST } from '@/app/api/ai/travel/route';
 

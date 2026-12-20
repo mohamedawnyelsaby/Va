@@ -70,7 +70,6 @@ const PUBLIC_READ_PREFIXES = [
 // Public by design (rate limited inside the route).
 const PUBLIC_POST_PATHS = [
   '/api/ai/travel',
-  '/api/plan/generate', // rate limited inside the route, like /api/ai/travel
 ];
 
 const matches = (pathname: string, prefix: string) =>
