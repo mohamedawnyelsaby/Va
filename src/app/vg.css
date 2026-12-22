@@ -316,10 +316,6 @@
    rule, over) the chat. That page has no footer. */
 main:has(> .ai-chat-page) + .vg-desktop-footer{display: none;}
 
-@media (max-width: 768px){
-.vg-desktop-footer{display: none !important;}
-}
-
 .vg-ticker-inner, .vg-reveal, .vg-hotel-thumb, .vg-hotel-card,
 .vg-btn-primary, .vg-btn-outline, .vg-feat,
 [style*="animation"], [class*="animate"]{transition: unset;}

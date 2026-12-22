@@ -9,7 +9,7 @@
 
 import Link from 'next/link';
 import { use } from 'react';
-import { CalendarDays, CreditCard, Heart, User } from 'lucide-react';
+import { CalendarDays, CreditCard, Heart, Settings, User } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
 import { clearSessionToken } from '@/lib/auth/session-token-client';
 import styles from './page.module.css';
@@ -40,13 +40,11 @@ export default function ProfilePage({ params }: Props) {
     await signOut({ callbackUrl: `/${locale}` });
   };
 
-  // The Settings entry is hidden on purpose: /settings is still a "coming soon"
-  // placeholder, and a production menu should not lead to an unfinished page.
-  // Re-add { Icon: Settings, label: p.menuSettings, href: ... } when it ships.
   const menu = [
     { Icon: CalendarDays, label: p.menuBookings, href: `/${locale}/bookings` },
     { Icon: CreditCard, label: p.menuPayments, href: `/${locale}/wallet` },
     { Icon: Heart, label: p.menuSaved, href: `/${locale}/favorites` },
+    { Icon: Settings, label: p.menuSettings, href: `/${locale}/settings` },
   ];
 
   return (
