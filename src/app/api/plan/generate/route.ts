@@ -23,6 +23,7 @@ import { PLAN_WINDOW_MS, quotaState } from '@/lib/plan/quota';
 import { recall, remember } from '@/lib/plan/dedupe';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const bodySchema = z.object({
   brief: briefSchema,

@@ -321,7 +321,10 @@ export default function HomePage({ params }: Props) {
       )}
 
       {/* ── Hotels ── */}
-      {data?.hotelCatalogueOpen !== true ? (
+      {/* Say nothing until the catalogue has answered: "not open" is a fact
+          from the server, not something to assume while loading or after a
+          failed request. */}
+      {!data ? null : !data.hotelCatalogueOpen ? (
         <div role="status" aria-live="polite" className={styles.sh}>
           <div className={styles.st}>
             {ar ? 'قوائم الفنادق والحجوزات غير متاحة حالياً.' : 'Hotel listings and bookings are not open yet.'}
