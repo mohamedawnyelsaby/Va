@@ -6,6 +6,7 @@
 // Every failure is a named reason, never a thrown error, so the screen can say
 // what happened in the same words the design specified.
 
+import { planOutputTokens } from '@/lib/ai/daily-ceiling';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import {
@@ -61,6 +62,8 @@ export function aiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
 export interface CallOptions {
   fetchImpl?: typeof fetch;
   maxTokens?: number;
+  /** Per-model Gemini timeout, for replies too long for the default. */
+  geminiTimeoutMs?: number;
   /** ms since epoch after which no provider call may still be running. */
   deadline?: number;
 }
@@ -102,7 +105,7 @@ export async function callModel(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: 'POST',
-            signal: within(GEMINI_TIMEOUT_MS),
+            signal: within(options.geminiTimeoutMs ?? GEMINI_TIMEOUT_MS),
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: system }] },
@@ -238,7 +241,11 @@ export type GenerateResult =
 
 export async function generatePlan(args: GenerateArgs): Promise<GenerateResult> {
   const { system, user } = buildGeneratePrompt(args);
-  const result = await askForJson(modelPlanSchema, system, user, { fetchImpl: args.fetchImpl });
+  const result = await askForJson(modelPlanSchema, system, user, {
+    fetchImpl: args.fetchImpl,
+    maxTokens: planOutputTokens(args.dayCount),
+    ...(args.dayCount > 4 ? { geminiTimeoutMs: 35_000 } : {}),
+  });
   if (!result.ok) {return result;}
   const { plan, removed } = materializePlan(args.brief, result.value);
   return { ok: true, plan, removed };

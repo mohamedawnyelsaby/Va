@@ -15,6 +15,7 @@ import {
   chargeAiUserBudget,
   refundAiBudget,
   refundAiUserBudget,
+  planOutputTokens,
 } from '@/lib/ai/daily-ceiling';
 import { todayIn } from '@/lib/ai/travel-prompt';
 import { briefSchema, daysBetween, type PlanDocument } from '@/lib/plan/schema';
@@ -114,9 +115,10 @@ export async function POST(request: NextRequest) {
   // Only now is anything charged: the shared day first, then this person's
   // share of it. Both fail closed, and both are given back below if this
   // request ends without a plan.
-  const budget = await chargeAiBudget('plan');
+  const cost = planOutputTokens(daysBetween(brief.startDate, brief.endDate));
+  const budget = await chargeAiBudget('plan', new Date(), cost);
   if (!budget.allowed) {
-    await refundAiBudget('plan');
+    await refundAiBudget('plan', new Date(), cost);
     return NextResponse.json(
       {
         error: 'ai_budget_exhausted',
@@ -135,10 +137,10 @@ export async function POST(request: NextRequest) {
 
   // A second ceiling, per person, so one account cannot spend the shared day on
   // its own. This request never ran, so both charges it took go back.
-  const userBudget = await chargeAiUserBudget('plan', userId);
+  const userBudget = await chargeAiUserBudget('plan', userId, new Date(), cost);
   if (!userBudget.allowed) {
-    await refundAiBudget('plan');
-    await refundAiUserBudget('plan', userId);
+    await refundAiBudget('plan', new Date(), cost);
+    await refundAiUserBudget('plan', userId, new Date(), cost);
     return NextResponse.json(
       {
         error: 'ai_user_budget_exhausted',
@@ -221,8 +223,8 @@ export async function POST(request: NextRequest) {
     // the person's are both put back. This covers the 503/504/502 the generator
     // reports, and anything thrown in between.
     if (!keepsCharge) {
-      await refundAiBudget('plan');
-      await refundAiUserBudget('plan', userId);
+      await refundAiBudget('plan', new Date(), cost);
+      await refundAiUserBudget('plan', userId, new Date(), cost);
     }
   }
 }

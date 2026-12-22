@@ -41,6 +41,15 @@ export const AI_MAX_OUTPUT_TOKENS: Record<AiSpendRoute, number> = {
 };
 
 /**
+ * A plan grows with the trip: a fixed 3000 cut long plans off mid-JSON, and a
+ * cut-off reply cannot be read at all.
+ */
+export function planOutputTokens(days: number): number {
+  // Up to four days fit the base; that is what has been seen to work.
+  return days <= 4 ? AI_MAX_OUTPUT_TOKENS.plan : Math.min(8500, 1500 + 700 * days);
+}
+
+/**
  * Default ceiling: 200,000 output tokens per UTC day for all callers together.
  * That is about 200 assistant replies or 66 plans — a day of real use with
  * headroom — and small enough that a rotating-IP flood costs cents a day
@@ -182,8 +191,7 @@ function userKey(dayStart: Date, userId: string): string {
  * Call this before spending anything on a provider. `allowed: false` means the
  * day's tokens are gone: the route must refuse, not retry and not fall back.
  */
-export async function chargeAiBudget(route: AiSpendRoute, now: Date = new Date()): Promise<AiBudget> {
-  const cost = AI_MAX_OUTPUT_TOKENS[route];
+export async function chargeAiBudget(route: AiSpendRoute, now: Date = new Date(), cost: number = AI_MAX_OUTPUT_TOKENS[route]): Promise<AiBudget> {
   const dayStart = utcDayStart(now);
   const ceiling = aiDailyTokenCeiling();
   const spent = await charge(dayKey(dayStart), cost);
@@ -200,8 +208,8 @@ export async function chargeAiBudget(route: AiSpendRoute, now: Date = new Date()
  * request is refused after the charge: nothing reached a provider, so nothing
  * was spent. It can never push the counter below zero.
  */
-export async function refundAiBudget(route: AiSpendRoute, now: Date = new Date()): Promise<void> {
-  await refund(dayKey(utcDayStart(now)), AI_MAX_OUTPUT_TOKENS[route]);
+export async function refundAiBudget(route: AiSpendRoute, now: Date = new Date(), cost: number = AI_MAX_OUTPUT_TOKENS[route]): Promise<void> {
+  await refund(dayKey(utcDayStart(now)), cost);
 }
 
 /**
@@ -214,9 +222,9 @@ export async function refundAiBudget(route: AiSpendRoute, now: Date = new Date()
 export async function chargeAiUserBudget(
   route: AiSpendRoute,
   userId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  cost: number = AI_MAX_OUTPUT_TOKENS[route]
 ): Promise<AiBudget> {
-  const cost = AI_MAX_OUTPUT_TOKENS[route];
   const dayStart = utcDayStart(now);
   const ceiling = aiDailyUserTokenCeiling();
   const spent = await charge(userKey(dayStart, userId), cost);
@@ -232,7 +240,8 @@ export async function chargeAiUserBudget(
 export async function refundAiUserBudget(
   route: AiSpendRoute,
   userId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  cost: number = AI_MAX_OUTPUT_TOKENS[route]
 ): Promise<void> {
-  await refund(userKey(utcDayStart(now), userId), AI_MAX_OUTPUT_TOKENS[route]);
+  await refund(userKey(utcDayStart(now), userId), cost);
 }
