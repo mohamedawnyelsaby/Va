@@ -61,10 +61,10 @@ const rendered: Mounted[] = [];
 
 beforeEach(() => {
   // The page fetches /api/cities and /api/hotels on mount; empty results are
-  // enough — the claims under test do not depend on them.
+  // enough. `limit: 0` is how the API says the catalogue is closed.
   vi.stubGlobal('fetch', vi.fn(async () => ({
     ok: true,
-    json: async () => ({ cities: [], hotels: [], pagination: { total: 0 } }),
+    json: async () => ({ cities: [], hotels: [], pagination: { total: 0, limit: 0 } }),
   })));
 });
 
@@ -88,10 +88,10 @@ async function renderHome(locale: string, readyText: string): Promise<string> {
 
 describe('the home page shows no invented carbon figure', () => {
   it('renders the home page in English without a calculator or an AI card that refuses', async () => {
-    // Waiting for this line also proves the empty destinations grid explains itself.
-    const text = await renderHome('en', 'Destinations open with the catalogue');
+    const text = await renderHome('en', 'Hotel listings and bookings are not open yet.');
 
-    expect(text).toContain('Destinations open with the catalogue: hotel listings and bookings are not open yet.');
+    // With no city to list there is no destinations heading over nothing.
+    expect(text).not.toContain('Popular Destinations');
 
     // The three "Exclusive AI Features" cards each promised a tool and then
     // answered with a refusal (the endpoint only plans trips), so the whole
@@ -108,9 +108,9 @@ describe('the home page shows no invented carbon figure', () => {
   });
 
   it('renders the home page in Arabic without a calculator or an AI card that refuses', async () => {
-    const text = await renderHome('ar', 'تُفتح الوجهات مع القوائم');
+    const text = await renderHome('ar', 'قوائم الفنادق والحجوزات غير متاحة حالياً.');
 
-    expect(text).toContain('تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.');
+    expect(text).not.toContain('الوجهات الأكثر شعبية');
 
     expect(text).not.toContain('مميزات الذكاء الاصطناعي الحصرية');
     expect(text).not.toContain('مستشار المزاج بالذكاء الاصطناعي');

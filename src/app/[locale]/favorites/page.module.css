@@ -10,9 +10,9 @@
 .dc img { object-fit: cover; transition: .35s; }
 .dc:hover img { transform: scale(1.06); }
 .wbtn { position: absolute; top: 9px; inset-inline-end: 9px; width: 30px; height: 30px; background: rgba(239,68,68,.75); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .85rem; cursor: pointer; border: none; backdrop-filter: blur(6px); z-index: 2; }
-.di { padding: 11px; }
-.dn { font-weight: 700; font-size: .92rem; }
-.dc2 { font-size: .67rem; color: var(--tm); margin-top: 1px; }
+.di { position: absolute; inset-inline: 0; bottom: 0; z-index: 1; padding: 28px 11px 10px; background: linear-gradient(transparent, rgba(6,6,16,.85)); }
+.dn { font-weight: 700; font-size: .92rem; color: #fff; }
+.dc2 { font-size: .67rem; color: rgba(255,255,255,.8); margin-top: 1px; }
 .dp { color: var(--g); font-weight: 700; font-size: .79rem; margin-top: 4px; }
 
 .emptyState { grid-column: 1/-1; text-align: center; padding: 55px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }

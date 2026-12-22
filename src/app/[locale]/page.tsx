@@ -285,6 +285,9 @@ export default function HomePage({ params }: Props) {
       </section>
 
       {/* ── Destinations (real cities) ── */}
+      {/* A city is only a destination when it has a bookable hotel. With none,
+          the whole section is left out: a heading over nothing reads as broken. */}
+      {(!data || data.cities.length > 0) && (<>
       <div className={styles.sh}>
         <div className={styles.st}>🌍 {h.popularDestinations}</div>
         <Link href={`/${locale}/cities`} className={styles.sl}>{h.viewAll}</Link>
@@ -308,28 +311,16 @@ export default function HomePage({ params }: Props) {
         })}
         {failed && <p style={{ gridColumn: '1 / -1', color: 'var(--td)', fontSize: '.85rem' }}>{ar ? 'تعذّر تحميل الوجهات. حاول مرة أخرى.' : 'Could not load destinations. Please try again.'}</p>}
       </div>
-
-      {/* A city is only a destination when it has a real, bookable hotel, so
-          while the catalogue is closed this grid is empty. An empty grid under
-          "Popular Destinations" reads as broken; this says when it fills. */}
-      {!failed && data && (data.cities?.length ?? 0) === 0 && (
-        <p role="status" aria-live="polite" style={{ padding: '0 18px', margin: '4px auto 0', maxWidth: '1100px', color: 'var(--td)', fontSize: '.85rem' }}>
-          {ar
-            ? 'تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.'
-            : 'Destinations open with the catalogue: hotel listings and bookings are not open yet.'}
-        </p>
-      )}
+      </>)}
 
       {/* ── Hotels ── */}
       {/* Say nothing until the catalogue has answered: "not open" is a fact
           from the server, not something to assume while loading or after a
           failed request. */}
       {!data ? null : !data.hotelCatalogueOpen ? (
-        <div role="status" aria-live="polite" className={styles.sh}>
-          <div className={styles.st}>
+        <p role="status" aria-live="polite" style={{ padding: '18px', margin: '0 auto', maxWidth: '1100px', textAlign: 'center', color: 'var(--td)', fontSize: '.85rem' }}>
             {ar ? 'قوائم الفنادق والحجوزات غير متاحة حالياً.' : 'Hotel listings and bookings are not open yet.'}
-          </div>
-        </div>
+        </p>
       ) : (
         <div className={styles.sh}>
           <div className={styles.st}>🏆 {h.topHotels}</div>

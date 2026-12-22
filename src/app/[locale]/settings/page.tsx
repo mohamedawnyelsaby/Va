@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { Bell, Globe, Trash2, User as UserIcon, Wallet } from 'lucide-react';
+import { Globe, Trash2, User as UserIcon, Wallet } from 'lucide-react';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n/locales';
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { clearSessionToken } from '@/lib/auth/session-token-client';
@@ -56,14 +56,6 @@ interface Copy {
   saved: string;
   saveFailed: string;
   nameInvalid: string;
-  notifications: string;
-  notifTitle: string;
-  notifBody: string;
-  notifEmail: string;
-  notifPush: string;
-  notifSms: string;
-  notifMarketing: string;
-  unavailable: string;
   wallet: string;
   notRecorded: string;
   walletUsername: string;
@@ -106,19 +98,10 @@ const COPY: Record<SupportedLocale, Copy> = {
     saved: 'Saved.',
     saveFailed: 'Could not save your changes.',
     nameInvalid: 'Enter a name of 2 to 100 characters.',
-    notifications: 'Notifications',
-    notifTitle: 'Notification settings are not available yet',
-    notifBody:
-      'Nothing in Va Travel reads a notification preference today. Booking confirmations and refund updates are sent as part of those actions, not from a setting. These controls stay disabled instead of saving a choice that would do nothing.',
-    notifEmail: 'Email notifications',
-    notifPush: 'Push notifications',
-    notifSms: 'SMS notifications',
-    notifMarketing: 'Product news and offers',
-    unavailable: 'Unavailable',
     wallet: 'Pi wallet',
     notRecorded: 'Not recorded',
     walletUsername: 'Pi username',
-    walletAddress: 'Wallet address (Pi uid)',
+    walletAddress: 'Pi user ID',
     walletBalance: 'Balance recorded on your account',
     walletNone: 'No Pi wallet is linked to this account. Sign in with Pi to link one.',
     walletNote:
@@ -156,19 +139,10 @@ const COPY: Record<SupportedLocale, Copy> = {
     saved: 'تم الحفظ.',
     saveFailed: 'تعذّر حفظ التغييرات.',
     nameInvalid: 'أدخل اسمًا من حرفين إلى 100 حرف.',
-    notifications: 'الإشعارات',
-    notifTitle: 'إعدادات الإشعارات غير متاحة بعد',
-    notifBody:
-      'لا يقرأ أي جزء من Va Travel تفضيلات الإشعارات اليوم. تُرسل تأكيدات الحجز وتحديثات الاسترداد كجزء من تلك الإجراءات، وليس بناءً على إعداد. تبقى هذه الخيارات معطّلة بدلًا من حفظ اختيار لا أثر له.',
-    notifEmail: 'إشعارات البريد الإلكتروني',
-    notifPush: 'الإشعارات الفورية',
-    notifSms: 'رسائل SMS',
-    notifMarketing: 'أخبار المنتج والعروض',
-    unavailable: 'غير متاح',
     wallet: 'محفظة Pi',
     notRecorded: 'غير مسجّل',
     walletUsername: 'اسم مستخدم Pi',
-    walletAddress: 'عنوان المحفظة (Pi uid)',
+    walletAddress: 'معرّف مستخدم Pi',
     walletBalance: 'الرصيد المسجّل في حسابك',
     walletNone: 'لا توجد محفظة Pi مرتبطة بهذا الحساب. سجّل الدخول بـ Pi لربط واحدة.',
     walletNote: 'للقراءة فقط. تُربط المحفظة عند تسجيل الدخول بـ Pi، ولا يمكن تغييرها أو إزالتها من هنا.',
@@ -199,14 +173,6 @@ const card: React.CSSProperties = {
   marginBottom: '1.2rem',
 };
 
-const sectionTitle: React.CSSProperties = {
-  fontFamily: 'var(--font-cormorant)',
-  fontSize: '1.35rem',
-  fontWeight: 400,
-  color: 'var(--vg-text)',
-  margin: '0 0 0.4rem',
-};
-
 const hint: React.CSSProperties = {
   fontFamily: 'var(--font-dm-sans)',
   fontSize: VG.font.small,
@@ -219,14 +185,6 @@ const fieldLabel: React.CSSProperties = {
   ...monoLabel,
   display: 'block',
   marginBottom: '0.5rem',
-};
-
-const toggleRow: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.8rem',
-  padding: '0.7rem 0',
-  borderTop: '1px solid var(--vg-border)',
 };
 
 export default function SettingsPage() {
@@ -427,11 +385,15 @@ export default function SettingsPage() {
             <p id="display-name-hint" style={hint}>{c.displayNameHint}</p>
           </div>
 
-          <div style={{ marginBottom: '1.4rem' }}>
-            <span style={fieldLabel}>{c.email}</span>
-            <div style={{ ...inputBase, color: 'var(--vg-text-2)' }}>{account.email}</div>
-            <p style={hint}>{c.emailHint}</p>
-          </div>
+          {/* An account created from Pi carries a placeholder address, not a
+              mailbox. Showing it would look like broken data. */}
+          {account.email && !account.email.endsWith('@pi.network') && (
+            <div style={{ marginBottom: '1.4rem' }}>
+              <span style={fieldLabel}>{c.email}</span>
+              <div style={{ ...inputBase, color: 'var(--vg-text-2)' }}>{account.email}</div>
+              <p style={hint}>{c.emailHint}</p>
+            </div>
+          )}
 
           <div style={{ marginBottom: '1.4rem' }}>
             <label htmlFor="language" style={fieldLabel}>
@@ -480,42 +442,6 @@ export default function SettingsPage() {
             )}
           </div>
         </form>
-
-        {/* ── Notifications: honestly unavailable ───────────────────────── */}
-        <section style={card} aria-labelledby="notifications-heading">
-          <div className="vg-overline" id="notifications-heading" style={{ marginBottom: '1rem' }}>
-            <Bell size={12} aria-hidden /> {c.notifications}
-          </div>
-          <div className="vg-badge-outline" style={{ display: 'inline-flex', marginBottom: '0.8rem' }}>
-            <span className="dot" />{c.unavailable}
-          </div>
-          <h2 style={{ ...sectionTitle, fontSize: '1.1rem' }}>{c.notifTitle}</h2>
-
-          {[
-            { id: 'notif-email', name: 'emailNotifications', label: c.notifEmail },
-            { id: 'notif-push', name: 'pushNotifications', label: c.notifPush },
-            { id: 'notif-sms', name: 'smsNotifications', label: c.notifSms },
-            { id: 'notif-marketing', name: 'marketingEmails', label: c.notifMarketing },
-          ].map((toggle) => (
-            <div key={toggle.id} style={toggleRow}>
-              <input
-                id={toggle.id}
-                name={toggle.name}
-                type="checkbox"
-                disabled
-                aria-describedby="notifications-note"
-                style={{ accentColor: 'var(--vg-gold)', width: 16, height: 16, opacity: 0.45 }}
-              />
-              <label
-                htmlFor={toggle.id}
-                style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)' }}
-              >
-                {toggle.label}
-              </label>
-            </div>
-          ))}
-          <p id="notifications-note" style={{ ...hint, marginTop: '0.8rem' }}>{c.notifBody}</p>
-        </section>
 
         {/* ── Pi wallet: read-only ─────────────────────────────────────── */}
         <section style={card} aria-labelledby="wallet-heading">

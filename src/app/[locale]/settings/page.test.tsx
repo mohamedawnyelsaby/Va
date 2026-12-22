@@ -149,9 +149,6 @@ describe('settings page: fields', () => {
 
     expect(labelOf('delete-confirm')).toBe('Type DELETE to confirm');
 
-    for (const id of ['notif-email', 'notif-push', 'notif-sms', 'notif-marketing']) {
-      expect(labelOf(id)).not.toBe('');
-    }
   });
 
   it('offers only the languages the app is translated into', () => {
@@ -253,11 +250,8 @@ describe('settings page: delete account', () => {
 });
 
 describe('settings page: what it does not pretend to do', () => {
-  it('disables the notification toggles and says they are unavailable', () => {
-    expect(text()).toContain('Notification settings are not available yet');
-    const toggles = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    expect(toggles.length).toBe(4);
-    for (const toggle of toggles) {expect(toggle.disabled).toBe(true);}
+  it('offers no notification controls, because nothing reads them', () => {
+    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(0);
   });
 
   it('shows the linked Pi wallet read-only, with no control that could change it', () => {
