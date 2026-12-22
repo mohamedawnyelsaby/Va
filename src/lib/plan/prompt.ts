@@ -157,6 +157,17 @@ Day ${dayNumber} of ${plan.days.length}, ${plan.days.find((d) => d.dayNumber ===
   return { system, user };
 }
 
+/**
+ * The retry for a reply the provider cut off at the output limit.
+ *
+ * buildRepairPrompt cannot help there: it hands the fragment back and asks for
+ * the same object again, which needs the same number of tokens and is cut off
+ * in the same place. The only thing that fits in the budget already paid for is
+ * the same object written smaller, so this asks for that and nothing else.
+ */
+export const COMPACT_RETRY = `Your previous reply was cut off at the output limit before the object was finished, so it could not be read.
+Return the same object again, complete this time: one line of JSON, no indentation, no line breaks, and every text field as short as it can be. At most four items a day, and notes of at most 60 characters.`;
+
 export function buildRepairPrompt(args: { raw: string; problems: string[] }): { system: string; user: string } {
   const system = 'You fix JSON. Return the corrected object and nothing else: no commentary, no code fence.';
   const user = `This is not valid for the schema I need. Problems:

@@ -25,6 +25,7 @@ import {
   buildGeneratePrompt,
   buildRepairPrompt,
   buildReplaceItemPrompt,
+  COMPACT_RETRY,
 } from './prompt';
 
 export type PlanFailure = 'ai_unavailable' | 'ai_timeout' | 'ai_busy' | 'ai_malformed';
@@ -68,7 +69,9 @@ export interface CallOptions {
   deadline?: number;
 }
 
-export type CallResult = { ok: true; text: string } | { ok: false; reason: PlanFailure; detail?: string };
+export type CallResult =
+  | { ok: true; text: string; /** The provider stopped at the output cap, so the reply is incomplete. */ truncated?: boolean }
+  | { ok: false; reason: PlanFailure; detail?: string };
 
 const isTimeout = (error: unknown): boolean =>
   typeof error === 'object' &&
@@ -120,7 +123,14 @@ export async function callModel(
         }
         const data = await res.json().catch(() => null);
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (typeof text === 'string' && text.trim()) {return { ok: true, text };}
+        // A reply the provider cut off at maxOutputTokens is not a reply the
+        // model chose to write: it ends mid-object. Say so, so the caller can
+        // ask for something that fits instead of trying to repair a fragment.
+        if (typeof text === 'string' && text.trim()) {
+          return data?.candidates?.[0]?.finishReason === 'MAX_TOKENS'
+            ? { ok: true, text, truncated: true }
+            : { ok: true, text };
+        }
         errors.push(`${model}: ${data?.error?.message || 'empty response'}`);
       } catch (error) {
         if (isTimeout(error)) {timedOut = true;}
@@ -131,6 +141,10 @@ export async function callModel(
   }
 
   const openAiKey = process.env.OPENAI_API_KEY;
+  // aiConfigured() is true with only one key, so the chain can be one provider
+  // deep without anything saying so. A failure detail that lists only Gemini
+  // reads as "Gemini was busy"; it must also say there was nothing behind it.
+  if (!openAiKey) {errors.push('openai: not configured');}
   if (openAiKey && Date.now() >= deadline) {
     timedOut = true;
   } else if (openAiKey) {
@@ -151,7 +165,11 @@ export async function callModel(
       });
       const data = await res.json().catch(() => null);
       const text = data?.choices?.[0]?.message?.content;
-      if (typeof text === 'string' && text.trim()) {return { ok: true, text };}
+      if (typeof text === 'string' && text.trim()) {
+        return data?.choices?.[0]?.finish_reason === 'length'
+          ? { ok: true, text, truncated: true }
+          : { ok: true, text };
+      }
       errors.push(`openai: ${data?.error?.message || 'empty response'}`);
     } catch (error) {
       if (isTimeout(error)) {timedOut = true;}
@@ -207,6 +225,27 @@ export async function askForJson<S extends z.ZodTypeAny>(
   const parsed = extractJson(first.text);
   const checked = parsed === null ? null : schema.safeParse(parsed);
   if (checked?.success) {return { ok: true, value: checked.data };}
+
+  // Cut off at the output limit: the reply is a fragment, not an answer the
+  // model got wrong. Repairing it asks for the same object at the same size and
+  // is cut off in the same place, so ask for the same object written smaller
+  // instead, in the budget this request already paid for.
+  if (first.truncated) {
+    const second = await callModel(system, `${user}\n\n${COMPACT_RETRY}`, { ...options, deadline });
+    if (!second.ok) {return second;}
+
+    const parsedAgain = extractJson(second.text);
+    const checkedAgain = parsedAgain === null ? null : schema.safeParse(parsedAgain);
+    if (checkedAgain?.success) {return { ok: true, value: checkedAgain.data };}
+
+    return {
+      ok: false,
+      reason: 'ai_malformed',
+      detail: second.truncated
+        ? 'cut off at the output limit twice'
+        : 'not JSON after the compact retry',
+    };
+  }
 
   const repair = buildRepairPrompt({
     raw: first.text,

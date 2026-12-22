@@ -7,7 +7,7 @@ import {
   generatePlan,
   aiConfigured,
 } from '@/lib/plan/generate';
-import { briefSchema, planDocumentSchema } from '@/lib/plan/schema';
+import { briefSchema, modelPlanSchema, planDocumentSchema } from '@/lib/plan/schema';
 
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), log: vi.fn() } }));
 
@@ -15,6 +15,15 @@ const geminiOk = (text: string) =>
   new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
 const openAiOk = (text: string) =>
   new Response(JSON.stringify({ choices: [{ message: { content: text } }] }));
+const geminiCut = (text: string) =>
+  new Response(
+    JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'MAX_TOKENS' }] })
+  );
+const overloaded = () =>
+  new Response(
+    JSON.stringify({ error: { message: 'This model is currently experiencing high demand.' } }),
+    { status: 503 }
+  );
 const timeout = () =>
   Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
 const rateLimited = () => new Response(JSON.stringify({ error: { message: 'quota' } }), { status: 429 });
@@ -95,6 +104,45 @@ describe('callModel', () => {
     expect(result).toMatchObject({ ok: false, reason: 'ai_busy' });
   });
 
+  it('names the provider that is not configured when the chain runs out', async () => {
+    process.env.OPENAI_API_KEY = '';
+    fetchMock.mockImplementation(() => Promise.resolve(overloaded()));
+    const result = await callModel('system', 'user');
+    expect(result).toMatchObject({ ok: false, reason: 'ai_busy' });
+    if (result.ok) {return;}
+    expect(result.detail).toContain('openai: not configured');
+  });
+
+  it('does not name a missing provider when one is configured', async () => {
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    fetchMock.mockImplementation(() => Promise.resolve(overloaded()));
+    const result = await callModel('system', 'user');
+    if (result.ok) {return;}
+    expect(result.detail).not.toContain('not configured');
+  });
+
+  it('marks a reply the provider cut off at the output limit', async () => {
+    fetchMock.mockResolvedValueOnce(geminiCut('{"title":"Istanbul","days":['));
+    const result = await callModel('system', 'user');
+    expect(result).toMatchObject({ ok: true, truncated: true });
+  });
+
+  it('does not mark a finished reply as cut off', async () => {
+    fetchMock.mockResolvedValueOnce(geminiOk('{"ok":true}'));
+    const result = await callModel('system', 'user');
+    expect(result).toEqual({ ok: true, text: '{"ok":true}' });
+  });
+
+  it('marks an OpenAI reply cut off at max_tokens', async () => {
+    process.env.GEMINI_API_KEY = '';
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"days":[' }, finish_reason: 'length' }] }))
+    );
+    const result = await callModel('system', 'user');
+    expect(result).toMatchObject({ ok: true, truncated: true });
+  });
+
   it('falls back to OpenAI when Gemini is down', async () => {
     process.env.OPENAI_API_KEY = 'test-openai-key';
     fetchMock
@@ -141,6 +189,38 @@ describe('askForJson', () => {
     const result = await askForJson(schema, 'system', 'user');
     expect(result.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again, smaller, when the reply was cut off instead of repairing the fragment', async () => {
+    fetchMock
+      .mockResolvedValueOnce(geminiCut(validPlan.slice(0, 40)))
+      .mockResolvedValueOnce(geminiOk(validPlan));
+    const result = await askForJson(modelPlanSchema, 'system', 'user', { maxTokens: 5000 });
+    expect(result.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const second = JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body));
+    const sent = second.contents[0].parts[0].text as string;
+    expect(sent).toContain('cut off at the output limit');
+    expect(sent).not.toContain('The object to correct');
+    expect(second.generationConfig.maxOutputTokens).toBe(5000);
+  });
+
+  it('says malformed when the smaller retry is cut off too', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(geminiCut('{"title":"Istanbul","days":[')));
+    const result = await askForJson(modelPlanSchema, 'system', 'user', { maxTokens: 5000 });
+    expect(result).toMatchObject({ ok: false, reason: 'ai_malformed' });
+    if (result.ok) {return;}
+    expect(result.detail).toContain('cut off at the output limit');
+  });
+
+  it('still repairs a reply that was prose rather than cut off', async () => {
+    fetchMock
+      .mockResolvedValueOnce(geminiOk('Here is a plan for your trip.'))
+      .mockResolvedValueOnce(geminiOk(validPlan));
+    const result = await askForJson(modelPlanSchema, 'system', 'user', { maxTokens: 5000 });
+    expect(result.ok).toBe(true);
+    const second = JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body));
+    expect(second.contents[0].parts[0].text).toContain('The object to correct');
   });
 
   it('says ai_malformed when the repair is also unreadable', async () => {
