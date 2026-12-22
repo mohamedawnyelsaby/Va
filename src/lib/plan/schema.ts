@@ -16,7 +16,7 @@ import { addDays } from '@/lib/stay';
 export const PLAN_SCHEMA_VERSION = 1;
 export const PLAN_PROMPT_VERSION = 1;
 
-export const MAX_TRIP_DAYS = 21;
+export const MAX_TRIP_DAYS = 10;
 export const MAX_TRAVELLERS = 20;
 export const MAX_ITEMS_PER_DAY = 6;
 export const MAX_CHECKS = 6;
