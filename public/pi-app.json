@@ -1,10 +1,10 @@
 {
   "version": "2.0",
-  "name": "VA Hotel Booking",
+  "name": "Va Travel",
   "slug": "va-70d9714fc5ede62a",
-  "description": "Hotel booking platform with Pi Network payments",
-  "url": "https://va-pied.vercel.app",
-  "iconUrl": "https://va-pied.vercel.app/logo.png",
+  "description": "Plan a trip: describe where you want to go and Va builds a day-by-day plan you can keep, edit and share. Sign-in is with Pi Network. Hotel bookings are not open.",
+  "url": "https://va-mainnet.vercel.app",
+  "iconUrl": "https://va-mainnet.vercel.app/logo.png",
 
   "developer": {
     "name": "Mohamed Awny",
@@ -12,13 +12,13 @@
   },
 
   "scopes": ["username", "payments", "wallet_address"],
-  "sandbox": true,
+  "sandbox": false,
 
   "appId": "va-70d9714fc5ede62a",
   "walletAddress": "GAGPNHEKZ5XIWBPPHXG7HKLRU525G2KH4F6DLHKAAUDPQ5W6MFM5ROEH",
 
   "paymentWebhookUrl": "",
   "redirectUris": [
-    "https://va-pied.vercel.app"
+    "https://va-mainnet.vercel.app"
   ]
 }

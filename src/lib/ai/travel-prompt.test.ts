@@ -100,3 +100,26 @@ describe('rule 20: the prompt stays invisible', () => {
     expect(prompt).toContain('"unknown"');
   });
 });
+
+describe('the brief reaches the planner as soon as the destination is known', () => {
+  it('returns the destination with every other field null', () => {
+    expect(prompt).toMatch(/as soon as you know the destination/i);
+    expect(prompt).toMatch(/every other field null/i);
+    expect(prompt).toMatch(/the destination filled/i);
+  });
+
+  it('stops asking when the user will choose the dates later or asks for the planner', () => {
+    expect(prompt).toMatch(/asks to open the planner/i);
+    expect(prompt).toMatch(/choose the dates later/i);
+    expect(prompt).toMatch(/stop asking/i);
+  });
+
+  it('never invents a field the user did not give', () => {
+    expect(prompt).toMatch(/Never fill a field the user did not give/i);
+    expect(prompt).toMatch(/Null is the correct value for anything you did not hear/i);
+  });
+
+  it('keeps the one-question rule from turning into an interrogation', () => {
+    expect(prompt).toMatch(/never repeat a question the user has declined or put off/i);
+  });
+});
