@@ -1,11 +1,16 @@
 // @vitest-environment node
 //
 // scripts/sync-db.mjs runs in the production build and re-applies the partial
-// unique index that stops a booking from collecting two active payments. This
-// test runs the real script against a stub `npx` on PATH and checks the two
-// things the recovery path must do: name the query that finds the offending
-// rows when the index cannot be created, and refuse the build when the index
-// is absent afterwards even though `db execute` exited 0.
+// unique index that stops a booking from collecting two active payments. It
+// runs only for a Vercel project listed in SYNC_DB_PROJECT, and each listed
+// project pushes its OWN database.
+//
+// This test runs the real script against a stub `npx` on PATH. It covers every
+// branch of the project gate (in the list, not in the list, unset, blank,
+// missing project id, preview, local) and the two things the recovery path must
+// do: name the query that finds the offending rows when the index cannot be
+// created, and refuse the build when the index is absent afterwards even though
+// `db execute` exited 0.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync } from 'node:fs';
@@ -15,20 +20,32 @@ import path from 'node:path';
 let dir: string;
 let logPath: string;
 
-const run = (env: Record<string, string> = {}) =>
-  spawnSync('node', ['scripts/sync-db.mjs'], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      VERCEL: '1',
-      VERCEL_ENV: 'production',
-      DATABASE_URL: 'postgres://user:secret@db.example.com:5432/va',
-      PATH: `${dir}:${process.env.PATH ?? ''}`,
-      NPX_LOG: logPath,
-      ...env,
-    },
-  });
+const VA = 'prj_va0000000000000000000000';
+const TESTNET = 'prj_testnet000000000000000000';
+const BOTH = `${VA},${TESTNET}`;
+
+const run = (env: Record<string, string> = {}) => {
+  const merged: Record<string, string | undefined> = {
+    ...process.env,
+    VERCEL: '1',
+    VERCEL_ENV: 'production',
+    DATABASE_URL: 'postgres://user:secret@db.example.com:5432/va',
+    VERCEL_PROJECT_ID: VA,
+    SYNC_DB_PROJECT: BOTH,
+    PATH: `${dir}:${process.env.PATH ?? ''}`,
+    NPX_LOG: logPath,
+    ...env,
+  };
+  // An env value of '' means "not set at all", which is what a missing Vercel
+  // variable looks like to the script.
+  for (const [k, v] of Object.entries(merged)) {
+    if (v === '') { delete merged[k]; }
+  }
+  writeFileSync(logPath, '');
+  return spawnSync('node', ['scripts/sync-db.mjs'], { cwd: process.cwd(), encoding: 'utf8', env: merged as NodeJS.ProcessEnv });
+};
+
+const spawned = () => readFileSync(logPath, 'utf8');
 
 beforeAll(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'sync-db-'));
@@ -57,16 +74,90 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+describe('scripts/sync-db.mjs — the project gate', () => {
+  it('pushes the schema when this project is in SYNC_DB_PROJECT', () => {
+    const res = run();
+
+    expect(res.status).toBe(0);
+    expect(spawned()).toContain('prisma db push --skip-generate');
+    expect(res.stdout).toContain('project gate passed');
+  });
+
+  it('accepts a list with spaces and empty entries around the ids', () => {
+    const res = run({ SYNC_DB_PROJECT: ` ${TESTNET} , , ${VA} ,` });
+
+    expect(res.status).toBe(0);
+    expect(spawned()).toContain('prisma db push --skip-generate');
+  });
+
+  it('does not touch the database from a project that is not in the list', () => {
+    const res = run({ SYNC_DB_PROJECT: TESTNET });
+
+    expect(res.status).toBe(0);
+    expect(spawned()).toBe('');
+    expect(res.stdout).toContain('not one of the 1 project(s) in SYNC_DB_PROJECT');
+    expect(res.stdout).not.toContain('payment index is in place');
+  });
+
+  it('fails the build loudly when SYNC_DB_PROJECT is not set', () => {
+    const res = run({ SYNC_DB_PROJECT: '' });
+
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain('SYNC_DB_PROJECT is not set');
+    expect(spawned()).toBe('');
+  });
+
+  it('treats a blank SYNC_DB_PROJECT as not set', () => {
+    const res = run({ SYNC_DB_PROJECT: ' , , ' });
+
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain('SYNC_DB_PROJECT is not set');
+    expect(spawned()).toBe('');
+  });
+
+  it('fails the build when VERCEL_PROJECT_ID is missing, instead of skipping', () => {
+    const res = run({ VERCEL_PROJECT_ID: '' });
+
+    expect(res.status).not.toBe(0);
+    expect(res.stderr).toContain('VERCEL_PROJECT_ID is not set');
+    expect(spawned()).toBe('');
+  });
+
+  it('skips a preview build before the gate, with nothing configured', () => {
+    const res = run({ VERCEL_ENV: 'preview', SYNC_DB_PROJECT: '', VERCEL_PROJECT_ID: '' });
+
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain('skipped (not a Vercel production build)');
+    expect(spawned()).toBe('');
+  });
+
+  it('skips a local build before the gate, with nothing configured', () => {
+    const res = run({ VERCEL: '', SYNC_DB_PROJECT: '', VERCEL_PROJECT_ID: '' });
+
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain('skipped (not a Vercel production build)');
+    expect(spawned()).toBe('');
+  });
+
+  it('never prints the database host, the port or the user', () => {
+    const res = run();
+
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain('DATABASE_URL: configured');
+    expect(res.stdout).not.toContain('db.example.com');
+    expect(res.stdout).not.toContain('5432');
+    expect(res.stdout).not.toContain('user');
+  });
+});
+
 describe('scripts/sync-db.mjs — the payment index step', () => {
   it('names the query that finds duplicate active payments and how to recover', () => {
     const res = run({ INDEX_FILE_RC: '1' });
 
     expect(res.status).not.toBe(0);
-    // The exact query, so the operator does not have to go looking for it.
     expect(res.stderr).toContain('FROM "Payment"');
     expect(res.stderr).toContain("status IN ('pending','created','approved','completed')");
     expect(res.stderr).toContain('HAVING count(*) > 1');
-    // The recovery, per kind of duplicate, and the fact that it is not skippable.
     expect(res.stderr).toContain('POST /api/admin/refunds');
     expect(res.stderr).toContain('GET /api/cron/reconcile-payments');
     expect(res.stderr).toContain('never a skipped step');
@@ -79,8 +170,7 @@ describe('scripts/sync-db.mjs — the payment index step', () => {
     expect(res.status).not.toBe(0);
     expect(res.stderr).toContain('not present after the re-apply');
     expect(res.stdout).not.toContain('payment index is in place');
-    // The verification really ran, against the index by name.
-    const log = readFileSync(logPath, 'utf8');
+    const log = spawned();
     expect(log).toContain('db execute --file prisma/manual-migrations/005_reapply_payment_index.sql');
     expect(log).toContain('db execute --stdin');
   });

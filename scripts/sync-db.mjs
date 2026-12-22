@@ -15,7 +15,8 @@
 // this project does (its build log shows plain `npm run build`), so a
 // vercel-build-only hook silently never ran.
 //
-// Runs ONLY for a Vercel *production* build. Local builds, CI builds and
+// Runs ONLY for a Vercel *production* build, and only for a project listed in
+// SYNC_DB_PROJECT (see the project gate below). Local builds, CI builds and
 // preview deployments skip it (previews may share the production DATABASE_URL
 // and must never alter its schema).
 //
@@ -70,6 +71,47 @@ function giveUp(message, code) {
   console.error('[sync-db] SYNC_DB_STRICT=0 — CONTINUING THE BUILD without a schema sync. The database may be behind the code.');
 }
 
+// ── WHICH PROJECT MAY PUSH (D v3) ────────────────────────────────────────────
+// va and va-testnet are two Vercel projects on two different Supabase
+// databases: their build logs show different database users and ports. A single
+// SYNC_DB_PROJECT naming one project would therefore fail the other project's
+// build (or, before the gate existed, let either project push a schema it does
+// not own). SYNC_DB_PROJECT is now a comma-separated list of the Vercel Project
+// IDs allowed to run `prisma db push`; each listed project pushes its OWN
+// database, because each project carries its own DATABASE_URL.
+//
+// Every branch below is decided BEFORE anything touches a database, so a
+// preview, a local build, or a project that is not in the list never spawns a
+// single prisma command.
+const listedProjects = (process.env.SYNC_DB_PROJECT ?? '')
+  .split(',')
+  .map((id) => id.trim())
+  .filter(Boolean);
+const thisProjectId = (process.env.VERCEL_PROJECT_ID ?? '').trim();
+
+if (listedProjects.length === 0) {
+  failBuild(
+    'SYNC_DB_PROJECT is not set, or lists no project ids, in a Vercel production build. ' +
+      'Set it to a comma-separated list of the Vercel Project IDs allowed to sync a schema, ' +
+      'for example prj_aaaaaaaa,prj_bbbbbbbb. Refusing to guess which database this build owns.'
+  );
+}
+if (!thisProjectId) {
+  failBuild(
+    'VERCEL_PROJECT_ID is not set, so this build cannot be matched against SYNC_DB_PROJECT. ' +
+      'Failing instead of pushing a schema the build may not own.'
+  );
+}
+if (!listedProjects.includes(thisProjectId)) {
+  console.log(
+    `[sync-db] skipped: this Vercel project is not one of the ${listedProjects.length} project(s) in SYNC_DB_PROJECT. Nothing was pushed.`
+  );
+  process.exit(0);
+}
+console.log(
+  `[sync-db] project gate passed: this project is one of ${listedProjects.length} listed, and syncs its own database.`
+);
+
 if (!process.env.DATABASE_URL) {
   failBuild('DATABASE_URL is not set — cannot sync the schema.');
 }
@@ -78,20 +120,14 @@ if (!process.env.DATABASE_URL) {
 // the same value as DATABASE_URL (documented in .env.example).
 const env = { ...process.env, DIRECT_URL: process.env.DIRECT_URL || process.env.DATABASE_URL };
 
-// Host / port / user only — NEVER the password. When a sync fails because
-// one of the two URLs points at the wrong project or region, this is what
-// makes the build log enough to see which one.
-function describe(name, value) {
-  if (!value) {return `${name}: (not set)`;}
-  try {
-    const u = new URL(value);
-    return `${name}: host=${u.hostname} port=${u.port || '(default)'} user=${decodeURIComponent(u.username)}`;
-  } catch {
-    return `${name}: (not a valid URL)`;
-  }
-}
-console.log('[sync-db]', describe('DATABASE_URL', process.env.DATABASE_URL));
-console.log('[sync-db]', describe('DIRECT_URL (used for the sync)', env.DIRECT_URL));
+// NEVER the host, the port or the user: a build log is shared, and the pair of
+// URLs is exactly what leaks which Supabase project this build is pointed at.
+// "configured" is all an operator needs to tell a missing URL from a wrong one,
+// and DIRECT_URL's fallback is the only thing about it that changes behaviour.
+console.log(`[sync-db] DATABASE_URL: ${process.env.DATABASE_URL ? 'configured' : 'not set'}`);
+console.log(
+  `[sync-db] DIRECT_URL: ${process.env.DIRECT_URL ? 'configured' : 'not set (falls back to DATABASE_URL)'}`
+);
 
 console.log('[sync-db] syncing database schema (prisma db push, no data-loss flag)...');
 const result = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate'], { stdio: 'inherit', env });
