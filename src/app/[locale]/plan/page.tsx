@@ -471,7 +471,7 @@ export default function PlanPage({ params }: Props) {
             <div>
               <div className={s.tripName}>{trip.title}</div>
               <div className={s.tripMeta}>
-                {trip.startDate} → {trip.endDate} · {trip.travellers}
+                {trip.startDate} → {trip.endDate} · {words.people(trip.travellers)}
               </div>
             </div>
             <span className={s.chev}>›</span>
