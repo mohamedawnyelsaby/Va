@@ -45,7 +45,7 @@ beforeEach(() => {
   process.env.OPENAI_API_KEY = '';
   process.env.GROQ_API_KEY = '';
   delete process.env.GEMINI_MODELS;
-  delete process.env.GROQ_MODEL;
+  process.env.GROQ_MODEL = '';
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
 });
