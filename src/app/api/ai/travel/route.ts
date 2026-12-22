@@ -41,6 +41,8 @@ import { MAX_TRIP_DAYS, daysBetween } from '@/lib/plan/schema';
 //   only logging locally — previously the user just saw a generic "I am a
 //   bit busy" message forever with nobody alerted.
 
+export const maxDuration = 60;
+
 const FETCH_TIMEOUT_MS = 15_000;
 // Per Gemini model. Shorter than FETCH_TIMEOUT_MS so that one slow model leaves
 // time to try the next model and then OpenAI within the function's budget.

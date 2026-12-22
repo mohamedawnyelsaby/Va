@@ -37,6 +37,9 @@ export const FAILURE_STATUS: Record<PlanFailure, number> = {
 
 const GEMINI_TIMEOUT_MS = 20_000;
 const OPENAI_TIMEOUT_MS = 25_000;
+// Every call for one request, repair included, shares this. It must stay below
+// the route's maxDuration (60s), so the route can still refund the budget.
+const TOTAL_TIMEOUT_MS = 50_000;
 const MAX_OUTPUT_TOKENS = 3000;
 
 /** Defaults checked against https://ai.google.dev/gemini-api/docs/deprecations (2026-10-12). */
@@ -58,6 +61,8 @@ export function aiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
 export interface CallOptions {
   fetchImpl?: typeof fetch;
   maxTokens?: number;
+  /** ms since epoch after which no provider call may still be running. */
+  deadline?: number;
 }
 
 export type CallResult = { ok: true; text: string } | { ok: false; reason: PlanFailure; detail?: string };
@@ -82,16 +87,22 @@ export async function callModel(
 
   const errors: string[] = [];
   let timedOut = false;
+  const deadline = options.deadline ?? Date.now() + TOTAL_TIMEOUT_MS;
+  const within = (limit: number) => AbortSignal.timeout(Math.max(1, Math.min(limit, deadline - Date.now())));
 
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     for (const model of geminiModels()) {
+      if (Date.now() >= deadline) {
+        timedOut = true;
+        break;
+      }
       try {
         const res = await doFetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: 'POST',
-            signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+            signal: within(GEMINI_TIMEOUT_MS),
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: system }] },
@@ -117,11 +128,13 @@ export async function callModel(
   }
 
   const openAiKey = process.env.OPENAI_API_KEY;
-  if (openAiKey) {
+  if (openAiKey && Date.now() >= deadline) {
+    timedOut = true;
+  } else if (openAiKey) {
     try {
       const res = await doFetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
-        signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+        signal: within(OPENAI_TIMEOUT_MS),
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openAiKey}` },
         body: JSON.stringify({
           model: openAiModel(),
@@ -184,7 +197,8 @@ export async function askForJson<S extends z.ZodTypeAny>(
   user: string,
   options: CallOptions = {}
 ): Promise<JsonResult<z.infer<S>>> {
-  const first = await callModel(system, user, options);
+  const deadline = options.deadline ?? Date.now() + TOTAL_TIMEOUT_MS;
+  const first = await callModel(system, user, { ...options, deadline });
   if (!first.ok) {return first;}
 
   const parsed = extractJson(first.text);
@@ -195,7 +209,7 @@ export async function askForJson<S extends z.ZodTypeAny>(
     raw: first.text,
     problems: checked ? problems(checked.error) : ['the reply was not JSON'],
   });
-  const second = await callModel(repair.system, repair.user, { ...options, maxTokens: options.maxTokens });
+  const second = await callModel(repair.system, repair.user, { ...options, deadline });
   if (!second.ok) {return second;}
 
   const parsedAgain = extractJson(second.text);
