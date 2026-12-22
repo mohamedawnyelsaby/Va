@@ -8,7 +8,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { PlanDocument } from '@/lib/plan/schema';
-import { planPiTotals, planAmount, PLAN_UNIT } from '@/lib/plan/display';
 import { PlanView, type EditOutcome } from './PlanView';
 import { checkText, planWords } from './words';
 import s from './plan.module.css';
@@ -40,7 +39,6 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
   const [justSaved, setJustSaved] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const totals = planPiTotals(plan);
   const shareUrl =
     share.token && typeof window !== 'undefined'
       ? `${window.location.origin}/${locale}/t/${share.token}`
@@ -158,7 +156,7 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
 
         <div className={s.overline}>
           {plan.days.length} {words.dayCount(plan.days.length).replace(/^\d+\s*/, '')} ·{' '}
-          {plan.brief.travellers} · {plan.brief.destination}
+          {words.people(plan.brief.travellers)} · {plan.brief.destination}
         </div>
         <h1 className={s.title}>{plan.title}</h1>
         <p className={s.sub}>
@@ -195,32 +193,6 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
           </div>
         ) : null}
 
-        <div className={s.card}>
-          <div className={s.cardHead}>
-            <span className={s.label}>{words.estimated}</span>
-            <span className={s.big}>{planAmount(totals.estimated)}</span>
-          </div>
-          {totals.budget !== null ? (
-            <>
-              <div className={s.bar}>
-                <i
-                  className={`${s.barFill} ${totals.over ? s.barOver : ''}`}
-                  style={{ width: `${Math.min(100, Math.round((totals.estimated / totals.budget) * 100))}%` }}
-                />
-              </div>
-              <p className={s.over} style={totals.over ? undefined : { color: 'var(--tm)' }}>
-                {totals.over
-                  ? `${words.overBudget} ${planAmount(totals.estimated - totals.budget)}`
-                  : `${words.ofBudget} ${planAmount(totals.budget)}`}
-              </p>
-            </>
-          ) : (
-            <p className={s.over} style={{ color: 'var(--tm)' }}>
-              {words.planNote(PLAN_UNIT)}
-            </p>
-          )}
-        </div>
-
         {error ? <p className={s.error}>{error}</p> : null}
 
         <PlanView plan={plan} locale={locale} editable={Boolean(tripId)} onEdit={edit} />
@@ -236,7 +208,7 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
           </div>
         ) : null}
 
-        <p className={s.note}>{words.planNote(PLAN_UNIT)}</p>
+        <p className={s.note}>{words.planNote}</p>
       </div>
     </div>
   );

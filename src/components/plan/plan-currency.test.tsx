@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
-// Pi's rule is that every amount a traveller reads in this app is in Pi, and
-// the plan card promises it in words: "Costs are estimates in Pi. Nothing here
-// is booked." The planner used to print the unit it stored next to each cost,
-// so a plan estimated in dollars showed "≈ 40 USD" directly under that line.
-//
-// These are render tests on purpose. The unit was in the pixels, not in a
-// constant, so a type check and a passing build said nothing about it. They
-// fail on the tree that shipped "≈ 40 USD".
+// The planner has no exchange rate and no real prices, so it shows a level in
+// words. These are render tests: an amount or a fiat unit would be in the
+// pixels, where a type check and a passing build say nothing about it.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
@@ -61,6 +56,7 @@ function makePlan(budget: { amount: number; unit: Unit } | null, costUnit: Unit)
             timeOfDay: 'afternoon',
             durationMin: 60,
             cost: { amount: 40, unit: costUnit },
+            priceLevel: 'medium',
             note: 'Book nothing; walk in.',
           },
         ],
@@ -83,43 +79,27 @@ afterEach(() => {
   delete process.env.NEXT_PUBLIC_PI_RATES;
 });
 
-describe('a plan item cost', () => {
-  it('renders in Pi when the plan was estimated in a fiat currency', () => {
-    const html = markupOf(<PlanView plan={makePlan(null, 'USD')} locale="en" />);
+describe('a plan item price', () => {
+  it.each([
+    ['en', 'Mid-range'],
+    ['ar', 'متوسط'],
+  ])('is a level in words in %s, never an amount', (locale, word) => {
+    const html = markupOf(<PlanView plan={makePlan(null, 'USD')} locale={locale} />);
+    expect(html).toContain(word);
+    expect(html).not.toContain('π');
     expect(html).not.toMatch(FIAT);
-    expect(html).toContain('π');
-    expect(html).toContain('π 125.66');
-  });
-
-  it('renders in Pi when the plan was estimated in Pi', () => {
-    const html = markupOf(<PlanView plan={makePlan({ amount: 600, unit: 'Pi' }, 'Pi')} locale="en" />);
-    expect(html).not.toMatch(FIAT);
-    expect(html).toContain('π 40');
-  });
-
-  it('renders in Pi in Arabic too', () => {
-    const html = markupOf(<PlanView plan={makePlan(null, 'USD')} locale="ar" />);
-    expect(html).not.toMatch(FIAT);
-    expect(html).toContain('π');
   });
 });
 
-describe('the plan totals card', () => {
-  it('shows a Pi total and the Pi promise for a plan estimated in dollars', () => {
+describe('the plan screen', () => {
+  it('shows no total and labels the traveller count', () => {
     const html = markupOf(
       <PlanScreen plan={makePlan({ amount: 600, unit: 'USD' }, 'USD')} tripId={null} locale="en" />
     );
+    expect(html).not.toContain('π');
     expect(html).not.toMatch(FIAT);
-    expect(html).toContain('π 125.66');
-    expect(html).toContain('Costs are estimates in Pi. Nothing here is booked.');
-  });
-
-  it('shows a Pi total for a plan with no budget at all', () => {
-    const html = markupOf(<PlanScreen plan={makePlan(null, 'USD')} tripId={null} locale="en" />);
-    expect(html).not.toMatch(FIAT);
-    // The item still carries a cost, so the total is not a meaningless zero.
-    expect(html).toContain('π 125.66');
-    expect(html).toContain('Costs are estimates in Pi');
+    expect(html).toContain('2 travellers');
+    expect(html).toContain('Price levels are rough guesses.');
   });
 });
 

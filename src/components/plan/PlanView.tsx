@@ -10,7 +10,6 @@
 import { useState, type ReactNode } from 'react';
 import type { PlanDocument, PlanItem, TimeOfDay } from '@/lib/plan/schema';
 import { TIME_OF_DAY } from '@/lib/plan/schema';
-import { planAmount } from '@/lib/plan/display';
 import { planWords } from './words';
 import s from './plan.module.css';
 
@@ -108,15 +107,8 @@ export function PlanView({ plan, locale, editable = false, onEdit }: Props) {
         </bdi>
       );
     }
-    if (item.cost) {
-      // Pi only: the stored unit may be fiat on an older plan, and planAmount()
-      // converts it with the same rates the server charges with. Printing the
-      // unit is what put a dollar figure under a card that says costs are in Pi.
-      parts.push(
-        <bdi key="cost">
-          ≈ {planAmount(item.cost.amount, item.cost.unit)}
-        </bdi>
-      );
+    if (item.priceLevel) {
+      parts.push(<bdi key="price">{words.priceLevels[item.priceLevel]}</bdi>);
     }
     if (parts.length === 0) {return null;}
     return parts.map((part, index) => (

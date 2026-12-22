@@ -64,7 +64,6 @@ export default function PlanPage({ params }: Props) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [travellers, setTravellers] = useState(2);
-  const [budgetAmount, setBudgetAmount] = useState('');
   const [pace, setPace] = useState<Pace>('balanced');
   const [interests, setInterests] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -164,13 +163,12 @@ export default function PlanPage({ params }: Props) {
       `Plan a trip to ${destination || '(destination)'}.`,
       `Dates: ${startDate || 'not chosen'} to ${endDate || 'not chosen'}${dayCount > 0 ? ` (${dayCount} days)` : ''}.`,
       `Travellers: ${travellers}.`,
-      budgetAmount ? `Budget: ${budgetAmount} Pi.` : 'No budget set.',
       `Pace: ${pace}.`,
       interests.length > 0 ? `Interests: ${interests.join(', ')}.` : '',
     ]
       .filter(Boolean)
       .join('\n');
-  }, [destination, startDate, endDate, dayCount, travellers, budgetAmount, pace, interests]);
+  }, [destination, startDate, endDate, dayCount, travellers, pace, interests]);
 
   async function copyBrief() {
     try {
@@ -224,7 +222,7 @@ export default function PlanPage({ params }: Props) {
             // Pi is the only unit the app offers: Pi's own rule is that every
             // amount in the interface is in Pi, and a fiat figure here would
             // also need an exchange rate the app does not have.
-            budget: budgetAmount ? { amount: Number(budgetAmount), unit: 'Pi' as const } : null,
+            budget: null,
             pace,
             interests,
           },
@@ -399,20 +397,6 @@ export default function PlanPage({ params }: Props) {
                 <option key={count} value={count}>{count}</option>
               ))}
             </select>
-          </label>
-
-          <label className={s.row}>
-            <span className={s.label}>{words.budget}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              className={s.field}
-              value={budgetAmount}
-              placeholder={words.budgetPlaceholder}
-              onChange={(event) => setBudgetAmount(event.target.value)}
-            />
-            <span className={s.label}>Pi</span>
           </label>
 
           <div>

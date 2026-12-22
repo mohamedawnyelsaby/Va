@@ -23,8 +23,9 @@ describe('the planner interface', () => {
     }
   });
 
-  it('offers Pi as the only unit', () => {
+  it('asks for no amount of money at all', () => {
     const page = readFileSync('src/app/[locale]/plan/page.tsx', 'utf8');
-    expect(page).toContain("unit: 'Pi' as const");
+    expect(page).toContain('budget: null');
+    expect(page).not.toMatch(/words\.budget\b/);
   });
 });
