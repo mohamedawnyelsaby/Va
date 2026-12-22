@@ -1,10 +1,8 @@
 // src/app/api/auth/[...nextauth]/route.ts
 //
 // NextAuth endpoint. Pi Network is the only sign-in provider (see
-// src/lib/auth/options.ts), so there is no password-guessing surface here and
-// nothing to rate-limit specially: unknown providers such as
-// /api/auth/callback/credentials or /api/auth/signin/google are not registered
-// and NextAuth rejects them.
+// src/lib/auth/options.ts). There is no password to guess, but every sign-in
+// attempt calls Pi's API with this app's key, so callbacks are rate limited.
 //
 // ONE EXCEPTION: GET /api/auth/session for a client carrying an Authorization
 // bearer token. next-auth/react's useSession() polls this endpoint, and in a
@@ -15,7 +13,8 @@
 // NextAuth untouched.
 
 import NextAuth from 'next-auth';
-import type { NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { authOptions } from '@/lib/auth/options';
 import { readBearerToken } from '@/lib/auth/session-token';
 import { bearerSessionResponse } from '@/lib/auth/session';
@@ -46,5 +45,15 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
+  const { nextauth } = await context.params;
+  // Only sign-in attempts: sign-out and session updates stay unlimited.
+  if (nextauth?.[0] === 'callback') {
+    const limited = await checkRateLimit(request, 'piVerify');
+    if (limited) {
+      // next-auth's signIn() reads `url` from the reply, whatever the status.
+      const url = new URL('/api/auth/error?error=RateLimited', request.url).toString();
+      return NextResponse.json({ url }, { status: 429, headers: limited.headers });
+    }
+  }
   return handler(request, context);
 }

@@ -83,9 +83,12 @@ export async function GET(request: NextRequest) {
   const timestamp = new Date().toISOString();
   const wantsProbe = request.nextUrl.searchParams.get('probe') === '1';
 
+  // Every variant is limited: even the plain check runs a query per table, so an
+  // open one can drain the database connection pool.
+  const limited = await checkRateLimit(request, 'search');
+  if (limited) {return limited;}
+
   if (request.nextUrl.searchParams.get('pi') === '1') {
-    const limited = await checkRateLimit(request, 'search');
-    if (limited) {return limited;}
     return NextResponse.json(
       { pi: piConfigReport(request.headers.get('host') ?? ''), timestamp },
       { headers: { 'Cache-Control': 'no-store' } }
@@ -96,11 +99,6 @@ export async function GET(request: NextRequest) {
   // is missing tables or columns is not healthy, and this is what Railway and
   // the uptime monitors read. ?probe=1 adds the per-table detail to the body.
   {
-    if (wantsProbe) {
-      const limited = await checkRateLimit(request, 'search');
-      if (limited) {return limited;}
-    }
-
     const [connection, hotel, city, attraction, restaurant, user, booking, favorite, payment, paymentEvent, trip, review, preference, securityLog, auditLog] = await Promise.all([
       probe(() => prisma.$queryRaw`SELECT 1`),
       probe(() => prisma.hotel.findFirst()),

@@ -45,7 +45,9 @@ jobs:
           # succeed, just non-empty values so nothing throws on undefined.
           # Real values live in Vercel's own environment for the actual
           # deploy; this only proves the build compiles.
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # A placeholder on purpose: a real connection string here would be
+          # readable by every dependency that runs during the build.
+          DATABASE_URL: 'postgresql://ci:ci@localhost:5432/ci'
           NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
           NEXTAUTH_URL: 'http://localhost:3000'
           ENCRYPTION_KEY: 'ci-build-placeholder-not-a-real-secret'
