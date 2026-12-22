@@ -23,6 +23,10 @@ declare namespace NodeJS {
     
     // OpenAI
     OPENAI_API_KEY: string;
+
+    // Groq (OpenAI-compatible, free tier)
+    GROQ_API_KEY: string;
+    GROQ_MODEL: string;
     
     // Stripe
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: string;
