@@ -13,7 +13,7 @@ export const legalEn: LegalCopy = {
     overline: 'Legal',
     titleLead: 'Privacy',
     titleEm: 'Policy',
-    updated: 'Last updated: November 24, 2026',
+    updated: 'Last updated: December 22, 2026',
     sections: [
       {
         title: 'About This Policy',
@@ -37,7 +37,7 @@ export const legalEn: LegalCopy = {
       },
       {
         title: 'AI Assistant',
-        body: 'Text you type into the AI assistant is sent to our AI service providers to produce a reply. Please do not enter sensitive personal information into the assistant.',
+        body: 'Text you type into the AI assistant, and the details you give the trip planner (destination, dates, number of travellers, interests and anything you ask it to change), are sent to our AI service providers to produce a reply: Google (Gemini), OpenAI or Groq, depending on which is available. Please do not enter sensitive personal information.',
       },
       {
         title: 'Service Providers',

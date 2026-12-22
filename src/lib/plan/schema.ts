@@ -42,6 +42,11 @@ export type Interest = (typeof INTERESTS)[number];
 export const TIME_OF_DAY = ['morning', 'afternoon', 'evening'] as const;
 export type TimeOfDay = (typeof TIME_OF_DAY)[number];
 
+// A rough level in words. The app has no exchange rate and no real prices, so a
+// figure in Pi would look far more exact than it is.
+export const PRICE_LEVELS = ['free', 'low', 'medium', 'high'] as const;
+export type PriceLevel = (typeof PRICE_LEVELS)[number];
+
 export const ITEM_KINDS = ['see', 'eat', 'move', 'stay', 'note'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
@@ -129,6 +134,8 @@ export const modelItemSchema = z.object({
   timeOfDay: z.enum(TIME_OF_DAY).default('morning'),
   durationMin: z.number().int().min(5).max(720).optional(),
   cost: modelCostSchema.optional(),
+  // A level the model got wrong is dropped; it must not fail the whole plan.
+  priceLevel: z.enum(PRICE_LEVELS).optional().catch(undefined),
   note: z.string().trim().max(240).optional(),
 });
 export type ModelItem = z.infer<typeof modelItemSchema>;

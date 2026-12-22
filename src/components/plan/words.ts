@@ -60,7 +60,9 @@ export interface PlanWords {
   overBudget: string;
   checks: string;
   defaultCheck: string;
-  planNote: (unit: string) => string;
+  planNote: string;
+  priceLevels: Record<'free' | 'low' | 'medium' | 'high', string>;
+  people: (n: number) => string;
   day: string;
   morning: string;
   afternoon: string;
@@ -135,7 +137,7 @@ const en: PlanWords = {
   build: 'Build my plan',
   building: 'Building your plan',
   buildingHint: 'This usually takes about 20 seconds. You can leave this screen open.',
-  formNote: 'Logy plans from what it knows. Costs are estimates, and nothing is booked.',
+  formNote: 'Logy plans from what it knows. Price levels are rough, and nothing is booked.',
   yourTrips: 'Your trips',
   emptyList: 'Nothing saved yet. Your first plan will appear here.',
   newTrip: 'New trip',
@@ -166,7 +168,9 @@ const en: PlanWords = {
   overBudget: 'Over your budget by',
   checks: 'Before you go',
   defaultCheck: 'Opening hours and ticket prices: confirm with the venue before you go.',
-  planNote: (unit) => `Costs are estimates in ${unit}. Nothing here is booked.`,
+  planNote: 'Price levels are rough guesses. Nothing here is booked.',
+  priceLevels: { free: 'Free', low: 'Low cost', medium: 'Mid-range', high: 'Expensive' },
+  people: (n) => (n === 1 ? '1 traveller' : `${n} travellers`),
   day: 'Day',
   morning: 'Morning',
   afternoon: 'Afternoon',
@@ -241,7 +245,7 @@ const ar: PlanWords = {
   build: 'ابنِ خطتي',
   building: 'نبني خطتك',
   buildingHint: 'عادةً يستغرق هذا نحو ٢٠ ثانية. يمكنك ترك الشاشة مفتوحة.',
-  formNote: 'لوجي تخطّط من معرفتها. التكاليف تقديرية، ولا شيء محجوز هنا.',
+  formNote: 'لوجي تخطّط من معرفتها. مستويات الأسعار تقديرية، ولا شيء محجوز هنا.',
   yourTrips: 'رحلاتك',
   emptyList: 'لا شيء محفوظ بعد. أول خطة لك ستظهر هنا.',
   newTrip: 'رحلة جديدة',
@@ -271,7 +275,9 @@ const ar: PlanWords = {
   overBudget: 'تجاوزت ميزانيتك بـ',
   checks: 'قبل أن تذهب',
   defaultCheck: 'ساعات العمل وأسعار التذاكر: تأكّد من المكان قبل أن تذهب.',
-  planNote: (unit) => `التكاليف تقديرية بـ ${unit}. لا شيء محجوز هنا.`,
+  planNote: 'مستويات الأسعار تقديرية. لا شيء محجوز هنا.',
+  priceLevels: { free: 'مجاني', low: 'رخيص', medium: 'متوسط', high: 'غالي' },
+  people: (n) => (n === 1 ? 'مسافر واحد' : n === 2 ? 'مسافران' : n <= 10 ? `${n} مسافرين` : `${n} مسافراً`),
   day: 'اليوم',
   morning: 'صباحاً',
   afternoon: 'بعد الظهر',
