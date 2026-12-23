@@ -1,9 +1,15 @@
 'use client';
 // PATH: src/components/ui/ReviewModal.tsx
+//
+// Every string here comes from the translations module (row 4 of the Phase 1
+// review): the modal was hardcoded English, so an Arabic visitor wrote their
+// review in an English form. Each star is now named ("3 out of 5 stars") and
+// the star glyph is hidden from the accessible name (row 9).
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { VG, monoLabel } from '@/lib/tokens';
 import { useToast } from '@/components/ui/use-toast';
+import { t } from '@/lib/i18n/translations';
 
 interface ReviewModalProps {
   isOpen: boolean;
@@ -11,9 +17,12 @@ interface ReviewModalProps {
   itemId: string;
   itemName: string;
   itemType: 'hotel' | 'attraction' | 'restaurant';
+  /** Page language: every string in the modal is read from it. */
+  locale: string;
 }
 
-export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: ReviewModalProps) {
+export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, locale }: ReviewModalProps) {
+  const c = t(locale).reviewModal;
   const { toast } = useToast();
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
@@ -24,8 +33,8 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
   if (!isOpen) {return null;}
 
   const handleSubmit = async () => {
-    if (!rating) { toast({ title: 'Please select a rating', variant: 'destructive' }); return; }
-    if (comment.length < 10) { toast({ title: 'Comment must be at least 10 characters', variant: 'destructive' }); return; }
+    if (!rating) { toast({ title: c.selectRating, variant: 'destructive' }); return; }
+    if (comment.length < 10) { toast({ title: c.commentTooShort, variant: 'destructive' }); return; }
 
     setLoading(true);
     try {
@@ -35,12 +44,12 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
         body: JSON.stringify({ itemId, itemType, rating, title, comment }),
       });
       const data = await res.json();
-      if (!res.ok) {throw new Error(data.error || 'Failed to submit review');}
-      toast({ title: 'Review submitted!', variant: 'success' });
+      if (!res.ok) {throw new Error(data.error || c.submitFailed);}
+      toast({ title: c.success, variant: 'success' });
       onClose();
       setRating(0); setTitle(''); setComment('');
     } catch (e) {
-      toast({ title: e instanceof Error ? e.message : 'Something went wrong', variant: 'destructive' });
+      toast({ title: e instanceof Error ? e.message : c.genericError, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -66,22 +75,24 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
           {/* Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
             <div>
-              <div className="vg-overline" style={{ marginBottom: '0.5rem' }}>Write a Review</div>
+              <div className="vg-overline" style={{ marginBottom: '0.5rem' }}>{c.title}</div>
               <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{itemName}</div>
             </div>
-            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: '0.25rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <X size={18} />
+            <button type="button" onClick={onClose} aria-label={c.close} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: '0.25rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <X size={18} aria-hidden />
             </button>
           </div>
 
-          {/* Stars */}
+          {/* Stars: each one is a named control, the glyph itself is decoration. */}
           <div style={{ marginBottom: '1.2rem' }}>
-            <div style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>Rating</div>
+            <div style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>{c.rating}</div>
             <div style={{ display: 'flex', gap: '0.3rem' }}>
               {[1,2,3,4,5].map(s => (
-                <button key={s} onClick={() => setRating(s)} onMouseEnter={() => setHovered(s)} onMouseLeave={() => setHovered(0)}
+                <button key={s} type="button" onClick={() => setRating(s)} onMouseEnter={() => setHovered(s)} onMouseLeave={() => setHovered(0)}
+                  aria-label={c.starTemplate.replace('{n}', String(s))}
+                  aria-pressed={rating === s}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
-                  ★
+                  <span aria-hidden>★</span>
                 </button>
               ))}
             </div>
@@ -89,26 +100,26 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
 
           {/* Title */}
           <div style={{ marginBottom: '1rem' }}>
-            <label style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>Title (optional)</label>
-            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Summarize your experience" style={inputStyle}
+            <label style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>{c.titleOptional}</label>
+            <input value={title} onChange={e => setTitle(e.target.value)} placeholder={c.titlePlaceholder} style={inputStyle}
               onFocus={e => e.target.style.borderColor = 'var(--vg-gold-border)'}
               onBlur={e => e.target.style.borderColor = 'var(--vg-border)'} />
           </div>
 
           {/* Comment */}
           <div style={{ marginBottom: '1.5rem' }}>
-            <label style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>Your Review</label>
-            <textarea value={comment} onChange={e => setComment(e.target.value)} placeholder="Share your experience in detail..." rows={4}
+            <label style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>{c.comment}</label>
+            <textarea value={comment} onChange={e => setComment(e.target.value)} placeholder={c.commentPlaceholder} rows={4}
               style={{ ...inputStyle, resize: 'vertical', minHeight: '100px' }}
               onFocus={e => e.target.style.borderColor = 'var(--vg-gold-border)'}
               onBlur={e => e.target.style.borderColor = 'var(--vg-border)'} />
             <div style={{ ...monoLabel, marginTop: '0.3rem', fontSize: '0.55rem', color: comment.length < 10 ? 'var(--red)' : 'var(--vg-text-3)' }}>
-              {comment.length} / 2000 chars (min 10)
+              {c.charsTemplate.replace('{count}', String(comment.length))}
             </div>
           </div>
 
           <button onClick={handleSubmit} disabled={loading} className="vg-btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '0.9rem', opacity: loading ? 0.6 : 1 }}>
-            {loading ? 'Submitting...' : 'Submit Review'}
+            {loading ? c.submitting : c.submit}
           </button>
         </div>
       </div>

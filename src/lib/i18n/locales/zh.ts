@@ -5,6 +5,7 @@
 
 import type { Translations } from '../translations';
 import { legalEn, piSignInEn } from './en';
+import { detailEn } from './detail';
 
 export const zh: Translations = {
   piSignIn: piSignInEn,
@@ -349,4 +350,5 @@ export const zh: Translations = {
     typeRestaurant: '餐厅',
   },
   legal: legalEn,
+  ...detailEn,
 };

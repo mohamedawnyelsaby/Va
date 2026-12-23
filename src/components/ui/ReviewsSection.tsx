@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import { MessageSquare, ShieldCheck } from 'lucide-react';
 import { VG, monoLabel } from '@/lib/tokens';
+import { t } from '@/lib/i18n/translations';
 
 export interface ReviewItem {
   id: string;
@@ -47,6 +48,7 @@ function formatMonth(iso: string, locale: string): string {
 
 /** Presentational part: no data fetching, so every state can be rendered and tested. */
 export function ReviewsView({ label, state, reviews, total, emptyHint, locale, onWrite, onRetry }: ViewProps) {
+  const c = t(locale).reviews;
   const muted = { fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' } as const;
   return (
     <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderTop: 'none', padding: '2rem', marginBottom: '1px' }}>
@@ -56,22 +58,22 @@ export function ReviewsView({ label, state, reviews, total, emptyHint, locale, o
           {state === 'ready' && total > 0 ? ` (${total})` : ''}
         </div>
         <button onClick={onWrite} className="vg-btn-outline" style={{ padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-          <MessageSquare size={14} aria-hidden /> Write Review
+          <MessageSquare size={14} aria-hidden /> {c.write}
         </button>
       </div>
 
-      {state === 'loading' && <p style={{ ...muted, margin: 0 }}>Loading reviews…</p>}
+      {state === 'loading' && <p style={{ ...muted, margin: 0 }}>{c.loading}</p>}
 
       {state === 'error' && (
         <div style={{ ...muted, display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <span>Couldn&apos;t load reviews.</span>
-          <button onClick={onRetry} className="vg-btn-outline" style={{ padding: '0.4rem 0.9rem' }}>Try again</button>
+          <span>{c.loadError}</span>
+          <button onClick={onRetry} className="vg-btn-outline" style={{ padding: '0.4rem 0.9rem' }}>{c.retry}</button>
         </div>
       )}
 
       {state === 'ready' && reviews.length === 0 && (
         <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-          <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>No reviews yet</div>
+          <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{c.empty}</div>
           <p style={{ ...muted, margin: 0 }}>{emptyHint}</p>
         </div>
       )}
@@ -89,17 +91,17 @@ export function ReviewsView({ label, state, reviews, total, emptyHint, locale, o
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.6rem' }}>
               <div>
                 <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.25rem' }}>
-                  {review.user?.name || 'Guest'}
+                  {review.user?.name || c.guest}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                  <span aria-label={`${review.rating} out of 5`} style={{ display: 'flex', gap: '2px' }}>
+                  <span role="img" aria-label={c.ratingTemplate.replace('{n}', String(review.rating))} style={{ display: 'flex', gap: '2px' }}>
                     {Array.from({ length: Math.max(0, Math.min(5, review.rating)) }).map((_, i) => (
                       <span key={i} style={{ color: 'var(--vg-star)', fontSize: '0.75rem' }} aria-hidden>★</span>
                     ))}
                   </span>
                   {review.verified && (
                     <span style={{ ...monoLabel, display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--vg-gold)' }}>
-                      <ShieldCheck size={12} aria-hidden /> Verified
+                      <ShieldCheck size={12} aria-hidden /> {c.verified}
                     </span>
                   )}
                 </div>

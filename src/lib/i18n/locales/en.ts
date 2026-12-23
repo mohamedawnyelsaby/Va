@@ -252,6 +252,8 @@ export const piSignInEn: PiSignInCopy = {
   },
 };
 
+import { detailEn } from './detail';
+
 export const en: Translations = {
   piSignIn: piSignInEn,
   nav: {
@@ -595,4 +597,5 @@ export const en: Translations = {
     typeRestaurant: 'Restaurant',
   },
   legal: legalEn,
+  ...detailEn,
 };

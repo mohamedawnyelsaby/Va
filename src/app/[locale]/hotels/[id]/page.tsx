@@ -27,13 +27,15 @@ import { addToRecentlyViewed } from '@/components/ui/Breadcrumb';
 import { useFavorite } from '@/hooks/use-favorite';
 import { AmenityGrid } from '@/components/hotel/AmenityGrid';
 import { ReviewsSection } from '@/components/ui/ReviewsSection';
+import { t } from '@/lib/i18n/translations';
+import { countLabel } from '@/lib/i18n/formatters';
 
-function Spinner() {
+function Spinner({ label }: { label: string }) {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: '40px', height: '40px', border: '1px solid var(--vg-gold-border)', borderTop: '1px solid var(--vg-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }} />
-        <div style={{ ...monoLabel, letterSpacing: VG.tracking.wide, textAlign: 'center' }}>Loading Hotel</div>
+        <div style={{ ...monoLabel, letterSpacing: VG.tracking.wide, textAlign: 'center' }}>{label}</div>
       </div>
       <style>{'@keyframes spin { to { transform: rotate(360deg); } }'}</style>
     </div>
@@ -90,8 +92,9 @@ function formatPiExact(value: number | null): string {
 }
 
 /** +/- counter: big tap targets, no typing, always inside [min, max]. */
-function Stepper({ label, icon, value, min, max, onChange }: {
+function Stepper({ label, icon, value, min, max, onChange, decreaseLabel, increaseLabel, valueLabel }: {
   label: string; icon: React.ReactNode; value: number; min: number; max: number; onChange: (n: number) => void;
+  decreaseLabel: string; increaseLabel: string; valueLabel: string;
 }) {
   const btn: React.CSSProperties = {
     width: '44px', height: '44px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -103,13 +106,13 @@ function Stepper({ label, icon, value, min, max, onChange }: {
         {icon} {label}
       </div>
       <div style={{ display: 'flex', alignItems: 'stretch', border: '1px solid var(--vg-border)', background: 'var(--vg-bg-surface)' }}>
-        <button type="button" aria-label={`Decrease ${label}`} disabled={value <= min}
+        <button type="button" aria-label={decreaseLabel.replace('{label}', label)} disabled={value <= min}
           onClick={() => onChange(value - 1)} style={{ ...btn, opacity: value <= min ? 0.35 : 1, cursor: value <= min ? 'not-allowed' : 'pointer' }}>−</button>
-        <div aria-live="polite" aria-label={`${label}: ${value}`}
+        <div aria-live="polite" aria-label={valueLabel.replace('{label}', label).replace('{value}', String(value))}
           style={{ flex: 1, minWidth: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-dm-sans)', fontSize: '1rem', color: 'var(--vg-text)' }}>
           {value}
         </div>
-        <button type="button" aria-label={`Increase ${label}`} disabled={value >= max}
+        <button type="button" aria-label={increaseLabel.replace('{label}', label)} disabled={value >= max}
           onClick={() => onChange(value + 1)} style={{ ...btn, opacity: value >= max ? 0.35 : 1, cursor: value >= max ? 'not-allowed' : 'pointer' }}>+</button>
       </div>
     </div>
@@ -149,6 +152,10 @@ export default function HotelDetailPage() {
   const router = useRouter();
   const { toast } = useToast();
   const locale = (params.locale as string) || 'en';
+  const c = t(locale).hotelDetail;
+  const night = (n: number) => countLabel(n, c.counts.night, locale);
+  const room = (n: number) => countLabel(n, c.counts.room, locale);
+  const guest = (n: number) => countLabel(n, c.counts.guest, locale);
 
   const [hotel,        setHotel]        = useState<HotelDetail | null>(null);
   const [loading,      setLoading]      = useState(true);
@@ -231,9 +238,9 @@ export default function HotelDetailPage() {
         city: data.cityRelation?.name || data.city,
       });
     } catch {
-      toast({ title: 'Error', description: 'Failed to load hotel', variant: 'destructive' });
+      toast({ title: c.errorTitle, description: c.errorLoad, variant: 'destructive' });
     } finally { setLoading(false); }
-  }, [params.id, toast]);
+  }, [params.id, toast, c.errorTitle, c.errorLoad]);
 
   useEffect(() => { fetchHotel(); }, [fetchHotel]);
 
@@ -241,27 +248,27 @@ export default function HotelDetailPage() {
     if (!hotel) {return;}
     const result = await toggleFavorite();
     if (result.requiresAuth) {
-      toast({ title: 'Sign in to save favorites', variant: 'default' });
+      toast({ title: c.signInToSave, variant: 'default' });
       return;
     }
     if (!result.ok) {
-      toast({ title: 'Something went wrong', variant: 'destructive' });
+      toast({ title: c.somethingWrong, variant: 'destructive' });
       return;
     }
-    toast({ title: result.favorited ? 'Saved to favorites' : 'Removed from favorites', variant: result.favorited ? 'success' : 'default' });
+    toast({ title: result.favorited ? c.savedFav : c.removedFav, variant: result.favorited ? 'success' : 'default' });
   };
 
   const handleShare = () => {
     navigator.share?.({ title: hotel?.name, url: window.location.href }).catch(() => {
       navigator.clipboard?.writeText(window.location.href);
-      toast({ title: 'Link copied!' });
+      toast({ title: c.linkCopied });
     });
   };
 
   const handleBooking = () => {
     if (!hotel) {return;}
     if (!bookingData.checkIn || !bookingData.checkOut) {
-      toast({ title: 'Required', description: 'Please select dates', variant: 'destructive' }); return;
+      toast({ title: c.required, description: c.selectDatesError, variant: 'destructive' }); return;
     }
     const q = new URLSearchParams({
       itemId: hotel.id, itemType: 'Hotel',
@@ -315,18 +322,18 @@ export default function HotelDetailPage() {
     ? Math.round((piTotal - piSubtotal) * 100) / 100
     : null;
 
-  if (loading) {return <Spinner />;}
+  if (loading) {return <Spinner label={c.loading} />;}
   if (catalogueClosed) {return (
     <div dir={locale === 'ar' ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6rem 1.5rem 2rem', textAlign: 'center' }}>
       <div role="status" aria-live="polite" style={{ maxWidth: '520px' }}>
         <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '1rem' }}>
-          {locale === 'ar' ? 'حجوزات الفنادق غير متاحة بعد' : 'Hotel bookings are not open yet'}
+          {c.closedTitle}
         </h1>
         <p style={{ color: 'var(--vg-text-2)', lineHeight: 1.7, marginBottom: '1.5rem' }}>
-          {locale === 'ar' ? 'لا توجد حالياً قوائم فندقية قابلة للحجز.' : 'There are no bookable hotel listings right now.'}
+          {c.closedBody}
         </p>
         <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>
-          {locale === 'ar' ? 'العودة إلى الفنادق' : 'Back to hotels'}
+          {c.closedBack}
         </Link>
       </div>
     </div>
@@ -334,8 +341,8 @@ export default function HotelDetailPage() {
   if (!hotel) {return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>Hotel Not Found</div>
-        <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← Back to Hotels</Link>
+        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>{c.notFoundTitle}</div>
+        <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← {c.backToHotels}</Link>
       </div>
     </div>
   );}
@@ -356,27 +363,27 @@ export default function HotelDetailPage() {
         <ImageLightbox images={images} initialIndex={lightbox.index} alt={hotel.name} onClose={lightbox.close} />
       )}
 
-      <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={hotel.id} itemName={hotel.name} itemType="hotel" />
+      <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={hotel.id} itemName={hotel.name} itemType="hotel" locale={locale} />
 
       {/* Back nav + Breadcrumb */}
       <div style={{ padding: `1rem ${VG.section.x}`, borderBottom: '1px solid var(--vg-border)', background: 'var(--vg-bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <Breadcrumb locale={locale} items={[
-          { label: 'Hotels',  href: `/${locale}/hotels` },
-          { label: hotel.cityRelation?.name || hotel.city || 'City', href: `/${locale}/hotels?city=${hotel.cityRelation?.name || hotel.city}` },
+          { label: c.breadcrumbHotels,  href: `/${locale}/hotels` },
+          { label: hotel.cityRelation?.name || hotel.city || c.breadcrumbCityFallback, href: `/${locale}/hotels?city=${hotel.cityRelation?.name || hotel.city}` },
           { label: hotel.name },
         ]} />
         <button onClick={handleShare} style={{ background: 'none', border: '1px solid var(--vg-border)', padding: '0.35rem 0.7rem', cursor: 'pointer', color: 'var(--vg-text-3)', display: 'flex', alignItems: 'center', gap: '0.4rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', transition: 'color 0.2s, border-color 0.2s' }}
           onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--vg-gold)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-gold-border)'; }}
           onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--vg-text-3)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-border)'; }}
         >
-          <Share2 size={11} /> Share
+          <Share2 size={11} aria-hidden /> {c.share}
         </button>
       </div>
 
       {/* Gallery — FIX: uses CSS variable --vg-hero-filter for light/dark mode */}
       <div style={{ position: 'relative', height: hasPhotos ? 'clamp(280px,50vw,520px)' : 'auto', overflow: 'hidden', cursor: hasPhotos ? 'pointer' : 'default' }}
         onClick={() => { if (hasPhotos) { lightbox.openAt(0); } }}
-        title={hasPhotos ? 'Click to view gallery' : undefined}>
+        title={hasPhotos ? c.galleryHint : undefined}>
 
         {/* The hotel's own photo, or a designed placeholder, never a stock photo of another property. */}
         <div style={hasPhotos ? { position: 'absolute', inset: 0 } : { position: 'relative', height: '200px' }}>
@@ -399,7 +406,7 @@ export default function HotelDetailPage() {
                 onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = 'rgba(242,238,230,0.3)'}
               >
                 {/* FIX: thumbnail strip uses slightly lighter filter in light mode */}
-                <Image src={img} alt={`Image ${i + 2}`} fill
+                <Image src={img} alt={c.imageAltTemplate.replace('{n}', String(i + 2))} fill
                   style={{ objectFit: 'cover', filter: 'var(--vg-thumb-filter, brightness(0.60) saturate(0.65))' }} sizes="52px" />
                 {i === 2 && images.length > 4 && (
                   <div style={{ position: 'absolute', inset: 0, background: 'rgba(3,2,10,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontFamily: 'var(--font-space-mono)', fontSize: '0.5rem' }}>
@@ -420,7 +427,7 @@ export default function HotelDetailPage() {
           )}
           <button onClick={e => { e.stopPropagation(); toggleFav(); }}
               disabled={favPending}
-              aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+              aria-label={isFav ? c.favRemove : c.favAdd}
               style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)', transition: 'color 0.2s' }}>
               <Heart size={15} style={{ fill: isFav ? 'var(--vg-gold)' : 'none', transition: 'fill 0.2s' }} />
             </button>
@@ -430,9 +437,9 @@ export default function HotelDetailPage() {
         <div style={{ position: hasPhotos ? 'absolute' : 'static', ...(hasPhotos ? { bottom: 0, left: 0, right: 0, zIndex: 2 } : {}), padding: `2rem ${VG.section.x}` }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
-              <div style={{ display: 'flex', gap: '2px', marginBottom: '0.5rem' }}>
+              <div role="img" aria-label={c.starRatingTemplate.replace('{count}', String(hotel.starRating || 0))} style={{ display: 'flex', gap: '2px', marginBottom: '0.5rem' }}>
                 {Array.from({ length: hotel.starRating || 0 }).map((_, s: number) => (
-                  <span key={s} style={{ color: onMediaGold, fontSize: '0.8rem' }}>★</span>
+                  <span key={s} aria-hidden style={{ color: onMediaGold, fontSize: '0.8rem' }}>★</span>
                 ))}
               </div>
               <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.5rem' }}>
@@ -448,7 +455,7 @@ export default function HotelDetailPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Star size={13} style={{ color: onMediaGold, fill: onMediaGold }} />
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: onMediaGold }}>{hotel.rating?.toFixed(1)}</span>
-                  <span dir="ltr" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint, unicodeBidi: 'isolate' }}>({hotel.reviewCount} reviews)</span>
+                  <span dir="ltr" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint, unicodeBidi: 'isolate' }}>{c.reviewsCountTemplate.replace('{count}', String(hotel.reviewCount))}</span>
                 </div>
               </div>
             </div>
@@ -465,7 +472,7 @@ export default function HotelDetailPage() {
         <div>
           {/* Description */}
           <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '2rem', marginBottom: '1px' }}>
-            <div className="vg-overline" style={{ marginBottom: '1rem' }}>About This Hotel</div>
+            <div className="vg-overline" style={{ marginBottom: '1rem' }}>{c.about}</div>
             <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
               {hotel.description}
             </p>
@@ -474,7 +481,7 @@ export default function HotelDetailPage() {
           {/* Amenities */}
           {hotel.amenities?.length > 0 && (
             <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderTop: 'none', padding: '2rem', marginBottom: '1px' }}>
-              <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>Amenities</div>
+              <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>{c.amenities}</div>
               <AmenityGrid amenities={hotel.amenities} />
             </div>
           )}
@@ -482,14 +489,14 @@ export default function HotelDetailPage() {
           {/* Room types: keyboard-accessible radio group */}
           {(hotel.roomTypes?.length ?? 0) > 0 && (
             <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderTop: 'none', padding: 'clamp(1rem,4vw,2rem)', marginBottom: '1px' }}>
-              <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>Select Room Type</div>
-              <div role="radiogroup" aria-label="Room type" style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
+              <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>{c.selectRoom}</div>
+              <div role="radiogroup" aria-label={c.roomTypeGroup} style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
                 {hotel.roomTypes?.map((room: RoomType) => {
                   const active = selectedRoom?.type === room.type;
                   const details = [
-                    room.beds ? `${room.beds} ${room.beds === 1 ? 'bed' : 'beds'}` : '',
+                    room.beds ? countLabel(room.beds, c.counts.bed, locale) : '',
                     room.size || '',
-                    room.guests ? `up to ${room.guests} guests` : '',
+                    room.guests ? c.guestsUpToTemplate.replace('{guests}', guest(room.guests)) : '',
                   ].filter(Boolean).join(' · ');
                   return (
                     <button key={room.type} type="button" role="radio" aria-checked={active} onClick={() => chooseRoom(room)}
@@ -507,7 +514,7 @@ export default function HotelDetailPage() {
                       </div>
                       <div style={{ textAlign: 'end', flexShrink: 0 }}>
                         <div className="vg-stat-num" style={{ fontSize: '1.3rem' }}>{formatCurrency(room.price, hotel.currency)}</div>
-                        <div style={{ ...monoLabel, color: 'var(--vg-text-3)' }}>PER NIGHT</div>
+                        <div style={{ ...monoLabel, color: 'var(--vg-text-3)' }}>{c.perNight}</div>
                       </div>
                     </button>
                   );
@@ -520,8 +527,8 @@ export default function HotelDetailPage() {
           <ReviewsSection
             itemId={hotel.id}
             itemType="hotel"
-            label="Guest Reviews"
-            emptyHint="Be the first to review this hotel."
+            label={c.guestReviews}
+            emptyHint={c.reviewsEmptyHint}
             locale={locale}
             onWrite={() => setReviewOpen(true)}
             refreshKey={reviewsKey}
@@ -538,7 +545,7 @@ export default function HotelDetailPage() {
           <div id="booking-card" style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-gold-border)', position: 'sticky', top: '80px', scrollMarginTop: '80px' }}>
             <div style={{ height: '2px', background: 'linear-gradient(to right, var(--vg-gold), var(--vg-gold-2))' }} />
             <div style={{ padding: '1.8rem' }}>
-              <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>Book Your Stay</div>
+              <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>{c.bookYourStay}</div>
 
               <div style={{ marginBottom: '1.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--vg-border)' }}>
                 <span className="vg-stat-num" style={{ fontSize: '2rem' }}>{formatCurrency(pricePerNight, hotel.currency)}</span>
@@ -548,7 +555,7 @@ export default function HotelDetailPage() {
               {/* Check-in */}
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
-                  <Calendar size={14} aria-hidden /> Check-in
+                  <Calendar size={14} aria-hidden /> {c.checkIn}
                 </label>
                 <input type="date" lang={locale} min={today} value={bookingData.checkIn}
                   onChange={e => setCheckIn(e.target.value)}
@@ -560,7 +567,7 @@ export default function HotelDetailPage() {
               {/* Check-out */}
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
-                  <Calendar size={14} aria-hidden /> Check-out
+                  <Calendar size={14} aria-hidden /> {c.checkOut}
                 </label>
                 <input type="date" lang={locale} min={bookingData.checkIn ? addDays(bookingData.checkIn, 1) : addDays(today, 1)} value={bookingData.checkOut}
                   onChange={e => setBookingData(b => ({ ...b, checkOut: e.target.value }))}
@@ -571,20 +578,25 @@ export default function HotelDetailPage() {
 
               {/* Guests + Rooms (steppers, capacity-aware) */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '0.6rem' }}>
-                <Stepper label="Guests" icon={<Users size={14} aria-hidden />} value={bookingData.guests}
-                  min={1} max={maxGuests} onChange={setGuests} />
-                <Stepper label="Rooms" icon={<BedDouble size={14} aria-hidden />} value={bookingData.rooms}
-                  min={minRooms} max={MAX_ROOMS} onChange={setRooms} />
+                <Stepper label={c.guests} icon={<Users size={14} aria-hidden />} value={bookingData.guests}
+                  min={1} max={maxGuests} onChange={setGuests}
+                  decreaseLabel={c.decreaseLabelTemplate} increaseLabel={c.increaseLabelTemplate} valueLabel={c.valueLabelTemplate} />
+                <Stepper label={c.rooms} icon={<BedDouble size={14} aria-hidden />} value={bookingData.rooms}
+                  min={minRooms} max={MAX_ROOMS} onChange={setRooms}
+                  decreaseLabel={c.decreaseLabelTemplate} increaseLabel={c.increaseLabelTemplate} valueLabel={c.valueLabelTemplate} />
               </div>
               <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-                {selectedRoom?.type ? `${selectedRoom.type}: ` : ''}up to {capacity} {capacity === 1 ? 'guest' : 'guests'} per room.
+                {(selectedRoom?.type
+                  ? c.capacityTemplate.replace('{room}', selectedRoom.type)
+                  : c.capacityNoRoomTemplate
+                ).replace('{guests}', guest(capacity))}
               </div>
 
               {/* Stay summary */}
               {nights > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>
                   <CalendarDays size={14} color="var(--vg-gold)" aria-hidden style={{ flexShrink: 0 }} />
-                  <span>{formatStay(bookingData.checkIn, bookingData.checkOut, locale)} · {nights} {nights === 1 ? 'night' : 'nights'}</span>
+                  <span>{formatStay(bookingData.checkIn, bookingData.checkOut, locale)} · {night(nights)}</span>
                 </div>
               )}
 
@@ -594,48 +606,44 @@ export default function HotelDetailPage() {
                 <div style={{ background: 'var(--vg-bg-surface)', padding: '1rem', marginBottom: '1.2rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                     <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
-                      {formatCurrency(quote.nightlyPrice, hotel.currency)} × {quote.nights} {quote.nights === 1 ? 'night' : 'nights'} × {quote.rooms} {quote.rooms === 1 ? 'room' : 'rooms'}
+                      {formatCurrency(quote.nightlyPrice, hotel.currency)} × {night(quote.nights)} × {room(quote.rooms)}
                     </span>
                     <span data-testid="booking-subtotal" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piSubtotal)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>Service fee (10%)</span>
+                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{c.serviceFee}</span>
                     <span data-testid="booking-fee" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piFee)}</span>
                   </div>
                   <div style={{ height: '1px', background: 'var(--vg-border)', margin: '0.5rem 0' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
-                    <span style={{ ...monoLabel }}>FINAL TOTAL</span>
+                    <span style={{ ...monoLabel }}>{c.finalTotal}</span>
                     <span className="vg-stat-num" data-testid="booking-total" style={{ fontSize: '1.1rem' }}>{formatPiExact(piTotal)}</span>
                   </div>
                   <p data-testid="booking-total-note" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, margin: '0.5rem 0 0' }}>
-                    {locale === 'ar'
-                      ? 'المبلغ النهائي — هذا بالضبط ما تدفعه. لا تُضاف أي رسوم عند الدفع.'
-                      : 'Final amount — this is exactly what you pay. Nothing is added at checkout.'}
+                    {c.finalTotalNote}
                   </p>
                 </div>
               )}
 
               {nights > 0 && !quote && (
                 <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, marginBottom: '1.2rem' }}>
-                  {locale === 'ar'
-                    ? 'لا يمكن تسعير هذه الغرفة الآن — اختر نوع غرفة آخر.'
-                    : 'This room cannot be priced right now — please choose another room type.'}
+                  {c.noPrice}
                 </p>
               )}
 
               <button onClick={handleBooking} className="vg-btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', padding: '1.1rem', fontSize: VG.font.button, letterSpacing: VG.tracking.normal }}>
                 <CalendarCheck size={16} aria-hidden />
-                {quote ? `Book Now · ${formatPiExact(piTotal)}` : 'Book Now'}
+                {quote ? c.bookNowWithAmountTemplate.replace('{amount}', formatPiExact(piTotal)) : c.bookNow}
               </button>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.9rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <Lock size={14} aria-hidden style={{ flexShrink: 0, marginTop: '0.15rem' }} />
-                  <span>Pay securely with Pi. The exact π amount is shown before you confirm.</span>
+                  <span>{c.paySecurely}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <ShieldCheck size={14} aria-hidden style={{ flexShrink: 0, marginTop: '0.15rem' }} />
-                  <span>{locale === 'ar' ? 'الإلغاء والاسترداد بالطلب — كل طلب يُراجع على حدة' : 'Cancellation and refunds are by request — each request is reviewed individually'}</span>
+                  <span>{c.cancellation}</span>
                 </div>
               </div>
             </div>
@@ -648,15 +656,15 @@ export default function HotelDetailPage() {
       {!bookingCardVisible && (
         <div className="hotel-mobile-cta" style={{ position: 'fixed', insetInline: 0, bottom: 'calc(var(--bnavH, 70px) + var(--safe-b, 0px))', zIndex: 150, alignItems: 'center', justifyContent: 'space-between', gap: '1rem', padding: '0.75rem 1rem', background: 'var(--vg-bg-card)', borderTop: '1px solid var(--vg-gold-border)' }}>
           <div>
-            <div style={{ ...monoLabel, marginBottom: '0.15rem' }}>{quote ? `${quote.nights} ${quote.nights === 1 ? 'night' : 'nights'}` : 'From'}</div>
+            <div style={{ ...monoLabel, marginBottom: '0.15rem' }}>{quote ? night(quote.nights) : c.from}</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
               <span className="vg-stat-num" style={{ fontSize: '1.3rem' }}>{quote ? formatPiExact(piTotal) : formatCurrency(pricePerNight, hotel.currency)}</span>
-              {!quote && <span style={{ ...monoLabel, color: 'var(--vg-text-3)' }}>/ NIGHT</span>}
+              {!quote && <span style={{ ...monoLabel, color: 'var(--vg-text-3)' }}>{c.perNightSlash}</span>}
             </div>
           </div>
           <button onClick={quote ? handleBooking : scrollToBooking} className="vg-btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1.4rem', whiteSpace: 'nowrap' }}>
             <CalendarCheck size={16} aria-hidden />
-            {quote ? 'Book Now' : 'Select Dates'}
+            {quote ? c.bookNow : c.selectDates}
           </button>
         </div>
       )}

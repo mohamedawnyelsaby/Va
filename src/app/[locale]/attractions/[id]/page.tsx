@@ -103,7 +103,7 @@ export default function AttractionDetailPage() {
         <ImageLightbox images={images} initialIndex={lightbox.index} alt={attraction.name} onClose={lightbox.close} />
       )}
 
-      <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={attraction.id} itemName={attraction.name} itemType="attraction" />
+      <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={attraction.id} itemName={attraction.name} itemType="attraction" locale={locale} />
 
       {/* Breadcrumb nav */}
       <div style={{ padding: `1rem ${VG.section.x}`, borderBottom: '1px solid var(--vg-border)', background: 'var(--vg-bg-surface)' }}>

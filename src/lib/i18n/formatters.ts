@@ -246,6 +246,31 @@ export function arabicResultUnit(count: number): string {
   }
 }
 
+/**
+ * A count and the noun it counts: "1 night", "3 nights", and the Arabic forms
+ * the noun actually takes — singular (1), dual (2), plural (3-10) and the
+ * singular again from 11 up, which is what Arabic uses there.
+ *
+ * Pass `two` and `few` for Arabic; they fall back to `other` when a caller does
+ * not need them.
+ */
+export function countLabel(
+  count: number,
+  forms: { one: string; other: string; two?: string; few?: string },
+  locale: string = 'en'
+): string {
+  const n = Math.abs(Math.trunc(count));
+  if (locale === 'ar') {
+    const rule = new Intl.PluralRules('ar').select(n);
+    const word =
+      rule === 'two' ? (forms.two ?? forms.other)
+      : rule === 'few' ? (forms.few ?? forms.other)
+      : forms.one;
+    return `${n} ${word}`;
+  }
+  return `${n} ${n === 1 ? forms.one : forms.other}`;
+}
+
 /** 0.25 → "25%". `value` is a percentage (25), not a fraction (0.25). */
 export function formatPercent(
   value: number,

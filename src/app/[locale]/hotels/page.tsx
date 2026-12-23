@@ -10,6 +10,7 @@ import styles from './page.module.css';
 import { formatCurrency } from '@/lib/utils';
 import { parseStayParams, stayQuery } from '@/lib/stay';
 import { arabicResultUnit } from '@/lib/i18n/formatters';
+import { t } from '@/lib/i18n/translations';
 
 interface ApiHotel {
   id: string;
@@ -260,7 +261,10 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
                 </div>
 
                 <div className={styles.hotelStars}>
-                  {'★'.repeat(hotel.starRating || 0)}{'☆'.repeat(5 - (hotel.starRating || 0))}
+                  {/* The star glyphs are decoration; the rating is what a screen reader needs (row 9). */}
+                  <span role="img" aria-label={t(locale).hotelDetail.starRatingTemplate.replace('{count}', String(hotel.starRating || 0))}>
+                    <span aria-hidden>{'★'.repeat(hotel.starRating || 0)}{'☆'.repeat(5 - (hotel.starRating || 0))}</span>
+                  </span>
                   <span className="text-small muted">({(hotel.reviewCount ?? 0).toLocaleString()})</span>
                 </div>
 
