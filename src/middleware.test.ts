@@ -11,6 +11,19 @@ const target = (res: Response) => new URL(res.headers.get('location') ?? '', 'ht
 
 afterEach(() => { delete process.env.CATALOG_OPEN; });
 
+describe('middleware security headers', () => {
+  it('keeps frame-ancestors enforced and sends the full policy as Report-Only', async () => {
+    const res = await visit('/en/hotels');
+    expect(res.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'self'");
+    const reportOnly = res.headers.get('Content-Security-Policy-Report-Only') ?? '';
+    expect(reportOnly).toContain("default-src 'self'");
+    expect(reportOnly).toContain('https://sdk.minepi.com');
+    expect(reportOnly).toContain('report-uri /api/csp-report');
+    // Report-Only: the enforced header must not have gained a full policy.
+    expect(res.headers.get('Content-Security-Policy')).not.toContain('default-src');
+  });
+});
+
 describe('middleware locale detection', () => {
   it.each([
     // Only English and Arabic are translated, so a French or Japanese browser

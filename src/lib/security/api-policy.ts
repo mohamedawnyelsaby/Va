@@ -70,6 +70,9 @@ const PUBLIC_READ_PREFIXES = [
 // Public by design (rate limited inside the route).
 const PUBLIC_POST_PATHS = [
   '/api/ai/travel',
+  // CSP violation reports: sent by the browser for pages that may have no
+  // session, and they grant nothing. See src/app/api/csp-report/route.ts.
+  '/api/csp-report',
 ];
 
 const matches = (pathname: string, prefix: string) =>
