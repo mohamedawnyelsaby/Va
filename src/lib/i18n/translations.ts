@@ -122,6 +122,144 @@ export interface PiSignInCopy {
   failure: Record<PiSignInFailure, string>;
 }
 
+/**
+ * The forms a counted noun takes. `one`/`other` cover English; `two` and `few`
+ * are the Arabic dual and plural (3-10), which `countLabel` picks by rule.
+ */
+export interface CountForms {
+  one: string;
+  other: string;
+  two?: string;
+  few?: string;
+}
+
+/**
+ * Copy for a hotel detail page: every string the page renders, including the
+ * aria-labels and the props it passes to the review components. Written out in
+ * both languages the app serves.
+ */
+export interface HotelDetailCopy {
+  loading: string;
+  notFoundTitle: string;
+  backToHotels: string;
+  closedTitle: string;
+  closedBody: string;
+  closedBack: string;
+  breadcrumbHotels: string;
+  breadcrumbCityFallback: string;
+  share: string;
+  galleryHint: string;
+  imageAltTemplate: string;
+  reviewsCountTemplate: string;
+  starRatingTemplate: string;
+  about: string;
+  amenities: string;
+  selectRoom: string;
+  roomTypeGroup: string;
+  decreaseLabelTemplate: string;
+  increaseLabelTemplate: string;
+  valueLabelTemplate: string;
+  counts: {
+    night: CountForms;
+    room: CountForms;
+    guest: CountForms;
+    bed: CountForms;
+  };
+  guestsUpToTemplate: string;
+  perNight: string;
+  perNightSlash: string;
+  guestReviews: string;
+  reviewsEmptyHint: string;
+  bookYourStay: string;
+  checkIn: string;
+  checkOut: string;
+  guests: string;
+  rooms: string;
+  capacityTemplate: string;
+  capacityNoRoomTemplate: string;
+  serviceFee: string;
+  finalTotal: string;
+  finalTotalNote: string;
+  noPrice: string;
+  bookNow: string;
+  bookNowWithAmountTemplate: string;
+  paySecurely: string;
+  cancellation: string;
+  from: string;
+  selectDates: string;
+  favAdd: string;
+  favRemove: string;
+  errorTitle: string;
+  errorLoad: string;
+  signInToSave: string;
+  somethingWrong: string;
+  savedFav: string;
+  removedFav: string;
+  linkCopied: string;
+  required: string;
+  selectDatesError: string;
+}
+
+/** Copy for the Pi payment flow, including the progress list the user watches. */
+export interface PaymentFlowCopy {
+  summary: string;
+  hotel: string;
+  checkIn: string;
+  checkOut: string;
+  total: string;
+  payWithPi: string;
+  stepConnect: string;
+  stepCreate: string;
+  stepWait: string;
+  stepApprove: string;
+  stepComplete: string;
+  processing: string;
+  payButtonTemplate: string;
+  openInPiBrowser: string;
+  successLead: string;
+  successEmphasis: string;
+  redirecting: string;
+  paymentFailed: string;
+  securedByPi: string;
+  errNoPiBrowser: string;
+  errCouldNotStartStatus: string;
+  errCouldNotStart: string;
+  errCancelled: string;
+  errCouldNotComplete: string;
+}
+
+/** Copy for the reviews list under a hotel, attraction or restaurant. */
+export interface ReviewsCopy {
+  write: string;
+  loading: string;
+  loadError: string;
+  retry: string;
+  empty: string;
+  guest: string;
+  verified: string;
+  ratingTemplate: string;
+}
+
+/** Copy for the write-a-review modal. */
+export interface ReviewModalCopy {
+  title: string;
+  rating: string;
+  titleOptional: string;
+  titlePlaceholder: string;
+  comment: string;
+  commentPlaceholder: string;
+  charsTemplate: string;
+  submitting: string;
+  submit: string;
+  selectRating: string;
+  commentTooShort: string;
+  submitFailed: string;
+  success: string;
+  genericError: string;
+  close: string;
+  starTemplate: string;
+}
+
 export interface Translations {
   piSignIn: PiSignInCopy;
   // Nav
@@ -464,6 +602,12 @@ export interface Translations {
   // the English block, as they reuse English everywhere else today
   // (src/lib/i18n/locales.ts).
   legal: LegalCopy;
+  // Hotel detail, payment flow, reviews and the review modal. Written in both
+  // languages; the other six locales reuse the English block.
+  hotelDetail: HotelDetailCopy;
+  paymentFlow: PaymentFlowCopy;
+  reviews: ReviewsCopy;
+  reviewModal: ReviewModalCopy;
 }
 
 export const translations: Record<Locale, Translations> = { en, ar, fr, es, de, zh, ja, ru };

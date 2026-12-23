@@ -342,7 +342,9 @@ export default function HomePage({ params }: Props) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <div className={styles.hname}>{hotel.name}</div>
-                    <div className={styles.hstars}>{'★'.repeat(Math.max(0, Math.min(5, hotel.starRating)))}</div>
+                    <div className={styles.hstars} role="img" aria-label={tr.hotelDetail.starRatingTemplate.replace('{count}', String(hotel.starRating || 0))}>
+                      <span aria-hidden>{'★'.repeat(Math.max(0, Math.min(5, hotel.starRating)))}</span>
+                    </div>
                     <div className={styles.hloc}>📍 {hotel.city}</div>
                   </div>
                   <div style={{ textAlign: 'end' }}>

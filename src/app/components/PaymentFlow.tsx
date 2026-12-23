@@ -6,6 +6,7 @@ import { usePi } from '@/components/providers/pi-provider';
 import { CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { VG, monoLabel } from '@/lib/tokens';
 import { useParams, useRouter } from 'next/navigation';
+import { t } from '@/lib/i18n/translations';
 import type { Booking } from '@/types/booking';
 
 // When the Pi payment dialog is cancelled (or errors) AFTER the server approved
@@ -54,24 +55,30 @@ async function postJsonWithRetry(url: string, body: unknown): Promise<Response> 
   throw lastError instanceof Error ? lastError : new Error('Network error');
 }
 
+// The progress list the user watches while paying. The state holds the KEY of
+// the step, never its label, so translating the label cannot break the
+// "which step am I on" comparison (row 2 of the Phase 1 review).
+type PaymentStep = 'connect' | 'create' | 'wait' | 'approve' | 'complete';
+
 export default function PaymentFlow({ booking }: { booking: Booking }) {
   const { isAvailable, authenticate, createPayment, sdkStatus } = usePi();
   const params = useParams();
   const router = useRouter();
   const locale = (params?.locale as string) || 'en';
+  const c = t(locale).paymentFlow;
 
   const [status,   setStatus]   = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
-  const [step,     setStep]     = useState<string>('');
+  const [step,     setStep]     = useState<PaymentStep | ''>('');
 
   const handlePiPayment = async () => {
-    if (!isAvailable) { setError('Please open this app in Pi Browser.'); setStatus('error'); return; }
-    setLoading(true); setStatus('processing'); setError(''); setStep('Connecting to Pi Network…');
+    if (!isAvailable) { setError(c.errNoPiBrowser); setStatus('error'); return; }
+    setLoading(true); setStatus('processing'); setError(''); setStep('connect');
 
     try {
       await authenticate(['username', 'payments', 'wallet_address']);
-      setStep('Creating payment…');
+      setStep('create');
 
       const createRes = await fetch('/api/payments/pi/create', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -79,22 +86,20 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         body: JSON.stringify({ bookingId: booking.id }),
       });
       if (!createRes.ok) {
-        throw new Error(createRes.status === 409
-          ? (locale === 'ar' ? 'تعذر بدء الدفع. تحقق من حالة الحجز.' : 'Payment could not be started. Check your booking status.')
-          : (locale === 'ar' ? 'تعذر بدء الدفع الآن. حاول مرة أخرى لاحقاً.' : 'Payment could not be started. Please try again later.'));
+        throw new Error(createRes.status === 409 ? c.errCouldNotStartStatus : c.errCouldNotStart);
       }
       const { paymentId, amount, memo } = await createRes.json();
 
-      setStep('Waiting for Pi confirmation…');
+      setStep('wait');
 
       await createPayment({ amount, memo, metadata: { bookingId: booking.id, paymentId } }, {
         onReadyForServerApproval: async (piPaymentId: string) => {
-          setStep('Approving payment…');
+          setStep('approve');
           const res = await postJsonWithRetry('/api/payments/pi/approve', { paymentId, piPaymentId });
           if (!res.ok) {throw new Error('Approval failed');}
         },
         onReadyForServerCompletion: async (piPaymentId: string, txid: string) => {
-          setStep('Completing payment…');
+          setStep('complete');
           const res = await postJsonWithRetry('/api/payments/pi/complete', { paymentId, piPaymentId, txid });
           if (!res.ok) {throw new Error('Completion failed');}
           await res.json().catch(() => ({}));
@@ -119,29 +124,30 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         },
         onCancel: (cancelledPiPaymentId: string) => {
           void reportUnfinishedPayment(cancelledPiPaymentId);
-          setError(locale === 'ar' ? 'تم إلغاء الدفع عبر Pi. لم يتم تأكيد حجز فندقي.' : 'Pi payment was cancelled. No hotel reservation was confirmed.');
+          setError(c.errCancelled);
           setStatus('error'); setLoading(false); setStep('');
         },
         onError: (err: Error, failedPayment?: { identifier?: string }) => {
           void reportUnfinishedPayment(failedPayment?.identifier);
-          setError(locale === 'ar' ? 'تعذر إكمال الدفع عبر Pi. تحقق من حالة الحجز قبل إعادة المحاولة.' : 'Pi payment could not be completed. Check the booking status before trying again.'); setStatus('error'); setLoading(false); setStep('');
+          setError(c.errCouldNotComplete); setStatus('error'); setLoading(false); setStep('');
         },
       });
     } catch {
-      setError(locale === 'ar' ? 'تعذر إكمال الدفع عبر Pi. تحقق من حالة الحجز قبل إعادة المحاولة.' : 'Pi payment could not be completed. Check the booking status before trying again.');
+      setError(c.errCouldNotComplete);
       setStatus('error');
       setLoading(false);
       setStep('');
     }
   };
 
-  const PAYMENT_STEPS = [
-    'Connecting to Pi Network…',
-    'Creating payment…',
-    'Waiting for Pi confirmation…',
-    'Approving payment…',
-    'Completing payment…',
-  ];
+  const PAYMENT_STEPS: PaymentStep[] = ['connect', 'create', 'wait', 'approve', 'complete'];
+  const STEP_LABEL: Record<PaymentStep, string> = {
+    connect: c.stepConnect,
+    create: c.stepCreate,
+    wait: c.stepWait,
+    approve: c.stepApprove,
+    complete: c.stepComplete,
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
@@ -149,12 +155,12 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
       {/* Summary */}
       <div style={{ background: 'var(--vg-bg-card)', padding: '1.8rem' }}>
         <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginBottom: '1.5rem', opacity: 0.6 }} />
-        <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>Payment Summary</div>
+        <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>{c.summary}</div>
 
         {[
-          { label: 'Hotel',      value: booking.hotelName || booking.itemName },
-          booking.checkIn  && { label: 'Check-in',  value: booking.checkIn },
-          booking.checkOut && { label: 'Check-out', value: booking.checkOut },
+          { label: c.hotel,     value: booking.hotelName || booking.itemName },
+          booking.checkIn  && { label: c.checkIn,  value: booking.checkIn },
+          booking.checkOut && { label: c.checkOut, value: booking.checkOut },
         ].filter((r): r is { label: string; value: string } => Boolean(r)).map((row) => (
           <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--vg-border)' }}>
             <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{row.label}</span>
@@ -163,21 +169,21 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         ))}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--vg-gold-border)' }}>
-          <span style={{ ...monoLabel, textTransform: 'uppercase' }}>Total</span>
+          <span style={{ ...monoLabel, textTransform: 'uppercase' }}>{c.total}</span>
           <span className="vg-stat-num" style={{ fontSize: '1.5rem' }}>π {booking.amount}</span>
         </div>
       </div>
 
       {/* Payment CTA */}
       <div style={{ background: 'var(--vg-bg-card)', padding: '1.8rem' }}>
-        <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>Pay with Pi Network</div>
+        <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>{c.payWithPi}</div>
 
         {/* Processing steps */}
         {status === 'processing' && (
           <div style={{ background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '1rem', marginBottom: '1.2rem' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {PAYMENT_STEPS.map((s, i) => {
-                const currentIdx = PAYMENT_STEPS.indexOf(step);
+                const currentIdx = step ? PAYMENT_STEPS.indexOf(step) : -1;
                 const isDone = i < currentIdx;
                 const isActive = s === step;
                 return (
@@ -191,7 +197,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
                         <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--vg-text-3)', margin: '4px 5px' }} />
                       )}
                     </div>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: isDone ? 'var(--green)' : isActive ? 'var(--vg-gold)' : 'var(--vg-text-3)' }}>{s}</span>
+                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: isDone ? 'var(--green)' : isActive ? 'var(--vg-gold)' : 'var(--vg-text-3)' }}>{STEP_LABEL[s]}</span>
                   </div>
                 );
               })}
@@ -221,14 +227,14 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
               }}
             >
               {loading
-                ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Processing…</>
-                : <><span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span> Pay with Pi — π {booking.amount}</>
+                ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> {c.processing}</>
+                : <><span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span> {c.payButtonTemplate.replace('{amount}', String(booking.amount))}</>
               }
             </button>
 
             {!isAvailable && (
               <div style={{ background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '0.8rem 1rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-gold)', textAlign: 'center', lineHeight: 1.6 }}>
-                Open in Pi Browser to complete payment.
+                {c.openInPiBrowser}
               </div>
             )}
 
@@ -243,10 +249,10 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
           <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)', padding: '2rem', textAlign: 'center' }}>
             <CheckCircle size={40} style={{ color: 'var(--green)', margin: '0 auto 1rem' }} />
             <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.5rem' }}>
-              Payment <em style={{ color: 'var(--green)', fontStyle: 'italic' }}>Successful!</em>
+              {c.successLead} <em style={{ color: 'var(--green)', fontStyle: 'italic' }}>{c.successEmphasis}</em>
             </div>
             <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', marginBottom: '0.5rem' }}>
-              Redirecting to your confirmation…
+              {c.redirecting}
             </p>
           </div>
         )}
@@ -256,7 +262,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
           <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)', padding: '1rem 1.2rem', display: 'flex', alignItems: 'center', gap: '0.8rem', marginTop: '0.8rem' }}>
             <AlertCircle size={18} style={{ color: 'var(--red)', flexShrink: 0 }} />
             <div>
-              <div style={{ ...monoLabel, color: 'var(--red)', marginBottom: '0.2rem' }}>PAYMENT FAILED</div>
+              <div style={{ ...monoLabel, color: 'var(--red)', marginBottom: '0.2rem' }}>{c.paymentFailed}</div>
               <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--red)', margin: 0 }}>{error}</p>
             </div>
           </div>
@@ -264,7 +270,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
 
         <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginTop: '1.5rem', opacity: 0.4 }} />
         <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem', lineHeight: 1.6 }}>
-          🔒 All payments secured by Pi Network blockchain
+          🔒 {c.securedByPi}
         </p>
       </div>
 

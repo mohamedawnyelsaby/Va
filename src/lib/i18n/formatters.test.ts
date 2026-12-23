@@ -11,6 +11,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import path from 'path';
 import {
+  countLabel,
   formatCompactNumber,
   formatCount,
   formatCurrency,
@@ -132,5 +133,36 @@ describe('nothing in this area formats dates or numbers behind the formatters', 
       }
     }
     expect(offenders, 'call sites that bypass src/lib/i18n/formatters.ts').toEqual([]);
+  });
+});
+
+describe('countLabel: a number and the noun it counts', () => {
+  const forms = {
+    one: 'night',
+    other: 'nights',
+    two: 'ليلتان',
+    few: 'ليالٍ',
+  };
+
+  it('uses the English singular and plural', () => {
+    expect(countLabel(1, forms, 'en')).toBe('1 night');
+    expect(countLabel(2, forms, 'en')).toBe('2 nights');
+    expect(countLabel(0, forms, 'en')).toBe('0 nights');
+  });
+
+  it('uses the Arabic singular, dual and plural', () => {
+    expect(countLabel(1, { ...forms, one: 'ليلة' }, 'ar')).toBe('1 ليلة');
+    expect(countLabel(2, forms, 'ar')).toBe('2 ليلتان');
+    expect(countLabel(3, forms, 'ar')).toBe('3 ليالٍ');
+    expect(countLabel(10, forms, 'ar')).toBe('10 ليالٍ');
+  });
+
+  it('goes back to the singular from 11 up, which is what Arabic does', () => {
+    expect(countLabel(11, { ...forms, one: 'ليلة' }, 'ar')).toBe('11 ليلة');
+    expect(countLabel(100, { ...forms, one: 'ليلة' }, 'ar')).toBe('100 ليلة');
+  });
+
+  it('takes the absolute value, so a negative count still reads sensibly', () => {
+    expect(countLabel(-2, forms, 'en')).toBe('2 nights');
   });
 });

@@ -249,6 +249,8 @@ const piSignInAr: PiSignInCopy = {
   },
 };
 
+import { detailAr } from './detail';
+
 export const ar: Translations = {
   piSignIn: piSignInAr,
   nav: {
@@ -592,4 +594,5 @@ export const ar: Translations = {
     typeRestaurant: 'مطعم',
   },
   legal: legalAr,
+  ...detailAr,
 };
