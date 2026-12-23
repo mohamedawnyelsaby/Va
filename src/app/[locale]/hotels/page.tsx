@@ -123,7 +123,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
   const FILTERS_AR = STAR_FILTERS.map((f) => f.ar);
 
   return (
-    <main className={styles.main} dir={isAr ? 'rtl' : 'ltr'}>
+    <div className={styles.main} dir={isAr ? 'rtl' : 'ltr'}>
 
       {/* ── Page Header ── */}
       <div className={styles.pageHeader}>
@@ -307,6 +307,6 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
       )}
 
       <div style={{ height: '100px' }} />
-    </main>
+    </div>
   );
 }

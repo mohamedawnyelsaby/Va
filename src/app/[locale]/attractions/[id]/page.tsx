@@ -158,7 +158,7 @@ export default function AttractionDetailPage() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button onClick={e => { e.stopPropagation(); toggleFav(); }} style={{ width: '40px', height: '40px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)' }}>
+              <button onClick={e => { e.stopPropagation(); toggleFav(); }} style={{ width: '44px', height: '44px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)' }}>
                 <Heart size={15} style={{ fill: isFav ? 'var(--vg-gold)' : 'none' }} />
               </button>
             </div>
@@ -246,7 +246,7 @@ export default function AttractionDetailPage() {
                   <div style={{ ...monoLabel, marginBottom: '1.8rem' }}>PER PERSON</div>
                 </>
               ) : (
-                <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, letterSpacing: VG.tracking.tight, color: '#10b981', marginBottom: '1.8rem' }}>FREE ENTRY</div>
+                <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, letterSpacing: VG.tracking.tight, color: 'var(--green)', marginBottom: '1.8rem' }}>FREE ENTRY</div>
               )}
 
               <div style={{ height: '1px', background: 'var(--vg-border)', marginBottom: '1.5rem' }} />

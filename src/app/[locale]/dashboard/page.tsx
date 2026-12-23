@@ -205,9 +205,9 @@ export default function DashboardPage() {
   };
 
   const statusConfig: Record<string, { color: string; icon: LucideIcon }> = {
-    confirmed: { color: '#10b981', icon: CheckCircle },
+    confirmed: { color: 'var(--green)', icon: CheckCircle },
     pending:   { color: 'var(--vg-gold)', icon: Clock },
-    cancelled: { color: '#ef4444', icon: AlertCircle },
+    cancelled: { color: 'var(--red)', icon: AlertCircle },
   };
 
   // The locale's own template decides where the name sits (Arabic puts it in

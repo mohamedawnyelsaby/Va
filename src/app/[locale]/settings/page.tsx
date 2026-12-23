@@ -434,7 +434,7 @@ export default function SettingsPage() {
                 aria-live="polite"
                 style={{
                   ...monoLabel,
-                  color: status === 'error' ? '#ef4444' : 'var(--vg-gold)',
+                  color: status === 'error' ? 'var(--red)' : 'var(--vg-gold)',
                 }}
               >
                 {message}
@@ -496,7 +496,7 @@ export default function SettingsPage() {
           <div
             className="vg-overline"
             id="danger-heading"
-            style={{ marginBottom: '1rem', color: '#ef4444' }}
+            style={{ marginBottom: '1rem', color: 'var(--red)' }}
           >
             <Trash2 size={12} aria-hidden /> {c.danger}
           </div>
@@ -524,15 +524,15 @@ export default function SettingsPage() {
                 className="vg-btn-outline"
                 disabled={deleting}
                 style={{
-                  borderColor: '#ef4444',
-                  color: '#ef4444',
+                  borderColor: 'var(--red)',
+                  color: 'var(--red)',
                   opacity: deleting ? 0.6 : 1,
                 }}
               >
                 {deleting ? c.deleting : c.delete}
               </button>
               {deleteError && (
-                <span role="alert" style={{ ...monoLabel, color: '#ef4444' }}>
+                <span role="alert" style={{ ...monoLabel, color: 'var(--red)' }}>
                   {deleteError}
                 </span>
               )}

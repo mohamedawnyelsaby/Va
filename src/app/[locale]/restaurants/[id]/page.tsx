@@ -152,12 +152,12 @@ export default function RestaurantDetailPage() {
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button
                 onClick={() => toggleFavorite()}
-                style={{ width: '40px', height: '40px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)' }}
+                style={{ width: '44px', height: '44px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isFav ? 'var(--vg-gold)' : 'rgba(242,238,230,0.6)' }}
               >
                 <Heart size={15} style={{ fill: isFav ? 'var(--vg-gold)' : 'none' }} />
               </button>
               <button
-                style={{ width: '40px', height: '40px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(242,238,230,0.6)' }}
+                style={{ width: '44px', height: '44px', background: 'rgba(3,2,10,0.7)', border: '1px solid var(--vg-gold-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(242,238,230,0.6)' }}
               >
                 <Share2 size={15} />
               </button>
@@ -240,7 +240,7 @@ export default function RestaurantDetailPage() {
                   <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                     Reservation
                   </span>
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: restaurant.reservationRequired ? 'var(--vg-gold)' : '#10b981' }}>
+                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: restaurant.reservationRequired ? 'var(--vg-gold)' : 'var(--green)' }}>
                     {restaurant.reservationRequired ? 'REQUIRED' : 'NOT REQUIRED'}
                   </span>
                 </div>

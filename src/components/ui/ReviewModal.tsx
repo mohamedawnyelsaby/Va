@@ -49,7 +49,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
   const inputStyle: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)',
-    padding: '0.75rem 0.9rem', fontFamily: 'var(--font-dm-sans)',
+    padding: '0.75rem 0.9rem', fontFamily: 'var(--app-font, var(--font-ar))',
     fontSize: VG.font.body, color: 'var(--vg-text)', outline: 'none',
     transition: 'border-color 0.2s',
   };
@@ -69,7 +69,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
               <div className="vg-overline" style={{ marginBottom: '0.5rem' }}>Write a Review</div>
               <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{itemName}</div>
             </div>
-            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: '0.25rem' }}>
+            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: '0.25rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <X size={18} />
             </button>
           </div>
@@ -80,7 +80,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
             <div style={{ display: 'flex', gap: '0.3rem' }}>
               {[1,2,3,4,5].map(s => (
                 <button key={s} onClick={() => setRating(s)} onMouseEnter={() => setHovered(s)} onMouseLeave={() => setHovered(0)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
                   ★
                 </button>
               ))}
@@ -102,7 +102,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
               style={{ ...inputStyle, resize: 'vertical', minHeight: '100px' }}
               onFocus={e => e.target.style.borderColor = 'var(--vg-gold-border)'}
               onBlur={e => e.target.style.borderColor = 'var(--vg-border)'} />
-            <div style={{ ...monoLabel, marginTop: '0.3rem', fontSize: '0.55rem', color: comment.length < 10 ? '#ef4444' : 'var(--vg-text-3)' }}>
+            <div style={{ ...monoLabel, marginTop: '0.3rem', fontSize: '0.55rem', color: comment.length < 10 ? 'var(--red)' : 'var(--vg-text-3)' }}>
               {comment.length} / 2000 chars (min 10)
             </div>
           </div>

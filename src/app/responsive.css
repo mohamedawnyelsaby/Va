@@ -205,5 +205,5 @@ button:disabled { cursor: not-allowed; }
   .logo-text { white-space: nowrap; }
   .hdr-r { gap: 6px; }
   .hdr-r .pill-txt { display: none; }
-  .hdr-r .pill { padding: 6px 10px; min-height: 36px; justify-content: center; }
+  .hdr-r .pill { padding: 6px 10px; min-height: 44px; min-width: 44px; justify-content: center; }
 }

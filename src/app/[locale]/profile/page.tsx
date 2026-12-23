@@ -48,7 +48,7 @@ export default function ProfilePage({ params }: Props) {
   ];
 
   return (
-    <main className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
+    <div className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
       <div className={styles.sh}>
         <div className={styles.st}>
           <User size={18} aria-hidden style={{ marginInlineEnd: 8, verticalAlign: '-3px' }} />
@@ -90,6 +90,6 @@ export default function ProfilePage({ params }: Props) {
           </Link>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

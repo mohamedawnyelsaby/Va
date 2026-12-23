@@ -55,6 +55,7 @@ export default function FavoritesPage({ params }: Props) {
   const [items, setItems] = useState<FavoriteItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const fetchFavorites = useCallback(async () => {
     if (status !== 'authenticated') {
@@ -77,15 +78,25 @@ export default function FavoritesPage({ params }: Props) {
 
   const remove = async (item: FavoriteItem) => {
     setRemovingId(item.favoriteId);
+    setRemoveError(null);
+    const failedMsg = ar
+      ? 'تعذّر حذف العنصر من المحفوظات. لم يُحذف شيء — حاول مرة أخرى.'
+      : "Couldn't remove that saved place. Nothing was deleted, please try again.";
     try {
-      await fetch('/api/favorites', {
+      const res = await fetch('/api/favorites', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemId: item.itemId, itemType: item.itemType }),
       });
+      // res.ok was never read: a 4xx/5xx still filtered the card out, so a
+      // failed delete looked like a successful one until the next reload.
+      if (!res.ok) {
+        setRemoveError(failedMsg);
+        return;
+      }
       setItems((prev) => prev.filter((x) => x.favoriteId !== item.favoriteId));
     } catch {
-      // best-effort; the item just stays in the list if this fails
+      setRemoveError(failedMsg);
     } finally {
       setRemovingId(null);
     }
@@ -94,10 +105,16 @@ export default function FavoritesPage({ params }: Props) {
   const showSignInPrompt = status === 'unauthenticated';
 
   return (
-    <main className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
+    <div className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
       <div className={styles.sh}>
         <div className={styles.st}>❤️ {tr.profile.menuSaved}</div>
       </div>
+
+      {removeError && (
+        <p role="alert" style={{ margin: '0 0 1rem', padding: '0.8rem 1rem', border: '1px solid var(--red)', color: 'var(--red)', borderRadius: '10px', fontSize: '0.9rem' }}>
+          {removeError}
+        </p>
+      )}
 
       <div className={styles.dg}>
         {loading ? (
@@ -159,6 +176,6 @@ export default function FavoritesPage({ params }: Props) {
           ))
         )}
       </div>
-    </main>
+    </div>
   );
 }

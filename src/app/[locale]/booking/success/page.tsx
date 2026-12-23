@@ -53,7 +53,7 @@ function SuccessContent() {
         : 'A completed payment could not be verified here. Check your Pi transaction history. No hotel reservation is confirmed.');
 
   return (
-    <main dir={isAr ? 'rtl' : 'ltr'} style={{ maxWidth: 560, margin: '0 auto', padding: '6rem 1.5rem', textAlign: 'center' }}>
+    <div dir={isAr ? 'rtl' : 'ltr'} style={{ maxWidth: 560, margin: '0 auto', padding: '6rem 1.5rem', textAlign: 'center' }}>
       <h1 style={{ fontSize: '1.8rem', marginBottom: '1rem' }}>{title}</h1>
       <p role="status" aria-live="polite" style={{ opacity: 0.9, marginBottom: '0.75rem', lineHeight: 1.7 }}>{message}</p>
       <p style={{ opacity: 0.75, marginBottom: '1.5rem', lineHeight: 1.7 }}>
@@ -64,7 +64,7 @@ function SuccessContent() {
       <Link href={`/${locale}/bookings`} className="vg-btn-outline">
         {isAr ? 'عرض حجوزاتي' : 'View my bookings'}
       </Link>
-    </main>
+    </div>
   );
 }
 
