@@ -192,7 +192,7 @@ export default function BookingPage() {
     return (
       <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', paddingTop: '80px' }}>
         <div style={{ background: 'var(--vg-bg-card)', border: '1px solid rgba(239,68,68,0.3)', padding: 'clamp(1.5rem,5vw,2.5rem)', maxWidth: '420px', width: '100%', textAlign: 'center' }}>
-          <div style={{ width: '48px', height: '48px', border: '1px solid rgba(239,68,68,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: '#ef4444' }}>
+          <div style={{ width: '48px', height: '48px', border: '1px solid rgba(239,68,68,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: 'var(--red)' }}>
             <AlertCircle size={22} />
           </div>
           <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.75rem' }}>{w.errorTitle}</div>

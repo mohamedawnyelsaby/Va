@@ -240,7 +240,7 @@ export default function RestaurantDetailPage() {
                   <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                     Reservation
                   </span>
-                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: restaurant.reservationRequired ? 'var(--vg-gold)' : '#10b981' }}>
+                  <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: restaurant.reservationRequired ? 'var(--vg-gold)' : 'var(--green)' }}>
                     {restaurant.reservationRequired ? 'REQUIRED' : 'NOT REQUIRED'}
                   </span>
                 </div>

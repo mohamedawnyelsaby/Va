@@ -216,7 +216,7 @@ function SearchContent() {
               value={localQuery}
               onChange={e => setLocalQuery(e.target.value)}
               placeholder={sr.placeholder}
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)' }}
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text)' }}
             />
             {localQuery && (
               <button type="button" onClick={() => setLocalQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0 }}>

@@ -109,7 +109,7 @@ export const inputBase: React.CSSProperties = {
   background:  'var(--vg-bg-surface)',
   border:      '1px solid var(--vg-border)',
   padding:     '0.8rem 1rem',
-  fontFamily:  'var(--font-dm-sans)',
+  fontFamily:  'var(--app-font, var(--font-ar))',
   fontSize:    VG.font.body,
   color:       'var(--vg-text)',
   outline:     'none',

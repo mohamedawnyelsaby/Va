@@ -23,9 +23,9 @@ type NotificationItem = { id: number; icon: string; title: string; body: string;
 
 // Screen-reader labels for the controls whose visible content is an icon only.
 // English and Arabic are the locales the app serves; anything else reads English.
-const A11Y: Record<string, { themeToggle: string }> = {
-  en: { themeToggle: 'Toggle dark / light mode' },
-  ar: { themeToggle: 'تبديل الوضع الداكن / الفاتح' },
+const A11Y: Record<string, { themeToggle: string; languageMenu: string }> = {
+  en: { themeToggle: 'Toggle dark / light mode', languageMenu: 'Choose language' },
+  ar: { themeToggle: 'تبديل الوضع الداكن / الفاتح', languageMenu: 'اختر اللغة' },
 };
 
 // There is no notifications API/table yet. This used to return three fake
@@ -102,9 +102,9 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
             <div className="notif-panel on">
               <div className="notif-hdr">
                 <div className="notif-hdr-title">{tr.header.notifTitle}</div>
-                <div className="notif-mark" onClick={() => setNotifOpen(false)}>
+                <button type="button" className="notif-mark" onClick={() => setNotifOpen(false)}>
                   {tr.header.notifMarkAllRead}
-                </div>
+                </button>
               </div>
               <div className="notif-list">
                 {notifications.length === 0 ? (
@@ -136,15 +136,18 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           </button>
 
           {langOpen && (
-            <div className="lang-panel on">
+            <div className="lang-panel on" role="menu" aria-label={A11Y[locale]?.languageMenu ?? A11Y.en.languageMenu}>
               {LANGS.map(l => (
-                <div
+                <button
                   key={l.code}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={l.code === locale}
                   className={`lang-opt${l.code === locale ? ' on' : ''}`}
                   onClick={() => switchLocale(l.code)}
                 >
                   {l.flag} {l.label}
-                </div>
+                </button>
               ))}
             </div>
           )}

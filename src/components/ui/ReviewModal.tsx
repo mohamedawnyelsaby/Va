@@ -49,7 +49,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
   const inputStyle: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)',
-    padding: '0.75rem 0.9rem', fontFamily: 'var(--font-dm-sans)',
+    padding: '0.75rem 0.9rem', fontFamily: 'var(--app-font, var(--font-ar))',
     fontSize: VG.font.body, color: 'var(--vg-text)', outline: 'none',
     transition: 'border-color 0.2s',
   };
@@ -102,7 +102,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
               style={{ ...inputStyle, resize: 'vertical', minHeight: '100px' }}
               onFocus={e => e.target.style.borderColor = 'var(--vg-gold-border)'}
               onBlur={e => e.target.style.borderColor = 'var(--vg-border)'} />
-            <div style={{ ...monoLabel, marginTop: '0.3rem', fontSize: '0.55rem', color: comment.length < 10 ? '#ef4444' : 'var(--vg-text-3)' }}>
+            <div style={{ ...monoLabel, marginTop: '0.3rem', fontSize: '0.55rem', color: comment.length < 10 ? 'var(--red)' : 'var(--vg-text-3)' }}>
               {comment.length} / 2000 chars (min 10)
             </div>
           </div>

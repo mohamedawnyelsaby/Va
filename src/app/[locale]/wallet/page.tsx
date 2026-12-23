@@ -77,8 +77,8 @@ export default function WalletPage() {
   );}
 
   const statusIcon: Record<string, ReactNode> = {
-    completed: <CheckCircle size={16} style={{ color: '#10b981' }} />,
-    cancelled: <XCircle size={16} style={{ color: '#ef4444' }} />,
+    completed: <CheckCircle size={16} style={{ color: 'var(--green)' }} />,
+    cancelled: <XCircle size={16} style={{ color: 'var(--red)' }} />,
     pending:   <Clock size={16} style={{ color: 'var(--vg-gold)' }} />,
   };
 
@@ -151,7 +151,7 @@ export default function WalletPage() {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div className="vg-stat-num" style={{ fontSize: '1rem' }}>π {formatNumber(p.amount, locale)}</div>
-                    <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.1em', textTransform: 'uppercase', color: p.status === 'completed' ? '#10b981' : p.status === 'cancelled' ? '#ef4444' : 'var(--vg-gold)', marginTop: '0.15rem' }}>
+                    <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.1em', textTransform: 'uppercase', color: p.status === 'completed' ? 'var(--green)' : p.status === 'cancelled' ? 'var(--red)' : 'var(--vg-gold)', marginTop: '0.15rem' }}>
                       {statusLabels[p.status] || p.status}
                     </div>
                   </div>

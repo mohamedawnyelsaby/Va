@@ -182,7 +182,7 @@ export default function AttractionsPage() {
   const inputStyle: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)',
-    padding: '0.65rem 0.8rem', fontFamily: 'var(--font-dm-sans)',
+    padding: '0.65rem 0.8rem', fontFamily: 'var(--app-font, var(--font-ar))',
     fontSize: VG.font.body, color: 'var(--vg-text)', outline: 'none',
   };
 
@@ -391,7 +391,7 @@ export default function AttractionsPage() {
                       </div>
                     </div>
                   ) : (
-                    <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', color: '#10b981' }}>
+                    <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', color: 'var(--green)' }}>
                       FREE ENTRY
                     </span>
                   )}

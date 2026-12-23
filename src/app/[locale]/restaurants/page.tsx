@@ -153,7 +153,7 @@ export default function RestaurantsPage() {
   const inputStyle: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)',
-    padding: '0.65rem 0.8rem', fontFamily: 'var(--font-dm-sans)',
+    padding: '0.65rem 0.8rem', fontFamily: 'var(--app-font, var(--font-ar))',
     fontSize: VG.font.body, color: 'var(--vg-text)', outline: 'none',
   };
   const labelStyle: React.CSSProperties = {

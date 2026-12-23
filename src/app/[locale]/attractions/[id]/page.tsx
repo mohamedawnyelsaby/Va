@@ -246,7 +246,7 @@ export default function AttractionDetailPage() {
                   <div style={{ ...monoLabel, marginBottom: '1.8rem' }}>PER PERSON</div>
                 </>
               ) : (
-                <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, letterSpacing: VG.tracking.tight, color: '#10b981', marginBottom: '1.8rem' }}>FREE ENTRY</div>
+                <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, letterSpacing: VG.tracking.tight, color: 'var(--green)', marginBottom: '1.8rem' }}>FREE ENTRY</div>
               )}
 
               <div style={{ height: '1px', background: 'var(--vg-border)', marginBottom: '1.5rem' }} />

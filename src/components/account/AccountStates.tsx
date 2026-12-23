@@ -110,7 +110,7 @@ export function LoadError({
 }) {
   return (
     <div style={{ ...cardStyle, border: '1px solid var(--vg-border)' }} role="alert">
-      <div style={{ ...iconStyle, color: '#ef4444' }}>
+      <div style={{ ...iconStyle, color: 'var(--red)' }}>
         <AlertTriangle size={22} />
       </div>
       <div style={titleStyle}>{title}</div>

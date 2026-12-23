@@ -94,9 +94,9 @@ function PaginationBar({
 }
 
 const STATUS_ICONS: Record<string, { color: string; bg: string; Icon: LucideIcon }> = {
-  confirmed:         { color: '#10b981', bg: 'rgba(16,185,129,0.08)',  Icon: CheckCircle },
+  confirmed:         { color: 'var(--green)', bg: 'rgba(16,185,129,0.08)',  Icon: CheckCircle },
   pending:           { color: '#C9A227', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
-  cancelled:         { color: '#ef4444', bg: 'rgba(239,68,68,0.08)',  Icon: AlertCircle },
+  cancelled:         { color: 'var(--red)', bg: 'rgba(239,68,68,0.08)',  Icon: AlertCircle },
   refund_requested:  { color: '#C9A227', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
 };
 
@@ -245,7 +245,7 @@ export default function BookingsPage() {
               <div style={{
                 background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)',
                 padding: '0.75rem 1rem', marginBottom: '1.2rem',
-                fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: '#ef4444',
+                fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--red)',
               }} role="alert">
                 {cancelError}
               </div>
@@ -297,7 +297,7 @@ export default function BookingsPage() {
                             padding: '0.35rem 0.7rem', cursor: cancellingId === b.id ? 'not-allowed' : 'pointer',
                             fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro,
                             letterSpacing: VG.tracking.tight, textTransform: 'uppercase',
-                            color: '#ef4444', opacity: cancellingId === b.id ? 0.5 : 1,
+                            color: 'var(--red)', opacity: cancellingId === b.id ? 0.5 : 1,
                           }}
                         >
                           {cancellingId === b.id ? bk.cancelling : bk.cancel}

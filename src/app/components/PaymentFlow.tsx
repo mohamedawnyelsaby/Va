@@ -184,14 +184,14 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
                   <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', opacity: isDone || isActive ? 1 : 0.3, transition: 'opacity 0.3s' }}>
                     <div style={{ width: '16px', height: '16px', flexShrink: 0 }}>
                       {isDone ? (
-                        <CheckCircle size={14} style={{ color: '#10b981' }} />
+                        <CheckCircle size={14} style={{ color: 'var(--green)' }} />
                       ) : isActive ? (
                         <Loader2 size={14} style={{ color: 'var(--vg-gold)', animation: 'spin 1s linear infinite' }} />
                       ) : (
                         <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--vg-text-3)', margin: '4px 5px' }} />
                       )}
                     </div>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: isDone ? '#10b981' : isActive ? 'var(--vg-gold)' : 'var(--vg-text-3)' }}>{s}</span>
+                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: isDone ? 'var(--green)' : isActive ? 'var(--vg-gold)' : 'var(--vg-text-3)' }}>{s}</span>
                   </div>
                 );
               })}
@@ -241,9 +241,9 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         {/* Success state */}
         {status === 'success' && (
           <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)', padding: '2rem', textAlign: 'center' }}>
-            <CheckCircle size={40} style={{ color: '#10b981', margin: '0 auto 1rem' }} />
+            <CheckCircle size={40} style={{ color: 'var(--green)', margin: '0 auto 1rem' }} />
             <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.5rem' }}>
-              Payment <em style={{ color: '#10b981', fontStyle: 'italic' }}>Successful!</em>
+              Payment <em style={{ color: 'var(--green)', fontStyle: 'italic' }}>Successful!</em>
             </div>
             <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', marginBottom: '0.5rem' }}>
               Redirecting to your confirmation…
@@ -254,10 +254,10 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         {/* Error state */}
         {status === 'error' && error && (
           <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)', padding: '1rem 1.2rem', display: 'flex', alignItems: 'center', gap: '0.8rem', marginTop: '0.8rem' }}>
-            <AlertCircle size={18} style={{ color: '#ef4444', flexShrink: 0 }} />
+            <AlertCircle size={18} style={{ color: 'var(--red)', flexShrink: 0 }} />
             <div>
-              <div style={{ ...monoLabel, color: '#ef4444', marginBottom: '0.2rem' }}>PAYMENT FAILED</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'rgba(239,68,68,0.85)', margin: 0 }}>{error}</p>
+              <div style={{ ...monoLabel, color: 'var(--red)', marginBottom: '0.2rem' }}>PAYMENT FAILED</div>
+              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--red)', margin: 0 }}>{error}</p>
             </div>
           </div>
         )}
