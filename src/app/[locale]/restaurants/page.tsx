@@ -176,7 +176,7 @@ export default function RestaurantsPage() {
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.8rem)', marginBottom: '0.5rem' }}>
           Discover Great <em className="vg-italic">Restaurants</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', marginBottom: '2rem' }}>
+        <p style={{ fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text-2)', marginBottom: '2rem' }}>
           {totalCount > 0 ? `${totalCount.toLocaleString()} dining experiences worldwide` : 'Find the perfect dining experience around the world'}
         </p>
 
@@ -187,7 +187,7 @@ export default function RestaurantsPage() {
             <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { setCurrentPage(1); fetchRestaurants(); } }}
               placeholder="Search restaurants, cuisines..."
-              style={{ flex: '1 1 0%', minWidth: 0, width: 0, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)' }} />
+              style={{ flex: '1 1 0%', minWidth: 0, width: 0, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text)' }} />
             {searchTerm && (
               <button onClick={() => { setSearchTerm(''); setCurrentPage(1); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0, flexShrink: 0 }}>
                 <X size={13} />
@@ -291,7 +291,7 @@ export default function RestaurantsPage() {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.6rem' }}>
                       <MapPin size={11} color="var(--vg-text-3)" />
-                      <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.small, color: 'var(--vg-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {restaurant.cityRelation?.name || restaurant.city}, {restaurant.cityRelation?.country || restaurant.country}
                       </span>
                     </div>
@@ -301,7 +301,7 @@ export default function RestaurantsPage() {
                         <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: 'var(--vg-gold)' }}>
                           {restaurant.rating?.toFixed(1) || '—'}
                         </span>
-                        <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
+                        <span style={{ fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                           ({restaurant.reviewCount || 0})
                         </span>
                       </div>

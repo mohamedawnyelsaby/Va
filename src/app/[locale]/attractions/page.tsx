@@ -207,7 +207,7 @@ export default function AttractionsPage() {
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.8rem)', marginBottom: '0.5rem' }}>
           Amazing <em className="vg-italic">Attractions</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', marginBottom: '2rem' }}>
+        <p style={{ fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text-2)', marginBottom: '2rem' }}>
           {totalCount > 0 ? `${totalCount.toLocaleString()} experiences worldwide` : 'Explore world-famous landmarks and hidden gems'}
         </p>
 
@@ -220,7 +220,7 @@ export default function AttractionsPage() {
               onChange={e => setSearchTerm(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { setCurrentPage(1); fetchAttractions(); } }}
               placeholder="Search attractions..."
-              style={{ flex: '1 1 0%', minWidth: 0, width: 0, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)' }}
+              style={{ flex: '1 1 0%', minWidth: 0, width: 0, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text)' }}
             />
             {searchTerm && (
               <button onClick={() => { setSearchTerm(''); setCurrentPage(1); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0, flexShrink: 0 }}>
@@ -355,7 +355,7 @@ export default function AttractionsPage() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.6rem' }}>
                     <MapPin size={11} color="var(--vg-text-3)" />
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.small, color: 'var(--vg-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {attraction.cityRelation?.name || attraction.city}, {attraction.cityRelation?.country || attraction.country}
                     </span>
                   </div>
@@ -369,7 +369,7 @@ export default function AttractionsPage() {
                     {attraction.duration && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                         <Clock size={11} color="var(--vg-text-3)" />
-                        <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
+                        <span style={{ fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                           {attraction.duration}
                         </span>
                       </div>
