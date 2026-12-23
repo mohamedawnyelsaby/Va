@@ -190,7 +190,7 @@ export default function HomePage({ params }: Props) {
   };
 
   return (
-    <main className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
+    <div className={styles.main} dir={ar ? 'rtl' : 'ltr'}>
 
       {/* ── Hero ── */}
       <section className={styles.hero}>
@@ -372,6 +372,6 @@ export default function HomePage({ params }: Props) {
           (/[locale]/ai), reached from the hero's "Search with AI" button, is
           where the assistant actually works. */}
 
-    </main>
+    </div>
   );
 }

@@ -48,7 +48,7 @@ export default function A2UTestPage({ params }: Props) {
   };
 
   return (
-    <main style={{ maxWidth: 480, margin: '0 auto', padding: '6rem 1.5rem 3rem', fontFamily: 'sans-serif' }}>
+    <div style={{ maxWidth: 480, margin: '0 auto', padding: '6rem 1.5rem 3rem', fontFamily: 'sans-serif' }}>
       <h1 style={{ fontSize: '1.4rem', marginBottom: '0.75rem' }}>A2U test (Testnet)</h1>
       <p style={{ lineHeight: 1.6, marginBottom: '1.5rem', opacity: 0.8 }}>
         Sends a tiny test payment from the app wallet to your own Pi account. Testnet only — no real Pi.
@@ -76,10 +76,10 @@ export default function A2UTestPage({ params }: Props) {
       )}
 
       {message && (
-        <p style={{ marginTop: '1.25rem', lineHeight: 1.6, color: ok ? '#10b981' : '#ef4444', wordBreak: 'break-word' }}>
+        <p style={{ marginTop: '1.25rem', lineHeight: 1.6, color: ok ? 'var(--green)' : 'var(--red)', wordBreak: 'break-word' }}>
           {message}
         </p>
       )}
-    </main>
+    </div>
   );
 }

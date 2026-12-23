@@ -10,7 +10,7 @@ export function NotFoundBody({ locale }: { locale: string }) {
   const isAr = locale === 'ar';
 
   return (
-    <main style={{ minHeight: '70dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '6rem 1.5rem', textAlign: 'center' }}>
+    <div style={{ minHeight: '70dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '6rem 1.5rem', textAlign: 'center' }}>
       <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--vg-gold)' }}>
         404
       </div>
@@ -23,6 +23,6 @@ export function NotFoundBody({ locale }: { locale: string }) {
       <Link href={'/' + (isAr ? 'ar' : 'en')} className="vg-btn-primary" style={{ textDecoration: 'none', marginTop: '0.5rem' }}>
         {isAr ? 'العودة للرئيسية' : 'Back to home'}
       </Link>
-    </main>
+    </div>
   );
 }

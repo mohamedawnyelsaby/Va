@@ -317,7 +317,7 @@ export default function HotelDetailPage() {
 
   if (loading) {return <Spinner />;}
   if (catalogueClosed) {return (
-    <main dir={locale === 'ar' ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6rem 1.5rem 2rem', textAlign: 'center' }}>
+    <div dir={locale === 'ar' ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6rem 1.5rem 2rem', textAlign: 'center' }}>
       <div role="status" aria-live="polite" style={{ maxWidth: '520px' }}>
         <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '1rem' }}>
           {locale === 'ar' ? 'حجوزات الفنادق غير متاحة بعد' : 'Hotel bookings are not open yet'}
@@ -329,7 +329,7 @@ export default function HotelDetailPage() {
           {locale === 'ar' ? 'العودة إلى الفنادق' : 'Back to hotels'}
         </Link>
       </div>
-    </main>
+    </div>
   );}
   if (!hotel) {return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>

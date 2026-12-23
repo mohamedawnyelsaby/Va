@@ -11,7 +11,7 @@ export default async function AuthErrorPage({ params, searchParams }: {
   const copy = t(locale).piSignIn;
   const failure = readPiSignInFailure(error);
   return (
-    <main style={{ minHeight: '70dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '6rem 1.5rem', textAlign: 'center' }}>
+    <div style={{ minHeight: '70dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '6rem 1.5rem', textAlign: 'center' }}>
       <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, margin: 0 }}>
         {copy.title}
       </h1>
@@ -21,6 +21,6 @@ export default async function AuthErrorPage({ params, searchParams }: {
       <Link href={'/' + locale + '/auth/signin'} className="vg-btn-primary" style={{ textDecoration: 'none', marginTop: '0.5rem' }}>
         {copy.retry}
       </Link>
-    </main>
+    </div>
   );
 }

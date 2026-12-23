@@ -35,7 +35,7 @@ export default function LocaleError({
   }, [error]);
 
   return (
-    <main
+    <div
       dir={isAr ? 'rtl' : 'ltr'}
       style={{
         minHeight: '70dvh',
@@ -84,6 +84,6 @@ export default function LocaleError({
           }
         />
       </div>
-    </main>
+    </div>
   );
 }

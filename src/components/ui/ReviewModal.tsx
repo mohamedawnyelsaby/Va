@@ -69,7 +69,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
               <div className="vg-overline" style={{ marginBottom: '0.5rem' }}>Write a Review</div>
               <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{itemName}</div>
             </div>
-            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: '0.25rem' }}>
+            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: '0.25rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <X size={18} />
             </button>
           </div>
@@ -80,7 +80,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType }: Rev
             <div style={{ display: 'flex', gap: '0.3rem' }}>
               {[1,2,3,4,5].map(s => (
                 <button key={s} onClick={() => setRating(s)} onMouseEnter={() => setHovered(s)} onMouseLeave={() => setHovered(0)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
                   ★
                 </button>
               ))}

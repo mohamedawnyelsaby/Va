@@ -1,6 +1,6 @@
 'use client';
 // PATH: src/app/[locale]/search/page.tsx
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useSearchParams, useParams } from 'next/navigation';
 import { Search, Hotel, MapPin, Star, X } from 'lucide-react';
 import Link from 'next/link';
@@ -160,8 +160,17 @@ function SearchContent() {
     if (query.length >= 2) { setCurrentQuery(query); setLocalQuery(query); doSearch(query); }
   }, [query]);
 
+  // Next 15 patches history.pushState, so the [query] effect above re-runs after
+  // handleSearch pushes the URL — and handleSearch also called doSearch itself,
+  // which sent two /api/search requests for one submit. Whichever path runs
+  // second now finds the same query already in flight and returns. A failure
+  // clears it, so pressing the button again retries instead of doing nothing.
+  const lastQueried = useRef<string | null>(null);
+
   const doSearch = async (q: string) => {
     if (q.length < 2) {return;}
+    if (lastQueried.current === q) {return;}
+    lastQueried.current = q;
     setLoading(true);
     setFailed(false);
     try {
@@ -173,7 +182,7 @@ function SearchContent() {
       if (!res.ok) {throw new Error(`HTTP ${res.status}`);}
       const data = await res.json();
       setResults(data);
-    } catch { setResults(null); setFailed(true); } finally { setLoading(false); }
+    } catch { lastQueried.current = null; setResults(null); setFailed(true); } finally { setLoading(false); }
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -219,7 +228,7 @@ function SearchContent() {
               style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text)' }}
             />
             {localQuery && (
-              <button type="button" onClick={() => setLocalQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0 }}>
+              <button type="button" onClick={() => setLocalQuery('')} aria-label={tr.common.close} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--vg-text-3)', padding: 0, minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <X size={13} />
               </button>
             )}
