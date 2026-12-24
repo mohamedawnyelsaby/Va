@@ -4,6 +4,8 @@
 // "Welcome, Traveler" over three stat cards at zero, because the page never
 // looked at the session and the failed fetches fell through to `?? 0`.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'fs';
+import path from 'path';
 import { mount, type Mounted } from '../../../../tests/render';
 
 const mocks = vi.hoisted(() => ({
@@ -115,6 +117,52 @@ describe('dashboard', () => {
     expect(page.text()).toContain('This page did not load');
     expect(page.container.querySelector('button')?.textContent).toBe('Try Again');
     expect(page.text()).not.toContain('Total Bookings');
+  });
+
+  // The Arabic "View all" copy carried a left-arrow character, and the link
+  // also renders an ArrowRight icon: Arabic showed two arrows side by side.
+  describe('the "View all" link', () => {
+    const ARROW_GLYPHS = /[\u2190-\u21FF\u27A1\u2B05\u2B95\u27F5\u27F6]/;
+
+    const renderAt = async (locale: string) => {
+      mocks.params.locale = locale;
+      signedIn('Mona');
+      vi.stubGlobal('fetch', vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/api/user'
+            ? jsonResponse({ name: 'Mona', _count: { bookings: 1, reviews: 0, favorites: 0 } })
+            : jsonResponse({ bookings: [] }),
+        )));
+      page = await mount(<DashboardPage />, () =>
+        document.body.textContent!.includes(locale === 'ar' ? 'عرض الكل' : 'View All'));
+      return Array.from(page.container.querySelectorAll('a'))
+        .find((a) => a.getAttribute('href') === `/${locale}/bookings`) ?? null;
+    };
+
+    it('draws one arrow in English, from the icon and not from the copy', async () => {
+      const link = await renderAt('en');
+      expect(link).not.toBeNull();
+      expect((link!.textContent ?? '').trim()).not.toMatch(ARROW_GLYPHS);
+      expect(link!.querySelectorAll('svg')).toHaveLength(1);
+    });
+
+    it('draws one arrow in Arabic too, instead of an arrow character plus the icon', async () => {
+      const link = await renderAt('ar');
+      expect(link).not.toBeNull();
+      expect((link!.textContent ?? '').trim()).not.toMatch(ARROW_GLYPHS);
+      expect(link!.querySelectorAll('svg')).toHaveLength(1);
+    });
+
+    it('points the one arrow forward in Arabic by mirroring it under RTL', async () => {
+      const link = await renderAt('ar');
+      const icon = link!.querySelector('svg');
+      expect(icon?.getAttribute('class') ?? '').toContain('vg-arrow');
+      // The mirror is a CSS rule on the document direction, so the icon needs no
+      // per-page direction logic; jsdom does not apply globals.css, so the rule
+      // itself is what this checks.
+      const css = readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8');
+      expect(css).toContain('[dir="rtl"] .vg-arrow{transform:scaleX(-1)}');
+    });
   });
 
   it('speaks the visitor\'s language: Arabic copy and Arabic dates, never en-US', async () => {
