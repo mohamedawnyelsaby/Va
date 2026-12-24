@@ -4,6 +4,7 @@ import { encode } from 'next-auth/jwt';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 import { signSessionToken } from '@/lib/auth/session-token';
+import { FRAME_ANCESTORS, buildCspReportOnly } from '@/lib/security/csp';
 
 const visit = (path: string, headers: Record<string, string> = {}) =>
   middleware(new NextRequest(`http://localhost${path}`, { headers }));
@@ -21,6 +22,43 @@ describe('middleware security headers', () => {
     expect(reportOnly).toContain('report-uri /api/csp-report');
     // Report-Only: the enforced header must not have gained a full policy.
     expect(res.headers.get('Content-Security-Policy')).not.toContain('default-src');
+  });
+});
+
+// The Pi Testnet deployment is where the policy is enforced first: a violation
+// there is blocked and still reported. Every other host -- Mainnet above all --
+// keeps exactly what it runs today: the full policy as Report-Only.
+describe('middleware CSP enforcement by host', () => {
+  const at = (host: string, path = '/en/hotels') =>
+    middleware(new NextRequest(`https://${host}${path}`, { headers: { host } }));
+
+  it('enforces the full policy on the Testnet host and still reports', async () => {
+    const res = await at('va-pied.vercel.app');
+    const enforced = res.headers.get('Content-Security-Policy') ?? '';
+    expect(enforced).toContain("default-src 'self'");
+    expect(enforced).toContain("frame-ancestors 'self' https://*.pinet.com");
+    // Violations from the testnet still reach the route we own.
+    expect(enforced).toContain('report-uri /api/csp-report');
+    // The enforced policy is the same policy, not a second copy that can drift.
+    expect(enforced).toBe(buildCspReportOnly());
+    // One header, not the same policy twice under two names.
+    expect(res.headers.get('Content-Security-Policy-Report-Only')).toBeNull();
+  });
+
+  it('keeps Mainnet on Report-Only with the unchanged frame-ancestors header', async () => {
+    const res = await at('va-mainnet.vercel.app');
+    expect(res.headers.get('Content-Security-Policy')).toBe(FRAME_ANCESTORS);
+    const reportOnly = res.headers.get('Content-Security-Policy-Report-Only') ?? '';
+    expect(reportOnly).toContain("default-src 'self'");
+    expect(reportOnly).toContain('report-uri /api/csp-report');
+    // Report-Only: the enforced header is still frame-ancestors and nothing else.
+    expect(res.headers.get('Content-Security-Policy')).not.toContain('default-src');
+  });
+
+  it('keeps an unknown host on Report-Only', async () => {
+    const res = await at('va-git-someone.vercel.app');
+    expect(res.headers.get('Content-Security-Policy')).toBe(FRAME_ANCESTORS);
+    expect(res.headers.get('Content-Security-Policy-Report-Only')).toContain("default-src 'self'");
   });
 });
 
