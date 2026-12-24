@@ -24,6 +24,9 @@
 //   api.testnet.minepi.com,         src/lib/pi-network/a2u.ts). The server calls them,
 //   sandbox.minepi.com              but the Pi SDK also calls them from the browser, so
 //                                   a policy that blocked them would break signing.
+//   https://socialchain.app         connect-src: from production CSP reports. The Pi
+//                                   SDK calls /v2/me and /v2/payments/incomplete
+//                                   there from the browser; Report-Only flagged both.
 //   images.unsplash.com,            img-src: the five next.config.mjs remotePatterns.
 //   cf.bstatic.com,                 next/image proxies them through /_next/image, so
 //   res.cloudinary.com,             'self' would cover the rendered page; they are
@@ -57,6 +60,10 @@ const PI_CONNECT_ORIGINS = [
   'https://sandbox.minepi.com',
   'https://sdk.minepi.com',
   'https://app-cdn.minepi.com',
+  // From production CSP reports, not a guess: the Pi SDK calls
+  // https://socialchain.app/v2/me and https://socialchain.app/v2/payments/incomplete
+  // from the browser. Exactly this origin, no wildcard.
+  'https://socialchain.app',
 ];
 
 /** Vercel Web Analytics: the script host and nothing else. */
