@@ -242,7 +242,7 @@ export default function DashboardPage() {
               fontSize: VG.font.micro, letterSpacing: VG.tracking.tight,
               textTransform: 'uppercase', color: 'var(--vg-gold)',
             }}>
-              {tr.common.viewAll} <ArrowRight size={11} />
+              {tr.common.viewAll} <ArrowRight size={11} className="vg-arrow" />
             </Link>
           </div>
 

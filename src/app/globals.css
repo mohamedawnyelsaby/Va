@@ -546,6 +546,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 /* ══ AI PANEL ══ */
 .aip{position:fixed;top:0;inset-inline-end:0;width:min(93%,420px);height:100%;background:var(--s1);border-inline-start:1px solid var(--bd);z-index:600;transform:translateX(100%);transition:transform .35s var(--ease);display:flex;flex-direction:column;box-shadow:-12px 0 45px rgba(0,0,0,.4)}
 [dir="rtl"] .aip{transform:translateX(-100%)}
+/* The one arrow a link draws mirrors under RTL, so it points where the reader is
+   going. Copy carries no arrow of its own: the icon is the arrow. */
+[dir="rtl"] .vg-arrow{transform:scaleX(-1)}
 .aip.on{transform:translateX(0)!important}
 @media(max-width:400px){.aip{width:100%}}
 .aip-hdr{padding:var(--p-10);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);background:var(--s2)}

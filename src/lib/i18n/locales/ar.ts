@@ -496,7 +496,9 @@ export const ar: Translations = {
   },
   common: {
     bookNow: 'عرض التفاصيل',
-    viewAll: 'عرض الكل ←',
+    // No arrow character here: the dashboard link draws one icon, and an arrow
+    // in the copy made Arabic show two.
+    viewAll: 'عرض الكل',
     perNight: '/ليلة',
     perPerson: 'للشخص',
     freeEntry: 'دخول مجاني',
