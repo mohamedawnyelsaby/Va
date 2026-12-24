@@ -45,13 +45,17 @@ const userRow = (over: Record<string, unknown> = {}) => ({
 const cookieSession = { user: { id: 'user_1', email: 'user_1@pi.network', name: 'pioneer' }, expires: 'soon' };
 
 /** A valid header token for the default user. */
-async function bearer(over: { sv?: string; userId?: string } = {}, nowMs = NOW) {
+async function bearer(
+  over: { sv?: string; userId?: string; sessionVersion?: number } = {},
+  nowMs = NOW
+) {
   const token = await signSessionToken(
     {
       userId: over.userId ?? 'user_1',
       role: 'user',
       tier: 'free',
       sv: over.sv ?? sessionVersion(HASH),
+      ...(over.sessionVersion === undefined ? {} : { sessionVersion: over.sessionVersion }),
     },
     SECRET,
     nowMs
@@ -243,5 +247,74 @@ describe('GET /api/auth/session for a bearer client', () => {
     expect((await renewed!.json()).sessionToken).toBe(renewedToken);
     // The renewed token is itself a valid session for the same user.
     expect(await verifySessionToken(renewedToken, SECRET, late)).toMatchObject({ sub: 'user_1' });
+  });
+});
+
+// "Sign out everywhere" (User.sessionVersion). The token carries the number it
+// was minted with; the row carries the current one. A token with no number
+// counts as 0, the column's default, so shipping this signs nobody out.
+describe('sign out everywhere (bearer token)', () => {
+  it('accepts a token minted before the claim existed while the account is at 0', async () => {
+    m.findUnique.mockResolvedValue(userRow({ sessionVersion: 0 }));
+    withAuthorization(`Bearer ${await bearer()}`);
+    expect((await resolveSession())?.session.user.id).toBe('user_1');
+  });
+
+  it('refuses a token minted before the bump once the account has moved on', async () => {
+    m.findUnique.mockResolvedValue(userRow({ sessionVersion: 1 }));
+    withAuthorization(`Bearer ${await bearer()}`);
+    expect(await resolveSession()).toBeNull();
+  });
+
+  it('refuses a token stamped with the old number', async () => {
+    m.findUnique.mockResolvedValue(userRow({ sessionVersion: 1 }));
+    withAuthorization(`Bearer ${await bearer({ sessionVersion: 0 })}`);
+    expect(await resolveSession()).toBeNull();
+  });
+
+  it('accepts a token minted after the bump (a new sign-in)', async () => {
+    m.findUnique.mockResolvedValue(userRow({ sessionVersion: 1 }));
+    withAuthorization(`Bearer ${await bearer({ sessionVersion: 1 })}`);
+    expect((await resolveSession())?.session.user.id).toBe('user_1');
+  });
+
+  it('keeps the number on a renewed token, so renewal does not sign anyone out', async () => {
+    m.findUnique.mockResolvedValue(userRow({ sessionVersion: 2 }));
+    const token = await bearer({ sessionVersion: 2 });
+    const late = NOW + SESSION_TOKEN_TTL_SECONDS * 1000 * 0.6;
+
+    const renewed = await bearerSessionResponse(token, late);
+    const renewedToken = renewed?.headers.get('X-Session-Token');
+    expect(renewedToken).toBeTruthy();
+    expect(await verifySessionToken(renewedToken, SECRET, late)).toMatchObject({ sessionVersion: 2 });
+
+    // And the renewed token is still a live session on the next request. The
+    // clock moves to the moment it was minted: a token issued in the future is
+    // refused as a clock-skew attempt, which is the rule being reused here.
+    vi.setSystemTime(late);
+    withAuthorization(`Bearer ${renewedToken}`);
+    expect((await resolveSession())?.session.user.id).toBe('user_1');
+  });
+
+  it('does not treat a database failure as a version mismatch', async () => {
+    // A failed read is not "version 0": nothing is compared and nothing is
+    // written, so the same token works again as soon as the row is readable.
+    m.findUnique.mockRejectedValueOnce(new Error('db down'));
+    withAuthorization(`Bearer ${await bearer({ sessionVersion: 3 })}`);
+    expect(await resolveSession()).toBeNull();
+
+    m.findUnique.mockResolvedValue(userRow({ sessionVersion: 3 }));
+    expect((await resolveSession())?.session.user.id).toBe('user_1');
+  });
+
+  it('is stamped into a token issued at sign-in', async () => {
+    const token = await issueSessionTokenForUser({
+      id: 'user_1',
+      role: 'user',
+      tier: 'free',
+      password: HASH,
+      sessionVersion: 4,
+    });
+    expect(await verifySessionToken(token, SECRET, Date.now())).toMatchObject({ sessionVersion: 4 });
   });
 });

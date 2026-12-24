@@ -60,6 +60,14 @@ export interface SessionTokenClaims {
   tier: string;
   /** Fingerprint of the credentials this session was issued against. */
   sv: string;
+  /**
+   * The user's `sessionVersion` when this token was issued. Absent on tokens
+   * minted before that column existed, and absent means 0 - the column's
+   * default - so shipping this signs nobody out. A "sign out everywhere"
+   * increments the column and every token carrying an older number stops
+   * working.
+   */
+  sessionVersion?: number;
   iat: number;
   exp: number;
 }
@@ -69,6 +77,8 @@ export interface SessionTokenInput {
   role?: string | null;
   tier?: string | null;
   sv: string;
+  /** The user's current `sessionVersion`. Absent or null is written as 0. */
+  sessionVersion?: number | null;
 }
 
 const B64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -163,6 +173,7 @@ export async function signSessionToken(
     role: input.role || 'user',
     tier: input.tier || 'free',
     sv: input.sv,
+    sessionVersion: input.sessionVersion ?? 0,
     iat: issuedAt,
     exp: issuedAt + SESSION_TOKEN_TTL_SECONDS,
   };
@@ -233,6 +244,13 @@ export async function verifySessionToken(
   if (typeof raw.sub !== 'string' || !raw.sub) {return null;}
   if (typeof raw.role !== 'string' || typeof raw.tier !== 'string') {return null;}
   if (typeof raw.sv !== 'string' || !raw.sv) {return null;}
+  // Optional on purpose: a token minted before the claim existed carries no
+  // number and counts as 0, the column's default.
+  if (raw.sessionVersion !== undefined) {
+    if (!isClaimNumber(raw.sessionVersion) || !Number.isInteger(raw.sessionVersion) || raw.sessionVersion < 0) {
+      return null;
+    }
+  }
   if (!isClaimNumber(raw.iat) || !isClaimNumber(raw.exp)) {return null;}
 
   const nowSeconds = Math.floor(nowMs / 1000);
@@ -244,6 +262,7 @@ export async function verifySessionToken(
     role: raw.role,
     tier: raw.tier,
     sv: raw.sv,
+    ...(raw.sessionVersion === undefined ? {} : { sessionVersion: raw.sessionVersion }),
     iat: raw.iat,
     exp: raw.exp,
   };

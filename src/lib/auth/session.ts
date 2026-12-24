@@ -92,6 +92,7 @@ export async function issueSessionTokenForUser(user: {
   role?: string | null;
   tier?: string | null;
   password?: string | null;
+  sessionVersion?: number | null;
 }): Promise<string | null> {
   const secret = authSecret();
   if (!secret) {return null;}
@@ -101,6 +102,7 @@ export async function issueSessionTokenForUser(user: {
       role: user.role ?? 'user',
       tier: user.tier ?? 'free',
       sv: sessionVersion(user.password ?? null),
+      sessionVersion: user.sessionVersion ?? 0,
     },
     secret
   );
@@ -119,6 +121,7 @@ async function sessionFromClaims(claims: SessionTokenClaims): Promise<Session | 
     tier: string;
     isActive: boolean;
     password: string | null;
+    sessionVersion: number | null;
   } | null = null;
 
   try {
@@ -132,6 +135,7 @@ async function sessionFromClaims(claims: SessionTokenClaims): Promise<Session | 
         tier: true,
         isActive: true,
         password: true,
+        sessionVersion: true,
       },
     });
   } catch {
@@ -141,6 +145,11 @@ async function sessionFromClaims(claims: SessionTokenClaims): Promise<Session | 
 
   if (!user || !user.isActive) {return null;}
   if (sessionVersion(user.password) !== claims.sv) {return null;}
+  // "Sign out everywhere". A token minted before the claim existed counts as 0,
+  // the column's default, so this refuses nobody on deploy. A row read that
+  // FAILS never reaches this line (the catch above answers first): a database
+  // error is not a version mismatch and must not sign anyone out.
+  if ((claims.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) {return null;}
 
   // role / tier come from the database, never from the token, so a demotion
   // takes effect on the next request (same rule as guards.ts).
@@ -240,6 +249,9 @@ export async function renewSessionToken(
       role: resolved.session.user.role ?? claims.role,
       tier: resolved.session.user.tier ?? claims.tier,
       sv: claims.sv,
+      // Carried forward, not recomputed: renewal is not a new sign-in, and a
+      // renewed token that lost the number would be refused at the next request.
+      sessionVersion: claims.sessionVersion ?? 0,
     },
     secret,
     nowMs

@@ -87,3 +87,51 @@ describe('jwt callback — sign-in', () => {
     await expect(jwt({ token: issued })).resolves.toMatchObject({ id: 'u1' });
   });
 });
+
+// "Sign out everywhere" on the cookie transport. Same rule as the bearer
+// token: the number is stamped at sign-in, a token with no number counts as 0,
+// and a row that cannot be read is an error, not a revocation.
+describe('jwt callback — sign out everywhere (sessionVersion)', () => {
+  it('keeps a token minted before the claim existed while the account is at 0', async () => {
+    m.findUnique.mockResolvedValue(activeUser({ sessionVersion: 0 }));
+    await expect(jwt({ token: { id: 'u1', sv: sessionVersion(HASH) } })).resolves.toMatchObject({
+      id: 'u1',
+    });
+  });
+
+  it('revokes every cookie session after the bump', async () => {
+    m.findUnique.mockResolvedValue(activeUser({ sessionVersion: 1 }));
+    await expect(jwt({ token: { id: 'u1', sv: sessionVersion(HASH) } })).rejects.toThrow(
+      'SESSION_REVOKED'
+    );
+    await expect(
+      jwt({ token: { id: 'u1', sv: sessionVersion(HASH), sessionVersion: 0 } })
+    ).rejects.toThrow('SESSION_REVOKED');
+  });
+
+  it('accepts the session created after the bump', async () => {
+    m.findUnique.mockResolvedValue(activeUser({ sessionVersion: 1 }));
+    await expect(
+      jwt({ token: { id: 'u1', sv: sessionVersion(HASH), sessionVersion: 1 } })
+    ).resolves.toMatchObject({ id: 'u1' });
+  });
+
+  it('stamps the current version into a new sign-in', async () => {
+    m.findUnique.mockResolvedValue({ role: 'user', tier: 'free', password: HASH, sessionVersion: 3 });
+    const out = await jwt({
+      token: { sub: 'u1' },
+      user: { id: 'u1' },
+      account: { provider: 'credentials' },
+    });
+    expect(out).toMatchObject({ id: 'u1', sessionVersion: 3 });
+  });
+
+  it('surfaces a failed row read instead of revoking the session', async () => {
+    m.findUnique.mockRejectedValue(new Error('db down'));
+    const error = await Promise.resolve(jwt({ token: { id: 'u1', sv: sessionVersion(HASH) } })).catch(
+      (e: Error) => e
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).not.toBe('SESSION_REVOKED');
+  });
+});
