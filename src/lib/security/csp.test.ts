@@ -171,6 +171,31 @@ describe('a violation report never carries an identifier out of the path', () =>
     expect(r?.document).toBe('https://va.pi/en/search');
   });
 
+  it('redacts in the Reporting API array shape too, in both fields', () => {
+    const r = parseCspReport([
+      {
+        type: 'csp-violation',
+        body: {
+          effectiveDirective: 'script-src',
+          blockedURL: 'https://va.pi/ar/t/BlockedToken',
+          documentURL: 'https://va.pi/en/plan/PlanId123',
+        },
+      },
+    ]);
+    expect(r?.document).toBe('https://va.pi/en/plan/[redacted]');
+    expect(r?.blocked).toBe('https://va.pi/ar/t/[redacted]');
+    expect(JSON.stringify(r)).not.toContain('BlockedToken');
+    expect(JSON.stringify(r)).not.toContain('PlanId123');
+  });
+
+  it('redacts the id in the API routes that mirror the pages', () => {
+    expect(report('https://va.pi/api/hotels/h1')?.document).toBe('https://va.pi/api/hotels/[redacted]');
+    expect(report('https://va.pi/api/attractions/a1')?.document).toBe('https://va.pi/api/attractions/[redacted]');
+    expect(report('https://va.pi/api/restaurants/r1')?.document).toBe('https://va.pi/api/restaurants/[redacted]');
+    expect(report('https://va.pi/api/plan/p1')?.document).toBe('https://va.pi/api/plan/[redacted]');
+    expect(report('https://va.pi/api/plan/p1/edit')?.document).toBe('https://va.pi/api/plan/[redacted]/edit');
+  });
+
   it('leaves ordinary pages and non-URL values alone', () => {
     expect(report('https://va.pi/ar/settings')?.document).toBe('https://va.pi/ar/settings');
     expect(report('https://va.pi/ar/hotels')?.document).toBe('https://va.pi/ar/hotels');
