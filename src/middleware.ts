@@ -27,6 +27,7 @@ import {
   isOriginAllowed,
   isProtectedPage,
 } from '@/lib/security/api-policy';
+import { CSP_REPORT_ONLY_HEADER, FRAME_ANCESTORS, buildCspReportOnly } from '@/lib/security/csp';
 
 // Must match src/app/[locale]/layout.tsx and Locale in lib/i18n/translations.ts:
 // a locale accepted here but not there redirects visitors to a 404.
@@ -275,10 +276,10 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
   response.headers.set('X-Content-Type-Options', 'nosniff');
   // Allow framing from Pi Browser
-  response.headers.set(
-    'Content-Security-Policy',
-    "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://app-cdn.minepi.com"
-  );
+  response.headers.set('Content-Security-Policy', FRAME_ANCESTORS);
+  // The full policy, reporting only: nothing is blocked until the reports have
+  // been read. See src/lib/security/csp.ts for every origin and where it came from.
+  response.headers.set(CSP_REPORT_ONLY_HEADER, buildCspReportOnly());
 
   return response;
 }

@@ -13,7 +13,7 @@ import { Redis } from '@upstash/redis';
 import { logger } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 
-export type RateLimitTier = 'auth' | 'piVerify' | 'paymentIp' | 'payment' | 'ai' | 'plan' | 'search' | 'login' | 'loginEmail';
+export type RateLimitTier = 'auth' | 'piVerify' | 'paymentIp' | 'payment' | 'ai' | 'plan' | 'search' | 'login' | 'loginEmail' | 'csp';
 
 // tier -> [max requests, window in seconds]
 const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
@@ -40,6 +40,9 @@ const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
   // throttled even when every request comes from a different IP.
   login: [10, 60],
   loginEmail: [10, 900],
+  // CSP violation reports. A page can emit one report per blocked resource, so
+  // this is generous for a real visitor and still caps a page that loops.
+  csp: [120, 60],
 };
 
 const redis =
