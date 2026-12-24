@@ -140,3 +140,82 @@ describe('a violation report keeps no query string', () => {
     expect(parseCspReport([{ type: 'other' }])).toBeNull();
   });
 });
+
+describe('a violation report never carries an identifier out of the path', () => {
+  const report = (document: string, blocked = 'https://evil.example/x.js') =>
+    parseCspReport({
+      'csp-report': {
+        'effective-directive': 'script-src',
+        'blocked-uri': blocked,
+        'document-uri': document,
+        disposition: 'report',
+      },
+    });
+
+  it('redacts the share token in /[locale]/t/[token]', () => {
+    const r = report('https://va.pi/ar/t/AbC123SecretToken');
+    expect(r?.document).toBe('https://va.pi/ar/t/[redacted]');
+    expect(r?.document).not.toContain('AbC123SecretToken');
+  });
+
+  it('redacts a plan id, a hotel, an attraction and a restaurant id', () => {
+    expect(report('https://va.pi/en/plan/ckxyz123')?.document).toBe('https://va.pi/en/plan/[redacted]');
+    expect(report('https://va.pi/en/hotels/h1')?.document).toBe('https://va.pi/en/hotels/[redacted]');
+    expect(report('https://va.pi/en/attractions/a1')?.document).toBe('https://va.pi/en/attractions/[redacted]');
+    expect(report('https://va.pi/en/restaurants/r1')?.document).toBe('https://va.pi/en/restaurants/[redacted]');
+  });
+
+  it('redacts it in the blocked URL too, and drops the query', () => {
+    const r = report('https://va.pi/en/search?q=cairo', 'https://va.pi/ar/t/TokenInBlocked?x=1');
+    expect(r?.blocked).toBe('https://va.pi/ar/t/[redacted]');
+    expect(r?.document).toBe('https://va.pi/en/search');
+  });
+
+  it('leaves ordinary pages and non-URL values alone', () => {
+    expect(report('https://va.pi/ar/settings')?.document).toBe('https://va.pi/ar/settings');
+    expect(report('https://va.pi/ar/hotels')?.document).toBe('https://va.pi/ar/hotels');
+    expect(report('https://va.pi/en', 'inline')?.blocked).toBe('inline');
+    expect(report('https://va.pi/en', 'eval')?.blocked).toBe('eval');
+  });
+});
+
+describe('the route stores only values it recognises', () => {
+  const build = (over: Record<string, unknown>) =>
+    parseCspReport({ 'csp-report': { 'document-uri': 'https://va.pi/en', ...over } });
+
+  it('drops a directive it does not know', () => {
+    expect(build({ 'effective-directive': 'made-up-directive' })?.directive).toBe('');
+    expect(build({ 'effective-directive': 'script-src' })?.directive).toBe('script-src');
+  });
+
+  it('drops a disposition outside enforce/report', () => {
+    expect(build({ disposition: 'report' })?.disposition).toBe('report');
+    expect(build({ disposition: 'enforce' })?.disposition).toBe('enforce');
+    expect(build({ disposition: 'please-log-this' })?.disposition).toBe('');
+  });
+
+  it('strips control characters and newlines from every field', () => {
+    const r = parseCspReport({
+      'csp-report': {
+        'effective-directive': 'script-src',
+        'blocked-uri': 'https://evil.example/x.js\nInjected: line',
+        'document-uri': 'https://va.pi/ar\u0000/search',
+        disposition: 'report',
+      },
+    });
+    expect(r?.blocked).not.toContain('\n');
+    expect(r?.document).not.toContain('\u0000');
+    // URL serialisation percent-encodes the space; what matters is that the
+    // newline is gone and the value cannot start a second log line.
+    expect(r?.blocked).toBe('https://evil.example/x.jsInjected:%20line');
+  });
+
+  it('caps every field at 200 characters', () => {
+    const long = `https://evil.example/${'a'.repeat(500)}`;
+    const r = parseCspReport({
+      'csp-report': { 'effective-directive': 'img-src', 'blocked-uri': long, 'document-uri': long, disposition: 'report' },
+    });
+    expect(r?.blocked.length).toBeLessThanOrEqual(200);
+    expect(r?.document.length).toBeLessThanOrEqual(200);
+  });
+});

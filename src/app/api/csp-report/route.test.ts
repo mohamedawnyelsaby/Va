@@ -10,9 +10,12 @@ import { logger } from '@/lib/logger';
 vi.mock('@/lib/logger', () => ({
   logger: { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
+vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 
 import { POST } from '@/app/api/csp-report/route';
 import { classifyApi } from '@/lib/security/api-policy';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { NextResponse } from 'next/server';
 
 const post = (body: string, headers: Record<string, string> = {}) =>
   POST(
@@ -83,5 +86,36 @@ describe('POST /api/csp-report', () => {
 
   it('is reachable without a session: the browser sends it for signed-out pages', () => {
     expect(classifyApi('/api/csp-report', 'POST')).toBe('public');
+  });
+});
+
+describe('the report endpoint is rate limited', () => {
+  const body = JSON.stringify({
+    'csp-report': {
+      'effective-directive': 'script-src',
+      'blocked-uri': 'https://evil.example/x.js',
+      'document-uri': 'https://va.pi/en/hotels',
+      disposition: 'report',
+    },
+  });
+
+  it('asks the shared limiter, and still answers 204 when a caller is over it', async () => {
+    (checkRateLimit as unknown as { mockResolvedValueOnce: (v: unknown) => void })
+      .mockResolvedValueOnce(NextResponse.json({ error: 'Too many requests' }, { status: 429 }));
+
+    const res = await post(body);
+
+    // A browser must never be shown an error for a report it cannot retry.
+    expect(res.status).toBe(204);
+    expect(checkRateLimit).toHaveBeenCalled();
+    // Over the limit means dropped: nothing is written to the log.
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('still logs a report from a caller under the limit', async () => {
+    (checkRateLimit as unknown as { mockResolvedValue: (v: unknown) => void }).mockResolvedValue(null);
+    const res = await post(body);
+    expect(res.status).toBe(204);
+    expect(logger.warn).toHaveBeenCalled();
   });
 });

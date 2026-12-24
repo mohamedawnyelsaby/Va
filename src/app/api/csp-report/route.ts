@@ -16,6 +16,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { logger } from '@/lib/logger';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { parseCspReport } from '@/lib/security/csp';
 
 /** A report is a few hundred bytes; anything larger is not a browser report. */
@@ -24,6 +25,12 @@ const MAX_BODY_BYTES = 16 * 1024;
 const noContent = () => new NextResponse(null, { status: 204 });
 
 export async function POST(request: NextRequest) {
+  // Rate limited like every other public route, but a limited caller still gets
+  // 204: the browser cannot do anything with an error, and a page that loops on
+  // a violation must not be told to try harder.
+  const limited = await checkRateLimit(request, 'csp');
+  if (limited) {return noContent();}
+
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {return noContent();}
 

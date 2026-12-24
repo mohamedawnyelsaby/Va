@@ -104,8 +104,8 @@ export const CSP_REPORT_ONLY_HEADER = 'Content-Security-Policy-Report-Only';
 
 /**
  * One violation, reduced to what is safe to keep: no query strings, no
- * fragments, no cookies, no referrer. `blocked-uri` and `document-uri` are the
- * two fields that can carry a URL, and both are trimmed to their origin+path.
+ * fragments, no cookies, no referrer, and no identifiers out of the path.
+ * `blocked-uri` and `document-uri` are the two fields that can carry a URL.
  */
 export interface CspViolation {
   directive: string;
@@ -123,6 +123,103 @@ export function stripQuery(value: unknown): string {
   return question === -1 ? withoutHash : withoutHash.slice(0, question);
 }
 
+/** Every field on this route comes from an anonymous caller: keep it short. */
+export const MAX_FIELD_LENGTH = 200;
+
+/**
+ * Strip control characters (newlines included, so a report cannot forge a
+ * second log line), trim, and cap the length.
+ */
+export function cleanField(value: unknown): string {
+  if (typeof value !== 'string') {return '';}
+  // Filtered by code point rather than with a regex: a control-character class
+  // trips no-control-regex, and the rule exists for good reason.
+  let out = '';
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) {continue;}
+    out += ch;
+  }
+  return out.trim().slice(0, MAX_FIELD_LENGTH);
+}
+
+/**
+ * Path segments that are an identifier, not a page: /[locale]/t/[share token],
+ * /plan/[id], and the three listing ids. A share token in the log would be a
+ * working link to someone's trip, so the segment after one of these is
+ * replaced with [redacted].
+ */
+const IDENTIFIER_PARENTS = new Set(['t', 'plan', 'hotels', 'attractions', 'restaurants']);
+
+/**
+ * A URL reduced to origin + path, with the query gone and identifier segments
+ * redacted. A value that is not a URL at all (`inline`, `eval`, `data`) is
+ * returned cleaned and otherwise untouched, because that is all it is.
+ */
+export function redactUrl(value: unknown): string {
+  const stripped = stripQuery(value);
+  if (!stripped) {return '';}
+
+  let url: URL;
+  try {
+    url = new URL(stripped);
+  } catch {
+    return cleanField(stripped);
+  }
+
+  const parts = url.pathname.split('/');
+  for (let i = 1; i < parts.length; i++) {
+    if (IDENTIFIER_PARENTS.has(parts[i - 1].toLowerCase()) && parts[i] !== '') {
+      parts[i] = '[redacted]';
+    }
+  }
+  return cleanField(`${url.origin}${parts.join('/')}`);
+}
+
+/**
+ * The directives a browser can report as `effective-directive`. A value outside
+ * this set is not a directive, so it is dropped rather than stored.
+ */
+const KNOWN_DIRECTIVES = new Set([
+  'base-uri',
+  'block-all-mixed-content',
+  'child-src',
+  'connect-src',
+  'default-src',
+  'font-src',
+  'form-action',
+  'frame-ancestors',
+  'frame-src',
+  'img-src',
+  'manifest-src',
+  'media-src',
+  'navigate-to',
+  'object-src',
+  'plugin-types',
+  'prefetch-src',
+  'report-uri',
+  'require-sri-for',
+  'require-trusted-types-for',
+  'sandbox',
+  'script-src',
+  'script-src-attr',
+  'script-src-elem',
+  'style-src',
+  'style-src-attr',
+  'style-src-elem',
+  'trusted-types',
+  'upgrade-insecure-requests',
+  'worker-src',
+]);
+
+/** The only two dispositions a report can carry. */
+const KNOWN_DISPOSITIONS = new Set(['enforce', 'report']);
+
+const knownOrEmpty = (value: unknown, known: Set<string>) => {
+  const cleaned = cleanField(value).toLowerCase();
+  return known.has(cleaned) ? cleaned : '';
+};
+
 /**
  * Read a report body, whichever of the two shapes the browser sends: the legacy
  * `{"csp-report": {...}}` object or the Reporting API's array of
@@ -134,10 +231,10 @@ export function parseCspReport(payload: unknown): CspViolation | null {
   const legacy = (payload as { 'csp-report'?: Record<string, unknown> })['csp-report'];
   if (legacy && typeof legacy === 'object') {
     return {
-      directive: String(legacy['effective-directive'] ?? legacy['violated-directive'] ?? 'unknown'),
-      blocked: stripQuery(legacy['blocked-uri']),
-      document: stripQuery(legacy['document-uri']),
-      disposition: String(legacy.disposition ?? 'report'),
+      directive: knownOrEmpty(legacy['effective-directive'] ?? legacy['violated-directive'], KNOWN_DIRECTIVES),
+      blocked: redactUrl(legacy['blocked-uri']),
+      document: redactUrl(legacy['document-uri']),
+      disposition: knownOrEmpty(legacy.disposition, KNOWN_DISPOSITIONS),
     };
   }
 
@@ -148,9 +245,9 @@ export function parseCspReport(payload: unknown): CspViolation | null {
   if (!first?.body) {return null;}
 
   return {
-    directive: String(first.body.effectiveDirective ?? first.body['effective-directive'] ?? 'unknown'),
-    blocked: stripQuery(first.body.blockedURL ?? first.body['blocked-uri']),
-    document: stripQuery(first.body.documentURL ?? first.body['document-uri']),
+    directive: knownOrEmpty(first.body.effectiveDirective ?? first.body['effective-directive'], KNOWN_DIRECTIVES),
+    blocked: redactUrl(first.body.blockedURL ?? first.body['blocked-uri']),
+    document: redactUrl(first.body.documentURL ?? first.body['document-uri']),
     disposition: 'report',
   };
 }
