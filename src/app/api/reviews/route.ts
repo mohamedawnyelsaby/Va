@@ -133,6 +133,8 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = await checkRateLimit(request, 'publicRead');
+    if (limited) {return limited;}
     const { searchParams } = new URL(request.url);
     const itemId   = searchParams.get('itemId');
     const itemType = searchParams.get('itemType');

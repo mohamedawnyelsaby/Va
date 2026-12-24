@@ -13,7 +13,18 @@ import { Redis } from '@upstash/redis';
 import { logger } from '@/lib/logger';
 import { NextResponse } from 'next/server';
 
-export type RateLimitTier = 'auth' | 'piVerify' | 'paymentIp' | 'payment' | 'ai' | 'plan' | 'search' | 'login' | 'loginEmail' | 'csp';
+export type RateLimitTier =
+  | 'auth'
+  | 'piVerify'
+  | 'paymentIp'
+  | 'payment'
+  | 'ai'
+  | 'plan'
+  | 'search'
+  | 'login'
+  | 'loginEmail'
+  | 'csp'
+  | 'publicRead';
 
 // tier -> [max requests, window in seconds]
 const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
@@ -43,6 +54,12 @@ const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
   // CSP violation reports. A page can emit one report per blocked resource, so
   // this is generous for a real visitor and still caps a page that loops.
   csp: [120, 60],
+  // The public read routes (cities, hotels, attractions, restaurants, reviews).
+  // These are the pages a signed-out visitor can read, so the limit has to be
+  // invisible to a person browsing: 120 requests a minute is roughly sixty page
+  // views, and a list page makes one or two of these calls. It is high enough
+  // that a family on one carrier IP, or a reader opening tabs, never meets it.
+  publicRead: [120, 60],
 };
 
 const redis =

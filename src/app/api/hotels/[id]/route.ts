@@ -10,13 +10,16 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth/guards';
 import { hotelUpdateSchema } from '@/lib/validation/catalog';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 // GET /api/hotels/[id] - Get single hotel
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const limited = await checkRateLimit(request, 'publicRead');
+    if (limited) {return limited;}
     const { id } = await params;
 
     const hotel = await prisma.hotel.findUnique({

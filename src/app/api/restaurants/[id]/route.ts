@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const limited = await checkRateLimit(request, 'publicRead');
+    if (limited) {return limited;}
     const { id } = await context.params;
     if (!id) {return NextResponse.json({ error: 'Missing id' }, { status: 400 });}
     const restaurant = await prisma.restaurant.findUnique({
