@@ -41,6 +41,8 @@
 // production, and if the Pi SDK does, the report will say so. That is the point of
 // shipping this as Report-Only.
 
+import { hostPiNetwork } from '@/lib/security/deployment';
+
 /** Where the browser posts violations. A route we own: src/app/api/csp-report/route.ts. */
 export const CSP_REPORT_URI = '/api/csp-report';
 
@@ -106,8 +108,33 @@ export function buildCspReportOnly(): string {
   ].join('; ');
 }
 
+/**
+ * The CSP headers one request host gets.
+ *
+ * The Pi Testnet host (va-pied.vercel.app) enforces the full policy: a
+ * violation there is blocked, and it is still reported because the policy
+ * keeps `report-uri`. Every other host -- the Mainnet app, a preview URL,
+ * localhost -- keeps exactly what this app runs today: the full policy as
+ * Report-Only, nothing blocked.
+ *
+ * The host is read through the same PI_HOST_NETWORKS table that hides the
+ * testnet-only tools (src/lib/security/deployment.ts), so the two cannot
+ * disagree about which deployment a request is on, and no new environment
+ * variable has to be right for this to hold.
+ */
+export function cspHeadersForHost(host: string | null | undefined): Record<string, string> {
+  const policy = buildCspReportOnly();
+  if (hostPiNetwork(host) === 'testnet') {
+    return { [CSP_ENFORCED_HEADER]: policy };
+  }
+  return { [CSP_REPORT_ONLY_HEADER]: policy };
+}
+
 /** Header name. Report-Only on purpose: this policy reports, it does not block. */
 export const CSP_REPORT_ONLY_HEADER = 'Content-Security-Policy-Report-Only';
+
+/** The enforcing header name. Only the Testnet host sends the full policy under it. */
+export const CSP_ENFORCED_HEADER = 'Content-Security-Policy';
 
 /**
  * One violation, reduced to what is safe to keep: no query strings, no

@@ -27,7 +27,7 @@ import {
   isOriginAllowed,
   isProtectedPage,
 } from '@/lib/security/api-policy';
-import { CSP_REPORT_ONLY_HEADER, FRAME_ANCESTORS, buildCspReportOnly } from '@/lib/security/csp';
+import { FRAME_ANCESTORS, cspHeadersForHost } from '@/lib/security/csp';
 
 // Must match src/app/[locale]/layout.tsx and Locale in lib/i18n/translations.ts:
 // a locale accepted here but not there redirects visitors to a 404.
@@ -277,9 +277,15 @@ export async function middleware(request: NextRequest) {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   // Allow framing from Pi Browser
   response.headers.set('Content-Security-Policy', FRAME_ANCESTORS);
-  // The full policy, reporting only: nothing is blocked until the reports have
-  // been read. See src/lib/security/csp.ts for every origin and where it came from.
-  response.headers.set(CSP_REPORT_ONLY_HEADER, buildCspReportOnly());
+  // The full policy. Report-Only on every host except the Pi Testnet host
+  // (va-pied.vercel.app), which enforces it: there the same policy replaces the
+  // frame-ancestors-only header above, so framing stays enforced by the same
+  // byte-identical rule and `report-uri` still sends violations to
+  // /api/csp-report. Mainnet is untouched. See cspHeadersForHost.
+  const csp = cspHeadersForHost(request.headers.get('host'));
+  for (const [name, value] of Object.entries(csp)) {
+    response.headers.set(name, value);
+  }
 
   return response;
 }
