@@ -244,3 +244,29 @@ describe('the route stores only values it recognises', () => {
     expect(r?.document.length).toBeLessThanOrEqual(200);
   });
 });
+
+// Production reports are the evidence for this origin, not a guess: the Pi SDK
+// called https://socialchain.app/v2/me and https://socialchain.app/v2/payments/incomplete
+// from the browser, and Report-Only flagged both under connect-src.
+describe('connect-src names socialchain.app and nothing more', () => {
+  it('allows https://socialchain.app from the browser', () => {
+    expect(directive('connect-src')).toContain('https://socialchain.app');
+  });
+
+  it('adds exactly that origin: no wildcard, and no other directive', () => {
+    expect(directive('connect-src')).not.toContain('*socialchain');
+    for (const name of [
+      'default-src',
+      'script-src',
+      'style-src',
+      'img-src',
+      'font-src',
+      'frame-src',
+      'form-action',
+      'manifest-src',
+      'worker-src',
+    ]) {
+      expect(directive(name)).not.toContain('socialchain.app');
+    }
+  });
+});
