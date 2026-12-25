@@ -49,7 +49,18 @@ describe('session token — issuing', () => {
 
   it('puts nothing in the payload beyond what the cookie session already carries', async () => {
     const payload = decodePart((await signed()).split('.')[2]);
-    expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'role', 'sub', 'sv', 'tier', 'v']);
+    // sessionVersion mirrors the same field the cookie's JWT carries, and it is
+    // a number, not an identity: no email, no Pi token, no wallet address.
+    expect(Object.keys(payload).sort()).toEqual([
+      'exp',
+      'iat',
+      'role',
+      'sessionVersion',
+      'sub',
+      'sv',
+      'tier',
+      'v',
+    ]);
   });
 
   it('does not issue a token without a secret', async () => {

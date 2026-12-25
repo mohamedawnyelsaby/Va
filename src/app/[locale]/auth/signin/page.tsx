@@ -14,6 +14,7 @@ import {
   persistSessionToken,
 } from '@/lib/auth/session-token-client';
 import { refreshSessionState } from '@/lib/auth/session-refresh';
+import { clearSignedOutEverywhere, isSignedOutEverywhere } from '@/lib/auth/sign-out-marker';
 import Link from 'next/link';
 
 /** Where a failed silent resume is remembered, so it cannot loop. */
@@ -75,6 +76,10 @@ export default function SignInPage() {
   // One attempt per tab: if that bounces back here, the user gets the button.
   useEffect(() => {
     if (!mounted) {return;}
+    // "Sign out everywhere" was pressed in this tab during this visit: the
+    // visitor asked to be signed out, so do not resume silently. The button
+    // below still signs them back in, deliberately.
+    if (isSignedOutEverywhere()) {return;}
     const callbackUrl = new URLSearchParams(window.location.search).get('callbackUrl');
     if (!isInternalPath(callbackUrl)) {return;}
     if (!getSessionToken()) {return;}
@@ -98,6 +103,9 @@ export default function SignInPage() {
 
   const handlePiNetworkLogin = async () => {
     if (isSdkInitializing || isPiLoading) {return;}
+    // An explicit tap is the visitor asking to be signed in again, so the
+    // "signed out everywhere" marker no longer applies to this visit.
+    clearSignedOutEverywhere();
     if (!isAvailable) {
       // The SDK has finished its load attempt. A full reload can retry it.
       window.location.reload();

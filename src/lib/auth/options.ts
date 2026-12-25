@@ -164,7 +164,7 @@ export const authOptions: NextAuthOptions = {
       if (!user && token.id) {
         const current = await prisma.user.findUnique({
           where: { id: token.id },
-          select: { isActive: true, password: true },
+          select: { isActive: true, password: true, sessionVersion: true },
         });
         if (!current || !current.isActive) {
           throw new Error('SESSION_REVOKED');
@@ -175,6 +175,13 @@ export const authOptions: NextAuthOptions = {
           // once instead of logging every existing user out at deploy time.
           token.sv = currentVersion;
         } else if (token.sv !== currentVersion) {
+          throw new Error('SESSION_REVOKED');
+        }
+        // "Sign out everywhere". A token minted before the claim existed counts
+        // as 0, the column's default, so deploying this signs nobody out. A row
+        // read that FAILS never reaches this line: the query above throws and
+        // the route answers 500, which is not a version mismatch.
+        if ((token.sessionVersion ?? 0) !== (current.sessionVersion ?? 0)) {
           throw new Error('SESSION_REVOKED');
         }
         return token;
@@ -190,11 +197,13 @@ export const authOptions: NextAuthOptions = {
         try {
           const roleRow = await prisma.user.findUnique({
             where: { id: token.id },
-            select: { role: true, tier: true, password: true },
+            select: { role: true, tier: true, password: true, sessionVersion: true },
           });
           token.role = roleRow?.role ?? 'user';
           token.tier = roleRow?.tier ?? 'free';
           token.sv = sessionVersion(roleRow?.password);
+          // Stamped at sign-in, so a later "sign out everywhere" revokes it.
+          token.sessionVersion = roleRow?.sessionVersion ?? 0;
         } catch (e) {
           // Fail closed: do not issue a token that carries the wrong user id.
           logger.error('[auth] jwt callback failed to resolve user:', e);

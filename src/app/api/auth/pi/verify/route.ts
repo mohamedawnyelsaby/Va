@@ -45,7 +45,7 @@ async function sessionTokenForPiUid(piUid: string): Promise<string | null> {
   try {
     const user = await prisma.user.findUnique({
       where: { piWalletId: piUid },
-      select: { id: true, role: true, tier: true, password: true, isActive: true },
+      select: { id: true, role: true, tier: true, password: true, isActive: true, sessionVersion: true },
     });
     if (!user || !user.isActive) {return null;}
     return await issueSessionTokenForUser(user);

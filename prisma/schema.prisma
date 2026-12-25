@@ -37,6 +37,13 @@ model User {
   emailVerified     DateTime?
   isActive          Boolean   @default(true)
 
+  // "Sign out everywhere": bumped to end every session issued before it. Both
+  // transports compare it (the jwt callback in src/lib/auth/options.ts and
+  // src/lib/auth/session.ts). Additive with a default, so `prisma db push`
+  // applies it without touching existing rows, and a token that carries no
+  // value counts as 0 - which signs nobody out when this ships.
+  sessionVersion    Int       @default(0)
+
   // Password reset (forgot-password flow). Only the SHA-256 hash of the
   // token is stored — the raw token only ever exists in the emailed link
   // and briefly in the request body of POST /api/auth/reset-password.

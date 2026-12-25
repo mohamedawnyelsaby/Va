@@ -11,10 +11,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { Globe, Trash2, User as UserIcon, Wallet } from 'lucide-react';
+import { Globe, LogOut, Trash2, User as UserIcon, Wallet } from 'lucide-react';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n/locales';
 import { SUPPORT_EMAIL } from '@/lib/contact';
 import { clearSessionToken } from '@/lib/auth/session-token-client';
+import { markSignedOutEverywhere } from '@/lib/auth/sign-out-marker';
 import { VG, cardBase, inputBase, inputBlur, inputFocus, monoLabel } from '@/lib/tokens';
 
 interface Account {
@@ -64,6 +65,11 @@ interface Copy {
   walletNone: string;
   walletNote: string;
   walletLink: string;
+  sessions: string;
+  sessionsBody: string;
+  signOutEverywhere: string;
+  signingOutEverywhere: string;
+  signOutEverywhereFailed: string;
   danger: string;
   dangerBody: string;
   deleteConfirm: string;
@@ -107,6 +113,12 @@ const COPY: Record<SupportedLocale, Copy> = {
     walletNote:
       'Read-only. A wallet is attached when you sign in with Pi, and it cannot be changed or removed from this page.',
     walletLink: 'Open wallet',
+    sessions: 'Sessions',
+    sessionsBody:
+      'Signing out everywhere ends every session on every device, this one included. You will need to sign in again here, and on any other phone, tablet or browser where you were signed in.',
+    signOutEverywhere: 'Sign out everywhere',
+    signingOutEverywhere: 'Signing out',
+    signOutEverywhereFailed: 'Could not sign out everywhere. Nothing was changed.',
     danger: 'Delete account',
     dangerBody:
       'Deleting removes your account, favourites, reviews and bookings. Accounts with payment history cannot be deleted here, because deleting them would erase payment and refund records. Support handles those.',
@@ -147,6 +159,12 @@ const COPY: Record<SupportedLocale, Copy> = {
     walletNone: 'لا توجد محفظة Pi مرتبطة بهذا الحساب. سجّل الدخول بـ Pi لربط واحدة.',
     walletNote: 'للقراءة فقط. تُربط المحفظة عند تسجيل الدخول بـ Pi، ولا يمكن تغييرها أو إزالتها من هنا.',
     walletLink: 'فتح المحفظة',
+    sessions: 'الجلسات',
+    sessionsBody:
+      'تسجيل الخروج من كل مكان ينهي كل جلسة على كل جهاز، بما في ذلك هذا الجهاز. ستحتاج إلى تسجيل الدخول من جديد هنا، وعلى أي هاتف أو جهاز لوحي أو متصفح آخر كنت مسجّلًا فيه.',
+    signOutEverywhere: 'تسجيل الخروج من كل مكان',
+    signingOutEverywhere: 'جارٍ تسجيل الخروج',
+    signOutEverywhereFailed: 'تعذّر تسجيل الخروج من كل مكان. لم يتغيّر شيء.',
     danger: 'حذف الحساب',
     dangerBody:
       'الحذف يزيل حسابك ومفضلاتك وتقييماتك وحجوزاتك. الحسابات التي لديها سجل مدفوعات لا يمكن حذفها من هنا، لأن الحذف سيمحو سجلات المدفوعات والاسترداد. يتولى الدعم تلك الحالات.',
@@ -202,6 +220,8 @@ export default function SettingsPage() {
   const [confirmText, setConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [signingOutAll, setSigningOutAll] = useState(false);
+  const [signOutAllError, setSignOutAllError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -268,6 +288,36 @@ export default function SettingsPage() {
     } catch {
       setStatus('error');
       setMessage(c.saveFailed);
+    }
+  }
+
+  // Ends every session on every device, then ends this one. The order matters:
+  // the increment has to succeed before this device drops its own credential,
+  // or a failure would leave the visitor signed out here and signed in
+  // everywhere else.
+  async function handleSignOutEverywhere() {
+    if (signingOutAll) {return;}
+    setSignOutAllError(null);
+    setSigningOutAll(true);
+    try {
+      const res = await fetch('/api/auth/sign-out-everywhere', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        setSignOutAllError(c.signOutEverywhereFailed);
+        setSigningOutAll(false);
+        return;
+      }
+      // This device goes too. The marker keeps the sign-in page from resuming
+      // silently for the rest of this visit; an explicit tap on Sign in clears
+      // it (src/app/[locale]/auth/signin/page.tsx).
+      markSignedOutEverywhere();
+      clearSessionToken();
+      await signOut({ callbackUrl: `/${locale}` });
+    } catch {
+      setSignOutAllError(c.signOutEverywhereFailed);
+      setSigningOutAll(false);
     }
   }
 
@@ -486,6 +536,30 @@ export default function SettingsPage() {
               </Link>
             </>
           )}
+        </section>
+
+        {/* ── Sessions: ends every session everywhere, this one included ── */}
+        <section style={card} aria-labelledby="sessions-heading">
+          <div className="vg-overline" id="sessions-heading" style={{ marginBottom: '1rem' }}>
+            <LogOut size={12} aria-hidden /> {c.sessions}
+          </div>
+          <p style={{ ...hint, marginBottom: '1.2rem' }}>{c.sessionsBody}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="vg-btn-outline"
+              onClick={handleSignOutEverywhere}
+              disabled={signingOutAll}
+              style={{ opacity: signingOutAll ? 0.6 : 1 }}
+            >
+              {signingOutAll ? c.signingOutEverywhere : c.signOutEverywhere}
+            </button>
+            {signOutAllError && (
+              <span role="alert" style={{ ...monoLabel, color: 'var(--red)' }}>
+                {signOutAllError}
+              </span>
+            )}
+          </div>
         </section>
 
         {/* ── Delete account: real, with the payment-history guard ─────── */}
