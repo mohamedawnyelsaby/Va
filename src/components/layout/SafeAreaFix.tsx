@@ -13,8 +13,18 @@ const DEFAULT_PX = 48; // height of the standard 3-button Android navigation bar
 
 export default function SafeAreaFix() {
   useEffect(() => {
-    const root = document.documentElement;
-    const apply = (px: number) => root.style.setProperty('--safe-b-fallback', `${px}px`);
+    // A <style> in <head>, not an inline style on <html>: React can re-render
+    // <html> and drop what was written on it, which hid the bottom bar again.
+    const apply = (px: number) => {
+      let tag = document.getElementById('va-safe-b');
+      if (!tag) {
+        tag = document.createElement('style');
+        tag.id = 'va-safe-b';
+        document.head.appendChild(tag);
+      }
+      // html:root outranks the plain :root default in responsive.css.
+      tag.textContent = `html:root{--safe-b-fallback:${px}px}`;
+    };
     const valid = (v: string | null): v is string => v !== null && /^\d{1,3}$/.test(v);
 
     try {
