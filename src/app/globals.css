@@ -52,7 +52,9 @@
   --font-mono:var(--font-space-mono),monospace;
   --radius:0.75rem;
 }
-[data-theme="dark"]{
+/* Also the default: every colour lives under these two blocks, so a page whose
+   data-theme is missing would mix light text with dark bars. */
+:root,[data-theme="dark"]{
   --bg:#060610;--s1:#0D0D1C;--s2:#141426;--s3:#1C1A32;--s4:#24223E;
   --bd:rgba(255,255,255,.06);--bd2:rgba(255,255,255,.12);
   --t:#F0F0FF;--td:#8888AA;--tm:#8C8CB5;/* was #75759E → 4.14:1 on --s2. Now ~5:1 */
