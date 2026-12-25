@@ -11,10 +11,16 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { restaurantBaseSchema } from '@/lib/validation/catalog';
 import { isVerticalEnabled } from '@/lib/features';
 import { parsePagination, pickAllowed } from '@/lib/api-utils';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const SORT_FIELDS = ['rating', 'reviewCount', 'name', 'createdAt'] as const;
 
 export async function GET(request: NextRequest) {
+  // Before the vertical check: a switched-off vertical still costs a bucket
+  // slot, so a loop cannot hammer the route for free.
+  const limited = await checkRateLimit(request, 'publicRead');
+  if (limited) {return limited;}
+
   // restaurant cannot be booked yet, so it is not offered anywhere - API included.
   if (!isVerticalEnabled('restaurant')) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });

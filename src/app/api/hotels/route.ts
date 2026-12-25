@@ -15,11 +15,14 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { hotelCreateSchema } from '@/lib/validation/catalog';
 import { parsePagination, pickAllowed, parseFiniteNumber, clampInt } from '@/lib/api-utils';
 import { REAL_LISTING_WHERE } from '@/lib/catalog';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const SORT_FIELDS = ['rating', 'reviewCount', 'pricePerNight', 'starRating', 'name', 'createdAt'] as const;
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = await checkRateLimit(request, 'publicRead');
+    if (limited) {return limited;}
     const { searchParams } = new URL(request.url);
     const { page, limit, skip } = parsePagination(searchParams, 12, 50);
     const cityId = searchParams.get('cityId');

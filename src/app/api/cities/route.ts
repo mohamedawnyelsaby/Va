@@ -11,6 +11,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { citySchema } from '@/lib/validation/catalog';
 import { parsePagination } from '@/lib/api-utils';
 import { REAL_LISTING_WHERE } from '@/lib/catalog';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 // Helper function to generate slug from city name
 function generateSlug(name: string): string {
@@ -24,6 +25,8 @@ function generateSlug(name: string): string {
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = await checkRateLimit(request, 'publicRead');
+    if (limited) {return limited;}
     const { searchParams } = new URL(request.url);
     const { page, limit, skip } = parsePagination(searchParams, 20, 100);
     const search = searchParams.get('search')?.slice(0, 100);
