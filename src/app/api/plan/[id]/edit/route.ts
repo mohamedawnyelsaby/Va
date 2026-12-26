@@ -69,7 +69,9 @@ export async function POST(request: NextRequest, { params }: Params) {
   try {
     trip = await prisma.trip.findFirst({
       where: { id, userId, status: 'active' },
-      select: { id: true, plan: true },
+      // planVersion is read here, before any model call, so the save below can
+      // prove the plan it is writing is still the plan it started from.
+      select: { id: true, plan: true, planVersion: true },
     });
   } catch (error) {
     logger.error('[plan/edit] could not read the trip');
@@ -205,11 +207,28 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
   }
 
+  // Compare-and-set on planVersion. Everything above ran on the plan read
+  // before the model call, so another save may have landed in that window. A
+  // plain update({ where: { id } }) always matches and would overwrite it with
+  // no error and no trace. updateMany with the version in its WHERE clause
+  // either matches the row that was read or matches nothing, and a non-match
+  // is the lost update reported instead of performed.
   try {
-    await prisma.trip.update({
-      where: { id: trip.id },
-      data: { plan: plan as unknown as object, title: plan.title },
+    const saved = await prisma.trip.updateMany({
+      where: { id: trip.id, planVersion: trip.planVersion },
+      data: {
+        plan: plan as unknown as object,
+        title: plan.title,
+        planVersion: { increment: 1 },
+      },
     });
+    if (saved.count === 0) {
+      // 409 Conflict: the request was well formed, the row it named is still
+      // there, and the state it was editing has moved on. The client can
+      // re-read the plan and reapply the edit.
+      logger.warn('[plan/edit] the plan changed while the edit was being made');
+      return NextResponse.json({ error: 'version_conflict' }, { status: 409 });
+    }
   } catch (error) {
     logger.error('[plan/edit] could not save the plan');
     logger.error(safeError(error));
