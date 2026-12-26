@@ -45,7 +45,7 @@
     "@upstash/redis": "1.38.3",
     "@vercel/analytics": "2.0.1",
     "autoprefixer": "10.4.17",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "bcryptjs": "2.4.3",
     "class-variance-authority": "0.7.0",
     "clsx": "2.1.0",
