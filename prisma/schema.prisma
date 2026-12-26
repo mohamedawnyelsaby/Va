@@ -503,11 +503,10 @@ model Trip {
   budgetAmount Float?
   budgetUnit   String?
   plan         Json
-  // Not read or written anywhere yet. It is here for the one case the edit
-  // route cannot see: two tabs on the same trip, where the second save wins
-  // silently. Wiring it is a compare-and-set on the update the edit route
-  // already makes (updateMany where id and planVersion, set planVersion + 1,
-  // 409 when no row matched), and that needs a two-tab test before it ships.
+  // Guards the edit route's read-modify-write. The route reads this before its
+  // model call and saves with a compare-and-set (updateMany where id and
+  // planVersion, set planVersion + 1, 409 when no row matched), so two tabs on
+  // the same trip cannot silently destroy each other's edit.
   planVersion  Int      @default(1)
   shareEnabled Boolean  @default(false)
   // Set when sharing is first turned on, and kept afterwards so a link can be

@@ -6,12 +6,15 @@ import { briefSchema, materializePlan, type ModelPlan } from '@/lib/plan/schema'
 const m = vi.hoisted(() => ({
   session: vi.fn(),
   findFirst: vi.fn(),
-  update: vi.fn(),
+  // The save is a compare-and-set now (updateMany with planVersion in the
+  // WHERE clause), not an unguarded update; the concurrency tests next door
+  // cover what happens when no row matches.
+  updateMany: vi.fn(),
 }));
 
 vi.mock('next-auth', () => ({ getServerSession: m.session }));
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
-vi.mock('@/lib/db', () => ({ prisma: { trip: { findFirst: m.findFirst, update: m.update } } }));
+vi.mock('@/lib/db', () => ({ prisma: { trip: { findFirst: m.findFirst, updateMany: m.updateMany } } }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), log: vi.fn() } }));
@@ -53,8 +56,8 @@ const call = (body: unknown) =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.session.mockResolvedValue({ user: { id: 'u1' } });
-  m.findFirst.mockResolvedValue({ id: 'trip-1', plan });
-  m.update.mockResolvedValue({ id: 'trip-1' });
+  m.findFirst.mockResolvedValue({ id: 'trip-1', plan, planVersion: 4 });
+  m.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe('POST /api/plan/:id/edit', () => {
@@ -68,7 +71,7 @@ describe('POST /api/plan/:id/edit', () => {
     m.findFirst.mockResolvedValue(null);
     const res = await call({ op: 'item.remove', itemId: idOf('Hagia Sophia') });
     expect(res.status).toBe(404);
-    expect(m.update).not.toHaveBeenCalled();
+    expect(m.updateMany).not.toHaveBeenCalled();
   });
 
   it('removes one item and saves the plan', async () => {
@@ -77,7 +80,9 @@ describe('POST /api/plan/:id/edit', () => {
     expect(res.status).toBe(200);
     expect(body.plan.days[0].items).toHaveLength(0);
     expect(body.plan.days[1].items).toHaveLength(1);
-    expect(m.update).toHaveBeenCalledTimes(1);
+    expect(m.updateMany).toHaveBeenCalledTimes(1);
+    // The version that was read before the edit is the one it saves against.
+    expect(m.updateMany.mock.calls[0][0].where).toEqual({ id: 'trip-1', planVersion: 4 });
   });
 
   it('refuses a move that would put the same place on a day twice', async () => {
