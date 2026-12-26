@@ -1,5 +1,6 @@
 // PATH: src/app/api/reviews/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { safeError } from '@/lib/log-redact';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { z } from 'zod';
@@ -126,7 +127,7 @@ export async function POST(request: NextRequest) {
     if (isUniqueViolation(error)) {
       return NextResponse.json({ error: 'You have already reviewed this item' }, { status: 409 });
     }
-    console.error('Review creation error:', error);
+    console.error('Review creation error:', safeError(error));
     return NextResponse.json({ error: 'Failed to create review' }, { status: 500 });
   }
 }
@@ -162,7 +163,7 @@ export async function GET(request: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
-    console.error('Get reviews error:', error);
+    console.error('Get reviews error:', safeError(error));
     return NextResponse.json({ error: 'Failed to fetch reviews' }, { status: 500 });
   }
 }

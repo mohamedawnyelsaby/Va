@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ export async function GET() {
     });
   } catch (error) {
     logger.error('[plan/list] could not read trips');
-    logger.error(error);
+    logger.error(safeError(error));
     return NextResponse.json({ error: 'load_failed' }, { status: 500 });
   }
 }

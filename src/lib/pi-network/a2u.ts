@@ -98,6 +98,22 @@ function piHeaders(apiKey: string) {
   return { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' };
 }
 
+/**
+ * What a failed Pi or Stellar call may put in the log: the HTTP status and the
+ * provider's own error code. Never the response body: it can name the
+ * recipient (a uid, a wallet address) and it is not ours to keep.
+ */
+function providerFailure(err: unknown): string {
+  if (!axios.isAxiosError(err)) {
+    return `code=${err instanceof Error ? err.name : 'unknown'}`;
+  }
+  const status = err.response?.status ?? 'no-status';
+  const data = err.response?.data as { error?: unknown; code?: unknown } | undefined;
+  const providerCode =
+    typeof data?.error === 'string' ? data.error : typeof data?.code === 'string' ? data.code : 'unknown';
+  return `status=${status} code=${providerCode.slice(0, 40)}`;
+}
+
 async function cancelPiPayment(apiKey: string, identifier: string): Promise<void> {
   try {
     await axios.post(`${PI_API_URL}/v2/payments/${identifier}/cancel`, {}, {
@@ -157,7 +173,7 @@ async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
     const detail = axios.isAxiosError(err)
       ? `${err.response?.status ?? ''} ${JSON.stringify(err.response?.data ?? err.message)}`
       : err instanceof Error ? err.message : String(err);
-    logger.error('[a2u] create payment failed:', detail);
+    logger.error('[a2u] create payment failed:', providerFailure(err));
     throw new Error(`Could not create the A2U payment on Pi: ${detail}`);
   }
 
@@ -199,7 +215,7 @@ async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
     if (!submitAttempted) {
       // Nothing was broadcast, so the Pi payment is safe to cancel and the
       // caller may safely retry.
-      logger.error(`[a2u] blockchain submit never started for ${identifier}:`, detail);
+      logger.error(`[a2u] blockchain submit never started for ${identifier}:`, providerFailure(err));
       await cancelPiPayment(apiKey, identifier);
       throw new Error(`Blockchain submission failed: ${detail}`);
     }
@@ -208,7 +224,7 @@ async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
     // of them can mean the Pi are already on chain. Do NOT cancel the Pi
     // payment and do NOT tell the caller nothing moved: the caller keeps its
     // claim and a human checks Pi before anything is retried.
-    logger.error(`[a2u] AMBIGUOUS submit for ${identifier} (txid ${txid || 'unknown'}):`, detail);
+    logger.error(`[a2u] AMBIGUOUS submit for ${identifier} (txid ${txid || 'unknown'}):`, providerFailure(err));
     throw new A2UPostSubmitError(
       `Pi payment ${identifier} was submitted but its result is unknown (${detail}). Check Pi before retrying.`,
       identifier,
@@ -229,7 +245,7 @@ async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
     const detail = axios.isAxiosError(err)
       ? `${err.response?.status ?? ''} ${JSON.stringify(err.response?.data ?? err.message)}`
       : err instanceof Error ? err.message : String(err);
-    logger.error(`[a2u] SENT but /complete failed. identifier=${identifier} txid=${txid}:`, detail);
+    logger.error(`[a2u] SENT but /complete failed. identifier=${identifier} txid=${txid}:`, providerFailure(err));
     throw new A2UPostSubmitError(
       `Pi was sent (txid ${txid}, payment ${identifier}) but marking it complete failed: ${detail}`,
       identifier,

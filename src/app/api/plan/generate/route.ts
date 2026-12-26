@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { captureMessage } from '@/lib/monitoring/sentry';
 import { checkRateLimit } from '@/lib/rate-limit';
 import {
@@ -204,7 +205,7 @@ export async function POST(request: NextRequest) {
       // The plan is still shown. Saying it was saved when it was not would be
       // the one thing this app must not do.
       logger.error('[plan/generate] could not save the trip');
-      logger.error(error);
+      logger.error(safeError(error));
     }
 
     const payload: GenerateResponse = {

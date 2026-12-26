@@ -13,6 +13,7 @@ import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 // ============================================
 
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 // Both Testnet and Mainnet Pi apps use the same Platform API base path —
 // the distinction is made by which PI_API_KEY/PI_SECRET_KEY you use (tied
 // to how the app is registered in the Pi Developer Portal), not by URL.
@@ -133,7 +134,7 @@ export function verifyPiSignature(
     // Timing-safe comparison to prevent timing attacks
     return crypto.timingSafeEqual(provided, expected);
   } catch (error) {
-    logger.error('❌ Signature verification error:', error);
+    logger.error('❌ Signature verification error:', safeError(error));
     return false;
   }
 }
@@ -294,7 +295,7 @@ export async function getPayment(paymentId: string): Promise<PiPayment> {
     logger.log(`✅ Payment fetched: ${payment.identifier}`);
     return payment;
   } catch (error) {
-    logger.error('❌ Failed to fetch payment:', error);
+    logger.error('❌ Failed to fetch payment:', safeError(error));
     throw new Error(`Failed to get payment: ${paymentId}`);
   }
 }
@@ -322,7 +323,7 @@ export async function approvePayment(paymentId: string): Promise<void> {
     
     logger.log('✅ Payment approved successfully');
   } catch (error) {
-    logger.error('❌ Failed to approve payment:', error);
+    logger.error('❌ Failed to approve payment:', safeError(error));
     throw new Error(`Failed to approve payment: ${paymentId}`);
   }
 }
@@ -356,7 +357,7 @@ export async function completePayment(
     
     logger.log('✅ Payment completed successfully');
   } catch (error) {
-    logger.error('❌ Failed to complete payment:', error);
+    logger.error('❌ Failed to complete payment:', safeError(error));
     throw new Error(`Failed to complete payment: ${paymentId}`);
   }
 }
@@ -383,7 +384,7 @@ export async function cancelPayment(paymentId: string): Promise<void> {
     
     logger.log('✅ Payment cancelled successfully');
   } catch (error) {
-    logger.error('❌ Failed to cancel payment:', error);
+    logger.error('❌ Failed to cancel payment:', safeError(error));
     throw new Error(`Failed to cancel payment: ${paymentId}`);
   }
 }
@@ -409,7 +410,7 @@ export async function getIncompletePayment(
     
     return null;
   } catch (error) {
-    logger.error('Failed to get incomplete payment:', error);
+    logger.error('Failed to get incomplete payment:', safeError(error));
     return null;
   }
 }
@@ -428,7 +429,7 @@ export async function createA2UPayment(
   memo: string,
   metadata: Record<string, unknown> = {}
 ): Promise<string> {
-  logger.log(`💸 Creating A2U payment to user: ${userId}`);
+  logger.log('💸 Creating A2U payment');
   logger.log(`💰 Amount: ${amount} Pi`);
   
   if (!PI_API_KEY) {
@@ -456,7 +457,7 @@ export async function createA2UPayment(
     logger.log(`✅ A2U payment created: ${response.identifier}`);
     return response.identifier;
   } catch (error) {
-    logger.error('❌ Failed to create A2U payment:', error);
+    logger.error('❌ Failed to create A2U payment:', safeError(error));
     throw new Error('Failed to create App-to-User payment');
   }
 }

@@ -81,7 +81,12 @@ const net = vi.hoisted(() => ({
   loadAccount: vi.fn(),
 }));
 
-vi.mock('axios', () => ({ default: { post: net.post, isAxiosError: () => false } }));
+vi.mock('axios', () => ({
+  default: {
+    post: net.post,
+    isAxiosError: (e: unknown) => Boolean((e as { isAxiosError?: boolean } | null)?.isAxiosError),
+  },
+}));
 
 vi.mock('@stellar/stellar-sdk', () => {
   class Server {
@@ -151,5 +156,55 @@ describe('a2u submit failures', () => {
     expect(err).not.toBeInstanceOf(A2UPostSubmitError);
     expect((err as Error).message).toContain('Blockchain submission failed');
     expect(cancelled()).toBe(true);
+  });
+});
+
+// ── what a provider failure may say ────────────────────────────────────────
+// Pi answers a rejected payment with a body that names the recipient. The log
+// keeps the status and Pi's error code so the failure is actionable; it does
+// not keep the body.
+describe('a2u provider failures in the log', () => {
+  const params = { uid: 'pi_uid_secret_123', amount: 0.01, memo: 'refund' };
+
+  const setup = () => {
+    vi.stubEnv('PI_SANDBOX', 'true');
+    vi.stubEnv('PI_API_KEY', 'key');
+    vi.stubEnv('PI_TESTNET_WALLET_SEED', `S${'A'.repeat(55)}`);
+    net.post.mockReset();
+  };
+
+  it('logs the status and the error code, never the response body', async () => {
+    setup();
+    net.post.mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 400'), {
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: { error: 'user_not_found', detail: 'user 5551234567@pi.network has no wallet' },
+        },
+      })
+    );
+
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await sendA2UPayment(params).catch(() => undefined);
+    const logged = spy.mock.calls.map((c) => c.map((a) => String(a)).join(' ')).join('\n');
+    spy.mockRestore();
+
+    expect(logged).toContain('status=400');
+    expect(logged).toContain('user_not_found');
+    expect(logged).not.toContain('5551234567@pi.network');
+  });
+
+  it('logs only the error name when the failure did not come from a provider response', async () => {
+    setup();
+    net.post.mockRejectedValue(new Error('socket hang up'));
+
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await sendA2UPayment(params).catch(() => undefined);
+    const logged = spy.mock.calls.map((c) => c.map((a) => String(a)).join(' ')).join('\n');
+    spy.mockRestore();
+
+    expect(logged).toContain('code=Error');
+    expect(logged).not.toContain('socket hang up');
   });
 });

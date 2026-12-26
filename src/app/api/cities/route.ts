@@ -4,6 +4,7 @@
 // pagination is clamped.
 
 import { NextRequest, NextResponse } from 'next/server';
+import { safeError } from '@/lib/log-redact';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
-    console.error('Cities API error:', error);
+    console.error('Cities API error:', safeError(error));
     return NextResponse.json({ error: 'Failed to fetch cities' }, { status: 500 });
   }
 }
@@ -127,7 +128,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message, field: error.errors[0].path.join('.') }, { status: 400 });
     }
-    console.error('Create city error:', error);
+    console.error('Create city error:', safeError(error));
     return NextResponse.json({ error: 'Failed to create city' }, { status: 500 });
   }
 }

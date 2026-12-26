@@ -8,6 +8,7 @@ import { prisma } from '@/lib/db';
 import { aiConfigured } from '@/lib/plan/generate';
 import { PLAN_LIMIT_PER_DAY, PLAN_WINDOW_MS, quotaState } from '@/lib/plan/quota';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export async function GET() {
     // No database, or a session that cannot be read: still answer whether the
     // planner itself is on, because that is what the button depends on.
     logger.warn('[plan/status] could not read the session or the quota');
-    logger.error(error);
+    logger.error(safeError(error));
   }
 
   return NextResponse.json({

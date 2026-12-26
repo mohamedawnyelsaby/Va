@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { checkRateLimit } from '@/lib/rate-limit';
 import {
   RefundError,
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ count: payments.length, payments });
   } catch (error) {
-    logger.error('[admin/refunds] could not list refunds:', error);
+    logger.error('[admin/refunds] could not list refunds:', safeError(error));
     return NextResponse.json({ error: 'Failed to load refunds' }, { status: 500 });
   }
 }
@@ -139,7 +140,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof RefundError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    logger.error('[admin/refunds] unexpected error:', error);
+    logger.error('[admin/refunds] unexpected error:', safeError(error));
     return NextResponse.json({ error: 'Refund failed' }, { status: 500 });
   }
 }

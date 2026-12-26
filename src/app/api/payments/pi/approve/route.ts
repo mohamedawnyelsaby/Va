@@ -20,6 +20,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { getPayment, approvePayment } from '@/lib/pi-network/platform-api';
 import { transitionPayment } from '@/lib/payments/state-machine';
 
@@ -204,7 +205,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, paymentId, piPaymentId, status: 'approved', requestId });
   } catch (error) {
-    logger.error(`[${requestId}] approve error:`, error);
+    logger.error(`[${requestId}] approve error:`, safeError(error));
     return NextResponse.json({ error: 'Payment approval failed', requestId }, { status: 500 });
   }
 }

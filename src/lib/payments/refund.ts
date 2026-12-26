@@ -21,6 +21,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { A2UPostSubmitError, sendA2UPayment, type SendA2UResult } from '@/lib/pi-network/a2u';
 import { validateMemo, validatePaymentAmount } from '@/lib/pi-network/platform-api';
 import { transitionPayment } from '@/lib/payments/state-machine';
@@ -75,7 +76,7 @@ async function audit(adminId: string, action: string, paymentId: string, changes
     .create({
       data: { userId: adminId, action, entityType: 'payment', entityId: paymentId, changes: JSON.stringify(changes) },
     })
-    .catch((e: unknown) => logger.error('[refund] audit log write failed:', e));
+    .catch((e: unknown) => logger.error('[refund] audit log write failed:', safeError(e)));
 }
 
 async function markRefunded(

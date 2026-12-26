@@ -21,6 +21,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { getPayment, cancelPayment } from '@/lib/pi-network/platform-api';
 import { reconcilePiPayment } from '@/lib/payments/reconcile';
@@ -130,7 +131,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    logger.error('[recover] error:', error);
+    logger.error('[recover] error:', safeError(error));
     captureException(error instanceof Error ? error : new Error(String(error)), { context: 'payments/pi/recover' });
     return NextResponse.json({ error: 'Recovery failed' }, { status: 500 });
   }

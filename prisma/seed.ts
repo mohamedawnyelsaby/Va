@@ -124,8 +124,8 @@ async function main() {
   // ========================================
   console.log('👤 Creating users...');
 
-  // Random per run (or SEED_PASSWORD); printed once at the end. Never a known
-  // default: these include an admin account.
+  // Random per run (or SEED_PASSWORD); never printed. Never a known default:
+  // these include an admin account.
   const seedPassword = process.env.SEED_PASSWORD || crypto.randomBytes(12).toString('base64url');
   const hashedPassword = await bcrypt.hash(seedPassword, 12);
 
@@ -388,16 +388,14 @@ async function main() {
     ✅ ${attractions.length} Attractions
     ✅ ${restaurants.length} Restaurants
     
-    🔑 Test Accounts:
+    🔑 Test Accounts (password is SEED_PASSWORD if you set one, otherwise
+    random per run and never printed):
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     Email: admin@vatravel.com
-    Password: ${seedPassword}
     
     Email: user@vatravel.com
-    Password: ${seedPassword}
     
     Email: demo@vatravel.com
-    Password: ${seedPassword}
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   `);
 }

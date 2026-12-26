@@ -13,13 +13,14 @@
 
 import { after } from 'next/server';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 
 export function runAfterResponse(label: string, task: () => Promise<unknown>): void {
   const safe = async (): Promise<void> => {
     try {
       await task();
     } catch (err) {
-      logger.error(`[${label}] background task failed:`, err);
+      logger.error(`[${label}] background task failed:`, safeError(err));
     }
   };
   try {

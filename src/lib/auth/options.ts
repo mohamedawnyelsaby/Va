@@ -21,6 +21,7 @@ import { verifyPiUser } from '@/lib/pi-network/platform-api';
 import { piVerificationFailure, PiSignInError } from '@/lib/pi-network/sign-in-failure';
 import { getVerifiedToken, rememberVerifiedToken } from '@/lib/pi-network/verified-token-cache';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { sessionVersion } from '@/lib/auth/session-version';
 
 export const authOptions: NextAuthOptions = {
@@ -206,7 +207,7 @@ export const authOptions: NextAuthOptions = {
           token.sessionVersion = roleRow?.sessionVersion ?? 0;
         } catch (e) {
           // Fail closed: do not issue a token that carries the wrong user id.
-          logger.error('[auth] jwt callback failed to resolve user:', e);
+          logger.error('[auth] jwt callback failed to resolve user:', safeError(e));
           captureException(e instanceof Error ? e : new Error(String(e)), {
             context: 'jwt callback - resolve user',
           });

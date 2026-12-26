@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { buildSystemPrompt, todayIn } from '@/lib/ai/travel-prompt';
 import { getSession } from '@/lib/auth/session';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -314,11 +315,11 @@ export async function POST(request: NextRequest) {
         if (oaiText) {aiText = oaiText;}
         else {
           openAiError = oaiData.error?.message || 'empty response';
-          logger.error('OpenAI error:', oaiData.error);
+          logger.error('OpenAI error:', safeError(oaiData.error));
         }
       } catch (err) {
         openAiError = err instanceof Error ? err.message : String(err);
-        logger.error('OpenAI request failed:', err);
+        logger.error('OpenAI request failed:', safeError(err));
       }
     }
 
@@ -368,7 +369,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (err) {
-    logger.error('AI Travel error:', err);
+    logger.error('AI Travel error:', safeError(err));
     captureException(err instanceof Error ? err : new Error(String(err)), { context: 'ai/travel route' });
     return NextResponse.json({
       error: 'AI error',

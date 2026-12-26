@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { planDocumentSchema } from '@/lib/plan/schema';
 
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ tripId: trip.id });
   } catch (error) {
     logger.error('[plan/save] could not save the plan');
-    logger.error(error);
+    logger.error(safeError(error));
     return NextResponse.json({ error: 'save_failed' }, { status: 500 });
   }
 }

@@ -22,6 +22,7 @@ import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { clampInt } from '@/lib/api-utils';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 
 const ITEM_TYPES = ['hotel', 'attraction', 'restaurant'] as const;
 type ItemType = (typeof ITEM_TYPES)[number];
@@ -121,7 +122,7 @@ export async function GET(request: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     });
   } catch (error) {
-    logger.error('GET /api/favorites error:', error);
+    logger.error('GET /api/favorites error:', safeError(error));
     return NextResponse.json({ error: 'Failed to load favorites' }, { status: 500 });
   }
 }
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, isFavorited: true });
   } catch (error) {
-    logger.error('POST /api/favorites error:', error);
+    logger.error('POST /api/favorites error:', safeError(error));
     return NextResponse.json({ error: 'Failed to save favorite' }, { status: 500 });
   }
 }
@@ -198,7 +199,7 @@ export async function DELETE(request: NextRequest) {
     });
     return NextResponse.json({ success: true, isFavorited: false });
   } catch (error) {
-    logger.error('DELETE /api/favorites error:', error);
+    logger.error('DELETE /api/favorites error:', safeError(error));
     return NextResponse.json({ error: 'Failed to remove favorite' }, { status: 500 });
   }
 }

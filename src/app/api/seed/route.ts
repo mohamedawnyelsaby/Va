@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { productionSignals } from '@/lib/security/deployment';
 
 export async function POST(request: Request) {
@@ -260,7 +261,7 @@ export async function POST(request: Request) {
     });
 
   } catch (error) {
-    logger.error('❌ Seed error:', error);
+    logger.error('❌ Seed error:', safeError(error));
     return NextResponse.json(
       { 
         error: 'Seed failed', 

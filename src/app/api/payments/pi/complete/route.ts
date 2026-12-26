@@ -21,6 +21,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { getPayment, completePayment } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
@@ -185,7 +186,7 @@ export async function POST(request: NextRequest) {
       requestId,
     });
   } catch (error) {
-    logger.error(`[${requestId}] complete error:`, error);
+    logger.error(`[${requestId}] complete error:`, safeError(error));
     captureException(error instanceof Error ? error : new Error(String(error)), { requestId });
     return NextResponse.json({ error: 'Payment completion failed', requestId }, { status: 500 });
   }
