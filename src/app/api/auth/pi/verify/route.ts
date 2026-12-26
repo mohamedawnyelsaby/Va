@@ -19,6 +19,7 @@ import { captureException, captureMessage } from '@/lib/monitoring/sentry';
 // ============================================
 
 import { logger } from '@/lib/logger';
+import { hashId, safeError } from '@/lib/log-redact';
 import { checkRateLimit, getClientId } from '@/lib/rate-limit';
 import { issueSessionTokenForUser } from '@/lib/auth/session';
 
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
   const clientIp = getClientId(request);
 
   try {
-    logger.log(`[${requestId}] 🔐 Pi verification request from ${clientIp}`);
+    logger.log(`[${requestId}] 🔐 Pi verification request from ${hashId(clientIp)}`);
 
     // Parse and validate request body
     const body = await request.json().catch(() => null);
@@ -104,7 +105,7 @@ export async function POST(request: NextRequest) {
     // Check token cache for performance optimization
     const cached = getVerifiedToken(accessToken, uid);
     if (cached) {
-      logger.log(`[${requestId}] ⚡ Cache hit for ${uid}`);
+      logger.log(`[${requestId}] ⚡ Cache hit for ${hashId(uid)}`);
       const sessionToken = await sessionTokenForPiUid(cached.uid);
       return NextResponse.json(
         {
@@ -134,9 +135,9 @@ export async function POST(request: NextRequest) {
 
     // Critical security check: UID must match
     if (piUser.uid !== uid) {
-      logger.error(`[${requestId}] 🚨 SECURITY ALERT: UID mismatch! Expected: ${uid}, Got: ${piUser.uid}`);
+      logger.error(`[${requestId}] 🚨 SECURITY ALERT: UID mismatch! Expected: ${hashId(uid)}, Got: ${hashId(piUser.uid)}`);
       captureMessage(
-        `SECURITY ALERT: Pi UID mismatch - requestId=${requestId}, expected=${uid}, received=${piUser.uid}`,
+        `SECURITY ALERT: Pi UID mismatch - requestId=${requestId}, expected=${hashId(uid)}, received=${hashId(piUser.uid)}`,
         'error'
       );
       
@@ -271,7 +272,7 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     const duration = Date.now() - startTime;
-    logger.error(`[${requestId}] ❌ Verification failed after ${duration}ms:`, error);
+    logger.error(`[${requestId}] ❌ Verification failed after ${duration}ms:`, safeError(error));
     // A token Pi rejected (401) or Pi being down (503) are expected outcomes,
     // not application bugs: don't page Sentry for them.
     const code = error instanceof PiSignInError ? error.code : 'PiServerError';
@@ -296,7 +297,7 @@ export async function POST(request: NextRequest) {
         },
       });
     } catch (logError) {
-      logger.error(`[${requestId}] ❌ Failed to log error:`, logError);
+      logger.error(`[${requestId}] ❌ Failed to log error:`, safeError(logError));
     }
 
     if (code === 'PiVerifyFailed') {

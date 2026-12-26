@@ -6,6 +6,7 @@
 // via the ambient declaration in src/types/sentry-optional.d.ts, so no
 // ts-ignore/ts-expect-error suppression is needed here anymore.
 import type * as SentryType from '@sentry/nextjs';
+import { safeError } from '@/lib/log-redact';
 
 let Sentry: typeof SentryType | null = null;
 
@@ -44,7 +45,7 @@ export function captureException(error: Error, context?: Record<string, unknown>
     // eslint-disable-next-line no-console -- this IS the fallback error
     // reporter when Sentry isn't configured; suppressing it would mean
     // errors vanish silently instead of at least reaching server logs.
-    console.error('[Error]', error.message, context);
+    console.error('[Error]', safeError(error), context);
   }
 }
 

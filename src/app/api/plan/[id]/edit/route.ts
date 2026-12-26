@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { todayIn } from '@/lib/ai/travel-prompt';
 import { FAILURE_STATUS, generateAddedItem, generateDay, generateReplacementItem } from '@/lib/plan/generate';
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     });
   } catch (error) {
     logger.error('[plan/edit] could not read the trip');
-    logger.error(error);
+    logger.error(safeError(error));
     return NextResponse.json({ error: 'load_failed' }, { status: 500 });
   }
   if (!trip) {return NextResponse.json({ error: 'not_found' }, { status: 404 });}
@@ -211,7 +212,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     });
   } catch (error) {
     logger.error('[plan/edit] could not save the plan');
-    logger.error(error);
+    logger.error(safeError(error));
     return NextResponse.json({ error: 'save_failed' }, { status: 500 });
   }
 

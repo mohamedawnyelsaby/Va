@@ -1,5 +1,6 @@
 // src/app/api/user/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { safeError } from '@/lib/log-redact';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
 import { z } from 'zod';
@@ -89,7 +90,7 @@ export async function GET(_request: NextRequest) {
 
     return NextResponse.json(user);
   } catch (error) {
-    console.error('Get user error:', error);
+    console.error('Get user error:', safeError(error));
     return NextResponse.json({ error: 'Failed to fetch user' }, { status: 500 });
   }
 }
@@ -142,7 +143,7 @@ export async function PATCH(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }
-    console.error('Update user error:', error);
+    console.error('Update user error:', safeError(error));
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
   }
 }
@@ -190,7 +191,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'Account deleted successfully' });
   } catch (error) {
-    console.error('Delete user error:', error);
+    console.error('Delete user error:', safeError(error));
     return NextResponse.json({ error: 'Failed to delete account' }, { status: 500 });
   }
 }

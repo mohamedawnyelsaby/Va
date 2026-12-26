@@ -5,6 +5,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { clampInt } from '@/lib/api-utils';
 import { REAL_LISTING_WHERE } from '@/lib/catalog';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 
 // Mark as dynamic to prevent static generation
 export const dynamic = 'force-dynamic';
@@ -172,7 +173,7 @@ export async function GET(request: NextRequest) {
       catalogueOpen,
     });
   } catch (error) {
-    logger.error('Search API error:', error);
+    logger.error('Search API error:', safeError(error));
     return NextResponse.json(
       { error: 'Search failed' },
       { status: 500 }

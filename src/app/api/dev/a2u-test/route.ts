@@ -23,6 +23,7 @@ import { prisma } from '@/lib/db';
 import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { isPiTestnetDeployment } from '@/lib/security/deployment';
 import { sendA2UPayment } from '@/lib/pi-network/a2u';
 
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, ...result, amount: TEST_AMOUNT });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'A2U test failed';
-    logger.error('[a2u-test] failed:', message);
+    logger.error('[a2u-test] failed:', safeError(error));
     // This is a testnet-only diagnostic route, so surfacing the reason is
     // useful (it's what lets us debug without DevTools on a phone). It never
     // contains the seed — a2u.ts never puts it in an error.

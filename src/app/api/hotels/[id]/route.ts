@@ -5,6 +5,7 @@
 // input is validated; rating / reviewCount are no longer client-writable.
 
 import { NextRequest, NextResponse } from 'next/server';
+import { safeError } from '@/lib/log-redact';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
@@ -39,7 +40,7 @@ export async function GET(
 
     return NextResponse.json(hotel);
   } catch (error) {
-    console.error('Hotel detail error:', error);
+    console.error('Hotel detail error:', safeError(error));
     return NextResponse.json({ error: 'Failed to fetch hotel' }, { status: 500 });
   }
 }
@@ -83,7 +84,7 @@ export async function PATCH(
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message, field: error.errors[0].path.join('.') }, { status: 400 });
     }
-    console.error('Update hotel error:', error);
+    console.error('Update hotel error:', safeError(error));
     return NextResponse.json({ error: 'Failed to update hotel' }, { status: 500 });
   }
 }
@@ -108,7 +109,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: 'Hotel deleted successfully' });
   } catch (error) {
-    console.error('Delete hotel error:', error);
+    console.error('Delete hotel error:', safeError(error));
     return NextResponse.json({ error: 'Failed to delete hotel' }, { status: 500 });
   }
 }

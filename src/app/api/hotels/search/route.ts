@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   try {
     // Step 1: Get destination ID
-    logger.log(`🔍 Searching destination: ${destination}`);
+    logger.log('🔍 Searching destination');
     
     const destRes = await fetch(
       `https://${RAPIDAPI_HOST}/api/v1/hotels/searchDestination?query=${encodeURIComponent(destination)}`,
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
       source: 'booking.com',
     }));
 
-    logger.log(`✅ Found ${hotels.length} hotels in ${destination}`);
+    logger.log(`✅ Found ${hotels.length} hotels`);
 
     return NextResponse.json({
       success: true,

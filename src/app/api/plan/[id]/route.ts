@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { isShareToken, newShareToken } from '@/lib/plan/share';
 import { planDocumentSchema, type PlanDocument } from '@/lib/plan/schema';
@@ -64,7 +65,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ trip: updated });
   } catch (error) {
     logger.error('[plan/:id] could not update the trip');
-    logger.error(error);
+    logger.error(safeError(error));
     return NextResponse.json({ error: 'update_failed' }, { status: 500 });
   }
 }
@@ -91,7 +92,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ archived: true });
   } catch (error) {
     logger.error('[plan/:id] could not archive the trip');
-    logger.error(error);
+    logger.error(safeError(error));
     return NextResponse.json({ error: 'archive_failed' }, { status: 500 });
   }
 }

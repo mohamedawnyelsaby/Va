@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     // FIX: this used to echo `String(error)` — raw internal error text
     // (database errors, stack info) — straight back to any anonymous
     // caller. Now logged server-side only, generic message to the client.
-    logger.error('Attraction detail error:', error);
+    logger.error('Attraction detail error:', safeError(error));
     return NextResponse.json({ error: 'Failed to fetch attraction' }, { status: 500 });
   }
 }

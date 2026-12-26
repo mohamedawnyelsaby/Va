@@ -11,6 +11,7 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { logger } from '@/lib/logger';
+import { hashId, safeError } from '@/lib/log-redact';
 import { NextResponse } from 'next/server';
 
 export type RateLimitTier =
@@ -149,7 +150,8 @@ export async function checkRateLimit(
   /** Overrides the default per-IP key (e.g. a normalised email address). */
   key?: string
 ): Promise<NextResponse | null> {
-  const identifier = `${tier}:${key ?? getClientId(request)}`;
+  const rawKey = key ?? getClientId(request);
+  const identifier = `${tier}:${rawKey}`;
   const [max, windowSec] = TIER_CONFIG[tier];
 
   let result: { success: boolean; limit: number; remaining: number; reset: number };
@@ -159,12 +161,12 @@ export async function checkRateLimit(
       : memoryLimit(identifier, max, windowSec);
   } catch (error) {
     // Redis outage must not take the app down: fall back to memory.
-    logger.error('[rate-limit] backend error, using in-memory fallback:', error);
+    logger.error('[rate-limit] backend error, using in-memory fallback:', safeError(error));
     result = memoryLimit(identifier, max, windowSec);
   }
 
   if (!result.success) {
-    logger.warn(`🚫 Rate limit exceeded: ${identifier}`);
+    logger.warn(`🚫 Rate limit exceeded: ${tier}:${hashId(rawKey)}`);
     return NextResponse.json(
       { error: 'Too many requests. Please try again shortly.' },
       {

@@ -19,6 +19,7 @@ import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
       { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
     );
   } catch (error) {
-    console.error('Sign out everywhere error:', error);
+    console.error('Sign out everywhere error:', safeError(error));
     return NextResponse.json({ error: 'Failed to sign out everywhere' }, { status: 500 });
   }
 }

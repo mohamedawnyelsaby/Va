@@ -22,6 +22,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { toPiAmount } from '@/lib/pricing';
 import { checkInIsTooOld } from '@/lib/api-utils';
@@ -196,7 +197,7 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
-    console.error('Create Pi payment error:', error);
+    console.error('Create Pi payment error:', safeError(error));
     return NextResponse.json({ error: 'Failed to create payment' }, { status: 500 });
   }
 }

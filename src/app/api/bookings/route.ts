@@ -22,6 +22,7 @@ import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { parsePagination, checkInIsTooOld } from '@/lib/api-utils';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { sendRefundRequestEmail } from '@/lib/email/notifications';
 import { transitionPayment } from '@/lib/payments/state-machine';
@@ -100,7 +101,7 @@ export async function GET(request: NextRequest) {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
-    console.error('Get bookings error:', error);
+    console.error('Get bookings error:', safeError(error));
     return NextResponse.json({ error: 'Failed to fetch bookings' }, { status: 500 });
   }
 }
@@ -342,7 +343,7 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
-    console.error('Create booking error:', error);
+    console.error('Create booking error:', safeError(error));
     return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 });
   }
 }
@@ -520,7 +521,7 @@ export async function PATCH(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
     }
-    logger.error('Cancel/refund booking error:', error);
+    logger.error('Cancel/refund booking error:', safeError(error));
     captureException(error instanceof Error ? error : new Error(String(error)), { context: 'bookings PATCH' });
     return NextResponse.json({ error: 'Failed to cancel booking' }, { status: 500 });
   }

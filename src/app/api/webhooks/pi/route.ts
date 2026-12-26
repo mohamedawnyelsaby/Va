@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { verifyPiSignature } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
 import { transitionPayment } from '@/lib/payments/state-machine';
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, requestId, processingTime: duration, result });
   } catch (error) {
-    logger.error(`[${requestId}] ❌ Webhook error:`, error);
+    logger.error(`[${requestId}] ❌ Webhook error:`, safeError(error));
     return NextResponse.json({ error: 'Internal error', requestId }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import sgMail from '@sendgrid/mail';
 
 import { logger } from '@/lib/logger';
+import { safeError } from '@/lib/log-redact';
 import { SUPPORT_EMAIL } from '@/lib/contact';
 
 /** Escapes text before it is placed inside an HTML email (names, hotel names, ids are user-controlled). */
@@ -37,16 +38,16 @@ function baseTemplate(content: string): string {
   </div></body></html>`;
 }
 
-async function sendEmail(to: string, subject: string, html: string): Promise<void> {
+async function sendEmail(to: string, subject: string, html: string, type: string): Promise<void> {
   if (!process.env.SENDGRID_API_KEY) {
-    logger.warn('⚠️ SENDGRID_API_KEY not set — email skipped:', subject);
+    logger.warn('⚠️ SENDGRID_API_KEY not set — email skipped:', type);
     return;
   }
   try {
     await sgMail.send({ to, from: FROM_EMAIL, subject, html });
-    logger.log('✅ Email sent:', subject, '→', to);
+    logger.log('✅ Email sent:', type);
   } catch (error) {
-    logger.error('❌ Email failed:', subject, error);
+    logger.error('❌ Email failed:', type, safeError(error));
   }
 }
 
@@ -69,7 +70,7 @@ export async function sendBookingConfirmation(
     </p>
     <p>Thank you for choosing Va Travel! 🌍</p>
   `);
-  await sendEmail(to, 'Pi Payment Received — Va Travel', html);
+  await sendEmail(to, 'Pi Payment Received — Va Travel', html, 'booking_confirmation');
 }
 
 export async function sendPaymentConfirmation(
@@ -84,7 +85,7 @@ export async function sendPaymentConfirmation(
     </div>
     <p>Your Pi payment was processed successfully on the blockchain.</p>
   `);
-  await sendEmail(to, '💳 Payment Confirmed — Va Travel', html);
+  await sendEmail(to, '💳 Payment Confirmed — Va Travel', html, 'payment_confirmation');
 }
 
 export async function sendWelcomeEmail(to: string, userName: string): Promise<void> {
@@ -100,7 +101,7 @@ export async function sendWelcomeEmail(to: string, userName: string): Promise<vo
       <a href="https://va-pied.vercel.app" class="btn">Start Exploring 🚀</a>
     </p>
   `);
-  await sendEmail(to, '🌍 Welcome to Va Travel!', html);
+  await sendEmail(to, '🌍 Welcome to Va Travel!', html, 'welcome');
 }
 
 export async function sendBookingCancellation(
@@ -112,7 +113,7 @@ export async function sendBookingCancellation(
     <p>Your booking record <strong>${escapeHtml(bookingId.slice(0, 8))}...</strong> was cancelled in Va Travel.</p>
     <p>This email does not confirm a refund. For help with an existing payment or refund request, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
   `);
-  await sendEmail(to, 'Booking Cancelled — Va Travel', html);
+  await sendEmail(to, 'Booking Cancelled — Va Travel', html, 'booking_cancellation');
 }
 
 /**
@@ -146,7 +147,7 @@ export async function sendRefundRequestEmail(
     </table>
     <p>This needs to be refunded manually from the Pi Wallet app — there is no automated refund path configured yet.</p>
   `);
-  await sendEmail(adminEmail, `Refund requested — ${details.bookingCode}`, html);
+  await sendEmail(adminEmail, `Refund requested — ${details.bookingCode}`, html, 'refund_request');
 }
 
 export async function sendPasswordResetEmail(
@@ -161,7 +162,7 @@ export async function sendPasswordResetEmail(
     </p>
     <p style="font-size:13px;color:#6b7280">If you didn't request this, you can safely ignore this email — your password will not be changed.</p>
   `);
-  await sendEmail(to, 'Reset your Va Travel password', html);
+  await sendEmail(to, 'Reset your Va Travel password', html, 'password_reset');
 }
 
 const notifications = {
