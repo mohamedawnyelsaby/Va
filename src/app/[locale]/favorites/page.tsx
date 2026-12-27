@@ -10,6 +10,13 @@
 // hotel, get a "Saved to favorites" toast, and never see it again here.
 // Now backed by the real /api/favorites endpoint (the Favorite table),
 // the same one those heart buttons now use.
+//
+// F13: a failed load used to fall into `catch { setItems([]) }`, so a network
+// error or a 5xx rendered the same "No saved places yet" screen as a genuinely
+// empty account — a false statement about the user's own data. A failed GET is
+// now its own error state: the shared LoadError the other account pages use,
+// with the same copy and a retry that re-fetches. Only a real, empty 200 says
+// the list is empty.
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -18,6 +25,7 @@ import { useSession } from 'next-auth/react';
 import styles from './page.module.css';
 import { t } from '@/lib/i18n/translations';
 import { formatCurrency } from '@/lib/utils';
+import { LoadError } from '@/components/account/AccountStates';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -56,6 +64,7 @@ export default function FavoritesPage({ params }: Props) {
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const fetchFavorites = useCallback(async () => {
     if (status !== 'authenticated') {
@@ -63,12 +72,19 @@ export default function FavoritesPage({ params }: Props) {
       return;
     }
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await fetch('/api/favorites?limit=50');
+      // res.ok was never read here: a 4xx/5xx body fell through to
+      // `data.favorites || []`, so a failed load looked like an empty account.
+      if (!res.ok) {
+        setLoadError(true);
+        return;
+      }
       const data = await res.json();
       setItems(data.favorites || []);
     } catch {
-      setItems([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -132,6 +148,15 @@ export default function FavoritesPage({ params }: Props) {
             <Link href={`/${locale}/auth/signin?callbackUrl=${encodeURIComponent(`/${locale}/favorites`)}`} className={styles.emptyBtn}>
               {ar ? 'تسجيل الدخول' : 'Sign In'}
             </Link>
+          </div>
+        ) : loadError ? (
+          <div style={{ gridColumn: '1 / -1' }}>
+            <LoadError
+              title={tr.account.loadErrorTitle}
+              desc={tr.account.loadErrorDesc}
+              retryLabel={tr.account.retry}
+              onRetry={() => { void fetchFavorites(); }}
+            />
           </div>
         ) : items.length === 0 ? (
           <div className={styles.emptyState}>
