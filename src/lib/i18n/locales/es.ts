@@ -153,6 +153,7 @@ export const es: Translations = {
     emptySub: 'Toca ❤️ en cualquier destino de la página principal para guardarlo aquí',
     emptyBtn: 'Explorar destinos',
     removeSaved: 'Quitar de guardados',
+    detailUnavailable: 'No disponible por ahora',
   },
   phase2: {
     packTitle: 'Lista de Equipaje con IA',

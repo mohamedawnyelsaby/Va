@@ -153,6 +153,7 @@ export const de: Translations = {
     emptySub: 'Tippe auf ❤️ bei einem Reiseziel auf der Startseite, um es hier zu speichern',
     emptyBtn: 'Reiseziele entdecken',
     removeSaved: 'Aus Favoriten entfernen',
+    detailUnavailable: 'Derzeit nicht verfügbar',
   },
   phase2: {
     packTitle: 'KI-Packliste',

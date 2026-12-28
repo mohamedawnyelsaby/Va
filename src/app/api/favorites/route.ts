@@ -23,6 +23,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { clampInt } from '@/lib/api-utils';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
+import { isDetailPageAvailable, rowIsRealListing, type DetailItemType } from '@/lib/detail-availability';
 
 const ITEM_TYPES = ['hotel', 'attraction', 'restaurant'] as const;
 type ItemType = (typeof ITEM_TYPES)[number];
@@ -64,9 +65,12 @@ export async function GET(request: NextRequest) {
     const page = clampInt(searchParams.get('page'), 1, 1, 10_000);
     const limit = clampInt(searchParams.get('limit'), 20, 1, 50);
 
+    // supplier/externalRef are selected so the card can say whether the item's
+    // detail page can render at all (see detailAvailable below). They are
+    // never sent to the client.
     const favoriteInclude = {
-      hotel: { select: { id: true, name: true, city: true, country: true, thumbnail: true, pricePerNight: true, currency: true, rating: true } },
-      attraction: { select: { id: true, name: true, city: true, country: true, thumbnail: true, ticketPrice: true, currency: true, rating: true } },
+      hotel: { select: { id: true, name: true, city: true, country: true, thumbnail: true, pricePerNight: true, currency: true, rating: true, supplier: true, externalRef: true } },
+      attraction: { select: { id: true, name: true, city: true, country: true, thumbnail: true, ticketPrice: true, currency: true, rating: true, supplier: true, externalRef: true } },
       restaurant: { select: { id: true, name: true, city: true, country: true, thumbnail: true, priceRange: true, rating: true } },
     } satisfies Prisma.FavoriteInclude;
 
@@ -113,6 +117,14 @@ export async function GET(request: NextRequest) {
             : null,
           currency: catalogueOpen && 'currency' in item ? item.currency : null,
           priceRange: catalogueOpen && 'priceRange' in item ? item.priceRange : null,
+          // Whether /[locale]/<vertical>/<id> would render this item or answer
+          // 404. The card uses it to decide between a link and the plain
+          // "not available" state, so a saved place never taps through to a
+          // dead page. See src/lib/detail-availability.ts.
+          detailAvailable: isDetailPageAvailable(f.itemType as DetailItemType, {
+            catalogueOpen,
+            realListing: rowIsRealListing(item),
+          }),
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);

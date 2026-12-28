@@ -153,6 +153,7 @@ export const ja: Translations = {
     emptySub: 'ホーム画面の目的地で ❤️ をタップすると、ここに保存されます',
     emptyBtn: '目的地を探す',
     removeSaved: '保存済みから削除',
+    detailUnavailable: '現在ご利用いただけません',
   },
   phase2: {
     packTitle: 'AI持ち物リスト',

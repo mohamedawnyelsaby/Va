@@ -153,6 +153,7 @@ export const zh: Translations = {
     emptySub: '在首页任意目的地上点击 ❤️ 即可保存到这里',
     emptyBtn: '探索目的地',
     removeSaved: '从收藏中移除',
+    detailUnavailable: '暂时不可用',
   },
   phase2: {
     packTitle: 'AI打包清单',

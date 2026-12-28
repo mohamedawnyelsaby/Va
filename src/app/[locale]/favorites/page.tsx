@@ -43,6 +43,12 @@ interface FavoriteItem {
   price?: number | null;
   currency?: string | null;
   priceRange?: string | null;
+  /**
+   * Whether the item's detail page can render. False means the card must not
+   * be a link: /[locale]/<vertical>/<id> would answer 404. The route decides
+   * this (src/lib/detail-availability.ts).
+   */
+  detailAvailable?: boolean;
 }
 
 const isAr = (locale: string) => locale === 'ar';
@@ -170,24 +176,13 @@ export default function FavoritesPage({ params }: Props) {
             </Link>
           </div>
         ) : (
-          items.map((item) => (
-            <div key={item.favoriteId} className={styles.dc}>
-              {item.thumbnail ? (
-                <Image src={item.thumbnail} alt={item.name} fill sizes="(max-width: 768px) 50vw, 300px" loading="lazy" />
-              ) : (
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', background: 'var(--bg-subtle, #1a1a2e)' }}>
-                  {item.itemType === 'hotel' ? '🏨' : item.itemType === 'restaurant' ? '🍽️' : '🎟️'}
-                </div>
-              )}
-              <button
-                className={styles.wbtn}
-                onClick={() => remove(item)}
-                disabled={removingId === item.favoriteId}
-                aria-label={f.removeSaved}
-              >
-                ❤️
-              </button>
-              <Link href={`/${locale}/${ITEM_PATH[item.itemType]}/${item.itemId}`} className={styles.di} style={{ textDecoration: 'none', color: 'inherit' }}>
+          items.map((item) => {
+            // A card whose detail page answers 404 is not a link. Tapping it
+            // used to take the user straight to a dead page; it says why
+            // instead, and the heart above it still removes the item.
+            const unavailable = item.detailAvailable === false;
+            const body = (
+              <>
                 <div className={styles.dn}>{item.name}</div>
                 <div className={styles.dc2}>{item.city}{item.country ? `, ${item.country}` : ''}</div>
                 {item.price !== null && item.price !== undefined ? (
@@ -196,9 +191,38 @@ export default function FavoritesPage({ params }: Props) {
                     {item.itemType === 'hotel' ? tr.home.perNight : ''}
                   </div>
                 ) : null}
-              </Link>
-            </div>
-          ))
+                {unavailable && <div className={styles.dna}>{f.detailUnavailable}</div>}
+              </>
+            );
+            return (
+              <div key={item.favoriteId} className={`${styles.dc} ${unavailable ? styles.dcOff : ''}`}>
+                {item.thumbnail ? (
+                  <Image src={item.thumbnail} alt={item.name} fill sizes="(max-width: 768px) 50vw, 300px" loading="lazy" />
+                ) : (
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', background: 'var(--bg-subtle, #1a1a2e)' }}>
+                    {item.itemType === 'hotel' ? '🏨' : item.itemType === 'restaurant' ? '🍽️' : '🎟️'}
+                  </div>
+                )}
+                <button
+                  className={styles.wbtn}
+                  onClick={() => remove(item)}
+                  disabled={removingId === item.favoriteId}
+                  aria-label={f.removeSaved}
+                >
+                  ❤️
+                </button>
+                {unavailable ? (
+                  <div className={styles.di} style={{ color: 'inherit' }}>
+                    {body}
+                  </div>
+                ) : (
+                  <Link href={`/${locale}/${ITEM_PATH[item.itemType]}/${item.itemId}`} className={styles.di} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    {body}
+                  </Link>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </div>
