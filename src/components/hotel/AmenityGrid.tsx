@@ -20,7 +20,7 @@ export function AmenityGrid({ amenities }: { amenities: string[] }) {
             }}
           >
             <Icon size={16} color="var(--vg-gold)" aria-hidden style={{ flexShrink: 0 }} />
-            <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-2)', lineHeight: 1.3 }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-2)', lineHeight: 1.3 }}>
               {name}
             </span>
           </div>

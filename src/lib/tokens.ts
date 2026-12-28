@@ -95,7 +95,7 @@ export const cardBase: React.CSSProperties = {
 
 /** Large stat/number display */
 export const statNum: React.CSSProperties = {
-  fontFamily:    'var(--font-cormorant)',
+  fontFamily:    'var(--font-display)',
   fontWeight:    300,
   color:         'var(--vg-gold)',
   lineHeight:    0.92,

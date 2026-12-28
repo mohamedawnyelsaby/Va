@@ -21,7 +21,7 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', marginBottom: '1rem' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '480px', margin: '0 auto' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '480px', margin: '0 auto' }}>
           {copy.intro}
         </p>
       </div>
@@ -31,14 +31,14 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
           {copy.faqs.map(faq => (
             <div key={faq.q} style={{ background: 'var(--vg-bg-card)', padding: '1.5rem 2rem' }}>
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.6rem' }}>{faq.q}</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{faq.a}</p>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.6rem' }}>{faq.q}</div>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{faq.a}</p>
             </div>
           ))}
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '3rem', padding: '2rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)' }}>
-          <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.86rem', color: 'var(--vg-text-2)', marginBottom: '1rem' }}>
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.86rem', color: 'var(--vg-text-2)', marginBottom: '1rem' }}>
             {copy.stillNeedHelp}
           </div>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="vg-btn-primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>

@@ -30,7 +30,7 @@ export default async function CookiesPage({ params }: { params: Promise<{ locale
         </h1>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {copy.paragraphs.map((text, index) => (
-            <p key={index} style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8, margin: 0, paddingInlineStart: '1rem', borderInlineStart: '2px solid var(--vg-gold-border)' }}>
+            <p key={index} style={{ fontFamily: 'var(--font-ui)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8, margin: 0, paddingInlineStart: '1rem', borderInlineStart: '2px solid var(--vg-gold-border)' }}>
               {text}
             </p>
           ))}

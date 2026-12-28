@@ -57,7 +57,7 @@ export default function RestaurantDetailPage() {
   if (error || !restaurant) {return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>Not Found</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>Not Found</div>
         <Link href={`/${locale}/restaurants`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← Restaurants</Link>
       </div>
     </div>
@@ -128,13 +128,13 @@ export default function RestaurantDetailPage() {
                   <Utensils size={9} /> {cuisine[0]}
                 </div>
               )}
-              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.6rem' }}>
+              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.6rem' }}>
                 {restaurant.name}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <MapPin size={13} color={onMediaMuted} />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: onMediaMuted }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: onMediaMuted }}>
                     {restaurant.city}, {restaurant.country}
                   </span>
                 </div>
@@ -143,7 +143,7 @@ export default function RestaurantDetailPage() {
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: 'var(--vg-gold)' }}>
                     {restaurant.rating?.toFixed(1)}
                   </span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: onMediaFaint }}>
                     ({restaurant.reviewCount || 0})
                   </span>
                 </div>
@@ -177,7 +177,7 @@ export default function RestaurantDetailPage() {
         <div>
           <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '2rem', marginBottom: '1px' }}>
             <div className="vg-overline" style={{ marginBottom: '1rem' }}>About</div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
               {restaurant.description || 'No description available.'}
             </p>
           </div>
@@ -191,7 +191,7 @@ export default function RestaurantDetailPage() {
                 </div>
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {cuisine.map((c: string) => (
-                    <span key={c} style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)', padding: '0.25rem 0.7rem' }}>
+                    <span key={c} style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)', padding: '0.25rem 0.7rem' }}>
                       {c}
                     </span>
                   ))}
@@ -203,7 +203,7 @@ export default function RestaurantDetailPage() {
                 <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-text-3)', marginBottom: '0.4rem' }}>
                   Opening Hours
                 </div>
-                <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)' }}>
+                <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)' }}>
                   {typeof restaurant.openingHours === 'string' ? restaurant.openingHours : JSON.stringify(restaurant.openingHours)}
                 </div>
               </div>
@@ -215,7 +215,7 @@ export default function RestaurantDetailPage() {
                 </div>
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                   {restaurant.features.map((f: string) => (
-                    <span key={f} style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-gold)', background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '0.2rem 0.6rem' }}>
+                    <span key={f} style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-gold)', background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '0.2rem 0.6rem' }}>
                       {f}
                     </span>
                   ))}
@@ -237,7 +237,7 @@ export default function RestaurantDetailPage() {
 
               {restaurant.reservationRequired !== undefined && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.8rem' }}>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                     Reservation
                   </span>
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: restaurant.reservationRequired ? 'var(--vg-gold)' : 'var(--green)' }}>
@@ -248,10 +248,10 @@ export default function RestaurantDetailPage() {
 
               {restaurant.dressCode && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.8rem' }}>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                     Dress Code
                   </span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>
                     {restaurant.dressCode}
                   </span>
                 </div>
@@ -263,7 +263,7 @@ export default function RestaurantDetailPage() {
                 Reserve a Table
               </button>
 
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem' }}>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem' }}>
                 Reservation requests are confirmed by the restaurant
               </p>
 

@@ -86,7 +86,7 @@ export function ListingMedia({ src, alt, variant = 'card', sizes, className, ima
             {note && (
               <span
                 style={{
-                  fontFamily: 'var(--font-dm-sans)',
+                  fontFamily: 'var(--font-ui)',
                   fontSize: VG.font.small,
                   color: 'var(--vg-text-3)',
                   textAlign: 'center',

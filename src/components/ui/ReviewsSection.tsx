@@ -49,7 +49,7 @@ function formatMonth(iso: string, locale: string): string {
 /** Presentational part: no data fetching, so every state can be rendered and tested. */
 export function ReviewsView({ label, state, reviews, total, emptyHint, locale, onWrite, onRetry }: ViewProps) {
   const c = t(locale).reviews;
-  const muted = { fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' } as const;
+  const muted = { fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' } as const;
   return (
     <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', borderTop: 'none', padding: '2rem', marginBottom: '1px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
@@ -73,7 +73,7 @@ export function ReviewsView({ label, state, reviews, total, emptyHint, locale, o
 
       {state === 'ready' && reviews.length === 0 && (
         <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-          <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{c.empty}</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{c.empty}</div>
           <p style={{ ...muted, margin: 0 }}>{emptyHint}</p>
         </div>
       )}
@@ -90,7 +90,7 @@ export function ReviewsView({ label, state, reviews, total, emptyHint, locale, o
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.6rem' }}>
               <div>
-                <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.25rem' }}>
+                <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.25rem' }}>
                   {review.user?.name || c.guest}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -109,9 +109,9 @@ export function ReviewsView({ label, state, reviews, total, emptyHint, locale, o
               <div style={{ ...monoLabel, flexShrink: 0 }}>{formatMonth(review.createdAt, locale)}</div>
             </div>
             {review.title && (
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.05rem', color: 'var(--vg-text)', marginBottom: '0.4rem' }}>{review.title}</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', color: 'var(--vg-text)', marginBottom: '0.4rem' }}>{review.title}</div>
             )}
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{review.comment}</p>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{review.comment}</p>
           </div>
         ))}
     </div>

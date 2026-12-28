@@ -31,7 +31,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <h1 className="vg-display" style={{ fontSize: 'clamp(2.5rem,6vw,5rem)', marginBottom: '1.5rem' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', maxWidth: '640px', margin: '0 auto', lineHeight: 1.8 }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)', maxWidth: '640px', margin: '0 auto', lineHeight: 1.8 }}>
           {copy.intro}
         </p>
       </div>
@@ -51,7 +51,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <div className="vg-stat-num" style={{ fontSize: '2.5rem', marginBottom: '0.4rem' }}>{item.num}</div>
             {/* FIX: 0.48rem → VG.font.micro (0.65rem) */}
             <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.wide, textTransform: 'uppercase', color: 'var(--vg-text-3)', marginBottom: '0.7rem' }}>{item.label}</div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', lineHeight: 1.6, margin: 0 }}>{item.desc}</p>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', lineHeight: 1.6, margin: 0 }}>{item.desc}</p>
           </div>
         ))}
       </div>
@@ -62,8 +62,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
           {copy.values.map(v => (
             <div key={v.title} className="vg-feat" style={{ flexDirection: 'column', gap: '0.6rem', padding: '1.8rem' }}>
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{v.title}</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{v.desc}</p>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{v.title}</div>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{v.desc}</p>
             </div>
           ))}
         </div>

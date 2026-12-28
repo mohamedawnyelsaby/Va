@@ -59,7 +59,7 @@ export function RecentlyViewed({ locale, exclude }: RecentlyViewedProps) {
                 </div>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1rem', fontWeight: 300, color: 'var(--vg-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '0.2rem' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 300, color: 'var(--vg-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '0.2rem' }}>
                   {item.name}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -72,14 +72,14 @@ export function RecentlyViewed({ locale, exclude }: RecentlyViewedProps) {
                   )}
                 </div>
                 {!available && (
-                  <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.62rem', color: 'var(--vg-text-3)', marginTop: '0.25rem' }}>
+                  <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.62rem', color: 'var(--vg-text-3)', marginTop: '0.25rem' }}>
                     {unavailableCopy}
                   </div>
                 )}
               </div>
               {item.price !== null && item.price !== undefined && item.price > 0 && (
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '0.95rem', fontWeight: 300, color: 'var(--vg-gold)' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', fontWeight: 300, color: 'var(--vg-gold)' }}>
                     {formatCurrency(item.price, item.currency ?? undefined)}
                   </div>
                   <div style={{ ...monoLabel, fontSize: '0.5rem' }}>/ night</div>

@@ -67,7 +67,7 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
           <div>
             <Link href={`/${locale}`} style={{ textDecoration: 'none' }}>
               <div style={{
-                fontFamily:   'var(--font-cormorant)',
+                fontFamily:   'var(--font-display)',
                 fontSize:     '1.6rem',
                 fontWeight:   300,
                 color:        'var(--vg-text)',
@@ -78,7 +78,7 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
             </Link>
 
             <p style={{
-              fontFamily:   'var(--font-dm-sans)',
+              fontFamily:   'var(--font-ui)',
               fontSize:     VG.font.small,
               color:        'var(--vg-text-2)',
               lineHeight:   1.7,
@@ -114,7 +114,7 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
                   style={{
                     display:        'block',
                     marginBottom:   '0.65rem',
-                    fontFamily:     'var(--font-dm-sans)',
+                    fontFamily:     'var(--font-ui)',
                     fontSize:       VG.font.small,
                     color:          'var(--vg-text-2)',
                     textDecoration: 'none',
@@ -171,7 +171,7 @@ export function Footer({ locale, isRTL = false }: { locale: string; isRTL?: bool
             suggestion that the app is endorsed or sponsored by Pi. */}
         <p style={{
           margin:          '0.9rem 0 0',
-          fontFamily:      'var(--font-dm-sans)',
+          fontFamily:      'var(--font-ui)',
           fontSize:        VG.font.micro,
           color:           'var(--vg-text-3)',
           lineHeight:      1.6,

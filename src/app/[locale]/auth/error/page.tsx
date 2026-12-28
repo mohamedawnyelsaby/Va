@@ -12,10 +12,10 @@ export default async function AuthErrorPage({ params, searchParams }: {
   const failure = readPiSignInFailure(error);
   return (
     <div style={{ minHeight: '70dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '6rem 1.5rem', textAlign: 'center' }}>
-      <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, margin: 0 }}>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 300, margin: 0 }}>
         {copy.title}
       </h1>
-      <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.85rem', color: 'var(--vg-text-3)', maxWidth: 420, margin: 0 }}>
+      <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.85rem', color: 'var(--vg-text-3)', maxWidth: 420, margin: 0 }}>
         {copy.failure[failure]}
       </p>
       <Link href={'/' + locale + '/auth/signin'} className="vg-btn-primary" style={{ textDecoration: 'none', marginTop: '0.5rem' }}>

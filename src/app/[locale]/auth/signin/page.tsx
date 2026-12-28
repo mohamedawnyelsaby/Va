@@ -269,7 +269,7 @@ export default function SignInPage() {
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
           <Link href={`/${locale}`} style={{ textDecoration: 'none' }}>
             <div style={{
-              fontFamily: 'var(--font-cormorant)', fontSize: '2rem',
+              fontFamily: 'var(--font-display)', fontSize: '2rem',
               fontWeight: 300, color: 'var(--vg-text)',
             }}>
               Va<em style={{ color: 'var(--vg-gold)', fontStyle: 'italic' }}> Travel</em>
@@ -319,7 +319,7 @@ export default function SignInPage() {
                 cursor: isPiLoading || isSdkInitializing ? 'not-allowed' : 'pointer',
                 color: 'var(--vg-gold)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                fontFamily: 'var(--font-dm-sans)', fontSize: '0.83rem',
+                fontFamily: 'var(--font-ui)', fontSize: '0.83rem',
                 transition: 'background 0.2s',
               }}
               onMouseEnter={e => { if (!isPiLoading && !isSdkInitializing) {(e.currentTarget as HTMLButtonElement).style.background = 'rgba(201,162,39,0.2)';} }}

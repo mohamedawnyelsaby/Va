@@ -49,7 +49,7 @@ const iconStyle: React.CSSProperties = {
 };
 
 const titleStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-cormorant)',
+  fontFamily: 'var(--font-display)',
   fontSize: '1.7rem',
   fontWeight: 300,
   color: 'var(--vg-text)',
@@ -57,7 +57,7 @@ const titleStyle: React.CSSProperties = {
 };
 
 const descStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-dm-sans)',
+  fontFamily: 'var(--font-ui)',
   fontSize: VG.font.small,
   color: 'var(--vg-text-2)',
   lineHeight: 1.7,

@@ -87,8 +87,8 @@ function Spinner({ label }: { label: string }) {
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.6rem 0', borderBottom: '1px solid var(--vg-border)' }}>
-      <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-3)', flexShrink: 0 }}>{label}</span>
-      <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', textAlign: 'end', minWidth: 0, overflowWrap: 'anywhere' }}>{value}</span>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-3)', flexShrink: 0 }}>{label}</span>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', textAlign: 'end', minWidth: 0, overflowWrap: 'anywhere' }}>{value}</span>
     </div>
   );
 }
@@ -195,8 +195,8 @@ export default function BookingPage() {
           <div style={{ width: '48px', height: '48px', border: '1px solid rgba(239,68,68,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: 'var(--red)' }}>
             <AlertCircle size={22} />
           </div>
-          <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.75rem' }}>{w.errorTitle}</div>
-          <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', marginBottom: '2rem', lineHeight: 1.7 }}>{error}</p>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.75rem' }}>{w.errorTitle}</div>
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', marginBottom: '2rem', lineHeight: 1.7 }}>{error}</p>
           <button onClick={() => router.push(`/${locale}/hotels`)} className="vg-btn-primary" style={{ width: '100%', justifyContent: 'center', minHeight: '48px' }}>{w.backToHotels}</button>
         </div>
       </div>
@@ -245,8 +245,8 @@ export default function BookingPage() {
                 <MapPin size={13} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)', overflowWrap: 'anywhere' }}>{hotel.name}</div>
-                <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)', overflowWrap: 'anywhere' }}>{hotel.name}</div>
+                <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
                   {hotel.cityRelation?.name || hotel.city}, {hotel.cityRelation?.country || hotel.country}
                 </div>
               </div>
@@ -262,18 +262,18 @@ export default function BookingPage() {
             {/* Price */}
             <div style={{ background: 'var(--vg-bg-surface)', padding: '1.2rem', marginTop: '1.2rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
-                <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-3)' }}>
+                <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-3)' }}>
                   {formatCurrency(perNight, booking.currency)} × {w.nights(nights)} × {w.roomsN(rooms)}
                 </span>
-                <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-2)', flexShrink: 0 }}>
+                <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-2)', flexShrink: 0 }}>
                   {formatCurrency(subtotal, booking.currency)}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
-                <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-3)' }}>
+                <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-3)' }}>
                   {w.service}{feePct ? ` (${feePct}%)` : ''}
                 </span>
-                <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-2)', flexShrink: 0 }}>
+                <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-2)', flexShrink: 0 }}>
                   {formatCurrency(fee, booking.currency)}
                 </span>
               </div>

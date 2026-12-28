@@ -109,7 +109,7 @@ function Stepper({ label, icon, value, min, max, onChange, decreaseLabel, increa
         <button type="button" aria-label={decreaseLabel.replace('{label}', label)} disabled={value <= min}
           onClick={() => onChange(value - 1)} style={{ ...btn, opacity: value <= min ? 0.35 : 1, cursor: value <= min ? 'not-allowed' : 'pointer' }}>−</button>
         <div aria-live="polite" aria-label={valueLabel.replace('{label}', label).replace('{value}', String(value))}
-          style={{ flex: 1, minWidth: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-dm-sans)', fontSize: '1rem', color: 'var(--vg-text)' }}>
+          style={{ flex: 1, minWidth: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)', fontSize: '1rem', color: 'var(--vg-text)' }}>
           {value}
         </div>
         <button type="button" aria-label={increaseLabel.replace('{label}', label)} disabled={value >= max}
@@ -326,7 +326,7 @@ export default function HotelDetailPage() {
   if (catalogueClosed) {return (
     <div dir={locale === 'ar' ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6rem 1.5rem 2rem', textAlign: 'center' }}>
       <div role="status" aria-live="polite" style={{ maxWidth: '520px' }}>
-        <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '1rem' }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '1rem' }}>
           {c.closedTitle}
         </h1>
         <p style={{ color: 'var(--vg-text-2)', lineHeight: 1.7, marginBottom: '1.5rem' }}>
@@ -341,7 +341,7 @@ export default function HotelDetailPage() {
   if (!hotel) {return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>{c.notFoundTitle}</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>{c.notFoundTitle}</div>
         <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← {c.backToHotels}</Link>
       </div>
     </div>
@@ -442,20 +442,20 @@ export default function HotelDetailPage() {
                   <span key={s} aria-hidden style={{ color: onMediaGold, fontSize: '0.8rem' }}>★</span>
                 ))}
               </div>
-              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.5rem' }}>
+              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.5rem' }}>
                 {hotel.name}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <MapPin size={13} color={onMediaMuted} />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaMuted }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: onMediaMuted }}>
                     {hotel.cityRelation?.name || hotel.city}, {hotel.cityRelation?.country || hotel.country}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Star size={13} style={{ color: onMediaGold, fill: onMediaGold }} />
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: onMediaGold }}>{hotel.rating?.toFixed(1)}</span>
-                  <span dir="ltr" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint, unicodeBidi: 'isolate' }}>{c.reviewsCountTemplate.replace('{count}', String(hotel.reviewCount))}</span>
+                  <span dir="ltr" style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: onMediaFaint, unicodeBidi: 'isolate' }}>{c.reviewsCountTemplate.replace('{count}', String(hotel.reviewCount))}</span>
                 </div>
               </div>
             </div>
@@ -473,7 +473,7 @@ export default function HotelDetailPage() {
           {/* Description */}
           <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '2rem', marginBottom: '1px' }}>
             <div className="vg-overline" style={{ marginBottom: '1rem' }}>{c.about}</div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
               {hotel.description}
             </p>
           </div>
@@ -509,8 +509,8 @@ export default function HotelDetailPage() {
                         transition: VG.transition.normal,
                       }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.15rem', fontWeight: 300, color: active ? 'var(--vg-gold)' : 'var(--vg-text)', marginBottom: '0.3rem' }}>{room.type}</div>
-                        <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}><bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>{room.description || details}</bdi></div>
+                        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 300, color: active ? 'var(--vg-gold)' : 'var(--vg-text)', marginBottom: '0.3rem' }}>{room.type}</div>
+                        <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}><bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>{room.description || details}</bdi></div>
                       </div>
                       <div style={{ textAlign: 'end', flexShrink: 0 }}>
                         <div className="vg-stat-num" style={{ fontSize: '1.3rem' }}>{formatCurrency(room.price, hotel.currency)}</div>
@@ -585,7 +585,7 @@ export default function HotelDetailPage() {
                   min={minRooms} max={MAX_ROOMS} onChange={setRooms}
                   decreaseLabel={c.decreaseLabelTemplate} increaseLabel={c.increaseLabelTemplate} valueLabel={c.valueLabelTemplate} />
               </div>
-              <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+              <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
                 {(selectedRoom?.type
                   ? c.capacityTemplate.replace('{room}', selectedRoom.type)
                   : c.capacityNoRoomTemplate
@@ -594,7 +594,7 @@ export default function HotelDetailPage() {
 
               {/* Stay summary */}
               {nights > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>
                   <CalendarDays size={14} color="var(--vg-gold)" aria-hidden style={{ flexShrink: 0 }} />
                   <span>{formatStay(bookingData.checkIn, bookingData.checkOut, locale)} · {night(nights)}</span>
                 </div>
@@ -605,28 +605,28 @@ export default function HotelDetailPage() {
               {nights > 0 && quote && (
                 <div style={{ background: 'var(--vg-bg-surface)', padding: '1rem', marginBottom: '1.2rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
+                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
                       {formatCurrency(quote.nightlyPrice, hotel.currency)} × {night(quote.nights)} × {room(quote.rooms)}
                     </span>
-                    <span data-testid="booking-subtotal" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piSubtotal)}</span>
+                    <span data-testid="booking-subtotal" style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piSubtotal)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{c.serviceFee}</span>
-                    <span data-testid="booking-fee" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piFee)}</span>
+                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{c.serviceFee}</span>
+                    <span data-testid="booking-fee" style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{formatPiExact(piFee)}</span>
                   </div>
                   <div style={{ height: '1px', background: 'var(--vg-border)', margin: '0.5rem 0' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
                     <span style={{ ...monoLabel }}>{c.finalTotal}</span>
                     <span className="vg-stat-num" data-testid="booking-total" style={{ fontSize: '1.1rem' }}>{formatPiExact(piTotal)}</span>
                   </div>
-                  <p data-testid="booking-total-note" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, margin: '0.5rem 0 0' }}>
+                  <p data-testid="booking-total-note" style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, margin: '0.5rem 0 0' }}>
                     {c.finalTotalNote}
                   </p>
                 </div>
               )}
 
               {nights > 0 && !quote && (
-                <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, marginBottom: '1.2rem' }}>
+                <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, marginBottom: '1.2rem' }}>
                   {c.noPrice}
                 </p>
               )}
@@ -636,7 +636,7 @@ export default function HotelDetailPage() {
                 {quote ? c.bookNowWithAmountTemplate.replace('{amount}', formatPiExact(piTotal)) : c.bookNow}
               </button>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.9rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.9rem', fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <Lock size={14} aria-hidden style={{ flexShrink: 0, marginTop: '0.15rem' }} />
                   <span>{c.paySecurely}</span>
