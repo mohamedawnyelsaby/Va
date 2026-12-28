@@ -55,18 +55,18 @@ export default async function CareersPage({ params }: { params: Promise<{ locale
         <h1 className="vg-display" style={{ fontSize: 'clamp(2.5rem,6vw,5rem)', marginBottom: '1.5rem', textAlign: 'center' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem', color: 'var(--vg-text-2)', maxWidth: '560px', margin: '0 auto', lineHeight: 1.8, textAlign: 'center' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.9rem', color: 'var(--vg-text-2)', maxWidth: '560px', margin: '0 auto', lineHeight: 1.8, textAlign: 'center' }}>
           {copy.intro}
         </p>
       </div>
 
       <div style={{ padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem)', maxWidth: '900px', margin: '0 auto' }}>
         <div className="vg-overline" style={{ marginBottom: '1rem' }}>{copy.positions}</div>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8 }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8 }}>
           {copy.none}
         </p>
         <div style={{ textAlign: 'center', marginTop: '3rem', padding: '2rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)' }}>
-          <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.86rem', color: 'var(--vg-text-2)', marginBottom: '1rem' }}>
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: '0.86rem', color: 'var(--vg-text-2)', marginBottom: '1rem' }}>
             {copy.cta}
           </div>
           <a href={`mailto:${CAREERS_EMAIL}`} className="vg-btn-primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>

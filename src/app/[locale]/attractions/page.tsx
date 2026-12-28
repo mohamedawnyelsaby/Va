@@ -307,7 +307,7 @@ export default function AttractionsPage() {
           </div>
         ) : attractions.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '6rem 2rem' }}>
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>No Attractions Found</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>No Attractions Found</div>
             <button onClick={() => { setFilters({ category: '', minPrice: '', maxPrice: '', sortBy: 'rating', order: 'desc' }); setSearchTerm(''); }} className="vg-btn-outline">Clear Filters</button>
           </div>
         ) : (
@@ -350,7 +350,7 @@ export default function AttractionsPage() {
                 </div>
 
                 <div data-testid="listing-card-details" style={{ padding: '1.1rem', flex: '1 1 auto' }}>
-                  <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.4rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.4rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {attraction.name}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.6rem' }}>

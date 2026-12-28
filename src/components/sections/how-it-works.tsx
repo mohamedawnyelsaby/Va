@@ -9,7 +9,7 @@ const STEP_ICONS = [UserCircle, Search, CreditCard, Plane];
 function getFont(locale: string, type: 'heading' | 'body') {
   return locale === 'ar'
     ? 'var(--font-cairo)'
-    : type === 'heading' ? 'var(--font-cormorant)' : 'var(--font-dm-sans)';
+    : type === 'heading' ? 'var(--font-display)' : 'var(--font-ui)';
 }
 
 export function HowItWorks({ locale }: { locale: string }) {

@@ -78,12 +78,12 @@ function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: 
         />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.15rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {item.name}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem' }}>
           <MapPin size={11} color="var(--vg-text-3)" />
-          <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>
             {item.city}, {item.country}
           </span>
         </div>
@@ -129,10 +129,10 @@ function CityCard({ city, locale }: { city: SearchCityItem; locale: string }) {
         />
       </div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.15rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem' }}>{city.name}</div>
-        <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '0.4rem' }}>{city.country}</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem' }}>{city.name}</div>
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '0.4rem' }}>{city.country}</div>
         {city.description && (
-          <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, margin: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', lineHeight: 1.5, margin: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
             {city.description}
           </p>
         )}
@@ -241,9 +241,9 @@ function SearchContent() {
 
         {!currentQuery && (
           <div style={{ textAlign: 'center', padding: '5rem 2rem' }}>
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>{sr.startTitle}</div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>{sr.startSub}</p>
-            <p role="status" style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>{sr.startTitle}</div>
+            <p style={{ fontFamily: 'var(--font-ui)', color: 'var(--vg-text-3)' }}>{sr.startSub}</p>
+            <p role="status" style={{ fontFamily: 'var(--font-ui)', color: 'var(--vg-text-3)' }}>
               {ar ? 'يمكنك استكشاف الوجهات. حجوزات الفنادق غير متاحة حالياً.' : 'Explore destinations and plan your trip. Hotel bookings are not open yet.'}
             </p>
           </div>
@@ -257,10 +257,10 @@ function SearchContent() {
 
         {!loading && failed && currentQuery && (
           <div role="alert" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>
               {ar ? 'تعذّر إجراء البحث' : 'Search is unavailable'}
             </div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>
+            <p style={{ fontFamily: 'var(--font-ui)', color: 'var(--vg-text-3)' }}>
               {ar ? 'حدث خطأ أثناء البحث. حاول مرة أخرى.' : 'Something went wrong while searching. Please try again.'}
             </p>
           </div>
@@ -274,7 +274,7 @@ function SearchContent() {
 
         {!loading && results && currentQuery && (
           <>
-            <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-3)', marginBottom: '2rem' }}>
+            <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-3)', marginBottom: '2rem' }}>
               {total > 0
                 ? sr.resultsTemplate.split(/(\{count\}|\{query\}|\{unit\})/).map((part, i) => {
                     if (part === '{count}') {return <span key={i} style={{ color: 'var(--vg-gold)', fontFamily: 'var(--font-space-mono)' }}>{total}</span>;}
@@ -289,12 +289,12 @@ function SearchContent() {
 
             {total === 0 && (
               <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-                <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>
                   {results.catalogueOpen === false
                     ? (ar ? 'حجوزات الفنادق غير متاحة بعد' : 'Hotel bookings are not open yet')
                     : sr.nothingFoundTitle}
                 </div>
-                <p style={{ fontFamily: 'var(--font-dm-sans)', color: 'var(--vg-text-3)' }}>
+                <p style={{ fontFamily: 'var(--font-ui)', color: 'var(--vg-text-3)' }}>
                   {results.catalogueOpen === false
                     ? (ar ? 'لا توجد قوائم فندقية قابلة للحجز حالياً.' : 'There are no bookable hotel listings right now.')
                     : sr.nothingFoundSub}

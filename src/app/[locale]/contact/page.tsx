@@ -29,7 +29,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,4rem)', marginBottom: '1.2rem' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem', color: 'var(--vg-text-2)', lineHeight: 1.8, marginBottom: '2rem' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.9rem', color: 'var(--vg-text-2)', lineHeight: 1.8, marginBottom: '2rem' }}>
           {beforeEmail}
           {afterEmail.length > 0 ? <span style={{ color: 'var(--vg-gold)' }}><bdi>{SUPPORT_EMAIL}</bdi></span> : null}
           {afterEmail.join(EMAIL_TOKEN)}

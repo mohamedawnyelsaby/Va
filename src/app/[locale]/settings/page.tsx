@@ -192,7 +192,7 @@ const card: React.CSSProperties = {
 };
 
 const hint: React.CSSProperties = {
-  fontFamily: 'var(--font-dm-sans)',
+  fontFamily: 'var(--font-ui)',
   fontSize: VG.font.small,
   color: 'var(--vg-text-3)',
   lineHeight: 1.6,
@@ -504,7 +504,7 @@ export default function SettingsPage() {
               <dl style={{ margin: 0, display: 'grid', gap: '0.9rem' }}>
                 <div>
                   <dt style={fieldLabel}>{c.walletUsername}</dt>
-                  <dd style={{ margin: 0, fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)' }}>
+                  <dd style={{ margin: 0, fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text)' }}>
                     {account.piUsername ?? c.notRecorded}
                   </dd>
                 </div>

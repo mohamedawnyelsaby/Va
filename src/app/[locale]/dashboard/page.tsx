@@ -39,8 +39,8 @@ function EmptyBookings({ title, desc }: { title: string; desc: string }) {
       <div style={{ width: '52px', height: '52px', border: '1px solid var(--vg-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.2rem', color: 'var(--vg-text-3)' }}>
         <Calendar size={22} />
       </div>
-      <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{title}</div>
-      <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', margin: 0, lineHeight: 1.7 }}>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{title}</div>
+      <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', margin: 0, lineHeight: 1.7 }}>
         {desc}
       </p>
     </div>
@@ -138,7 +138,7 @@ export default function DashboardPage() {
             width: '60px', height: '60px',
             background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-gold)',
+            fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-gold)',
           }}>
             {initial}
           </div>
@@ -267,7 +267,7 @@ export default function DashboardPage() {
                         <StatusIcon size={14} style={{ color: cfg.color }} />
                       </div>
                       <div>
-                        <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.2rem' }}>{booking.itemName}</div>
+                        <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.2rem' }}>{booking.itemName}</div>
                         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.tight, color: 'var(--vg-text-3)' }}>
                           {formatShortDate(booking.startDate, locale)}
                         </div>
@@ -301,7 +301,7 @@ export default function DashboardPage() {
                   <div className="vg-feat-icon" style={{ minWidth: '32px', width: '32px', height: '32px' }}>
                     <Icon size={12} />
                   </div>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)' }}>{label}</span>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)' }}>{label}</span>
                   <ArrowRight size={12} style={{ marginLeft: 'auto', color: 'var(--vg-text-3)' }} />
                 </div>
               </Link>

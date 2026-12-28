@@ -174,7 +174,7 @@ export function PopularDestinations({ locale }: { locale: string }) {
                 </div>
 
                 <div style={{
-                  fontFamily: 'var(--font-cormorant)',
+                  fontFamily: 'var(--font-display)',
                   fontSize: 'clamp(1.9rem, 3.5vw, 2.4rem)',
                   fontWeight: 300,
                   color: '#FAF7F2', lineHeight: 0.95,

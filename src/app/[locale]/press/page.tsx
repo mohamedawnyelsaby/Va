@@ -63,7 +63,7 @@ export default async function PressPage({ params }: { params: Promise<{ locale: 
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
         <p style={{
-          fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem',
+          fontFamily: 'var(--font-ui)', fontSize: '0.9rem',
           color: 'var(--vg-text-2)', maxWidth: '540px', margin: '0 auto', lineHeight: 1.8,
         }}>
           {copy.intro}
@@ -73,7 +73,7 @@ export default async function PressPage({ params }: { params: Promise<{ locale: 
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem)' }}>
 
         <div className="vg-overline" style={{ marginBottom: '1.5rem' }}>{copy.news}</div>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8, marginBottom: '3rem' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.88rem', color: 'var(--vg-text-2)', lineHeight: 1.8, marginBottom: '3rem' }}>
           {copy.noNews}
         </p>
 
@@ -84,13 +84,13 @@ export default async function PressPage({ params }: { params: Promise<{ locale: 
         }}>
           <div style={{ height: '2px', background: 'linear-gradient(to right, var(--vg-gold), var(--vg-gold-2))', marginBottom: '2rem' }} />
           <div style={{
-            fontFamily: 'var(--font-cormorant)', fontSize: '1.5rem',
+            fontFamily: 'var(--font-display)', fontSize: '1.5rem',
             fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.8rem',
           }}>
             {copy.contactTitle}
           </div>
           <p style={{
-            fontFamily: 'var(--font-dm-sans)', fontSize: '0.86rem',
+            fontFamily: 'var(--font-ui)', fontSize: '0.86rem',
             color: 'var(--vg-text-2)', marginBottom: '1.5rem', lineHeight: 1.7,
           }}>
             {copy.contactBody}

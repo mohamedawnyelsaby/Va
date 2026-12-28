@@ -49,6 +49,14 @@
   --font-ar:var(--font-cairo),system-ui,sans-serif;
   --font-en:var(--font-dm-sans),system-ui,sans-serif;
   --font-serif:var(--font-cormorant),serif;
+  /* Latin-only families, redirected per locale (F6). A block that names DM Sans
+     or Cormorant names a face Arabic cannot render in, so on /ar the browser
+     fell back to its default Arabic font and the type changed page by page.
+     --font-ui and --font-display resolve to the family each one replaced in
+     English, unchanged, and to the Arabic font under html[lang="ar"]. Same
+     switch as --app-font, which inputBase already uses. */
+  --font-ui:var(--font-dm-sans);
+  --font-display:var(--font-cormorant);
   --font-mono:var(--font-space-mono),monospace;
   --radius:0.75rem;
 }
@@ -200,7 +208,9 @@ body{font-family:var(--app-font,var(--font-ar));background:var(--bg);color:var(-
    provider reads the same variable, so an overlay can never come out in a
    different typeface than the page behind it. */
 html[lang="en"]{--app-font:var(--font-en)}
+html[lang="en"]{--font-ui:var(--font-dm-sans);--font-display:var(--font-cormorant)}
 html[lang="ar"]{--app-font:var(--font-ar)}
+html[lang="ar"]{--font-ui:var(--font-ar);--font-display:var(--font-ar)}
 
 /* ── ARABIC TYPE RULES ─────────────────────────────────────────
    Arabic is a joined script, so two ordinary typographic habits

@@ -49,7 +49,7 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
         <h1 className="vg-display" style={{ fontSize: 'clamp(2.5rem,6vw,5rem)', marginBottom: '1.2rem' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem', color: 'var(--vg-text-2)', maxWidth: '480px', margin: '0 auto 2.5rem', lineHeight: 1.8 }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.9rem', color: 'var(--vg-text-2)', maxWidth: '480px', margin: '0 auto 2.5rem', lineHeight: 1.8 }}>
           {copy.intro}
         </p>
         <div className="vg-badge-outline" style={{ display: 'inline-flex' }}>

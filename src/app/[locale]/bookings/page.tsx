@@ -231,11 +231,11 @@ export default function BookingsPage() {
             <div style={{ width: '60px', height: '60px', border: '1px solid var(--vg-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: 'var(--vg-text-3)' }}>
               <Calendar size={24} />
             </div>
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2.5rem', fontWeight: 300, color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>{bk.empty}</div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1rem', lineHeight: 1.7 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', fontWeight: 300, color: 'var(--vg-text-3)', marginBottom: '0.8rem' }}>{bk.empty}</div>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '1rem', lineHeight: 1.7 }}>
               {bk.emptyDesc}
             </p>
-            <p role="status" style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '0', lineHeight: 1.7 }}>
+            <p role="status" style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', marginBottom: '0', lineHeight: 1.7 }}>
               {bk.emptyHint}
             </p>
           </div>
@@ -245,7 +245,7 @@ export default function BookingsPage() {
               <div style={{
                 background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)',
                 padding: '0.75rem 1rem', marginBottom: '1.2rem',
-                fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--red)',
+                fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--red)',
               }} role="alert">
                 {cancelError}
               </div>
@@ -269,7 +269,7 @@ export default function BookingsPage() {
                       <Icon size={17} style={{ color: cfg.color }} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.3rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {b.itemName}
                       </div>
                       <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>

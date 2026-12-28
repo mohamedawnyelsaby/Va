@@ -20,7 +20,7 @@ export default async function SafetyPage({ params }: { params: Promise<{ locale:
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', marginBottom: '1rem' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '520px', margin: '0 auto' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.88rem', color: 'var(--vg-text-2)', maxWidth: '520px', margin: '0 auto' }}>
           {copy.intro}
         </p>
       </div>
@@ -29,8 +29,8 @@ export default async function SafetyPage({ params }: { params: Promise<{ locale:
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1px', background: 'var(--vg-border)' }}>
           {copy.pillars.map(p => (
             <div key={p.title} className="vg-feat" style={{ flexDirection: 'column', gap: '0.6rem', padding: '2rem' }}>
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{p.title}</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{p.desc}</p>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)' }}>{p.title}</div>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>{p.desc}</p>
             </div>
           ))}
         </div>

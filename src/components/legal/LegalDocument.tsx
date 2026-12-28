@@ -52,7 +52,7 @@ export function LegalDocument({
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', marginBottom: '1rem' }}>
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.8rem', color: 'var(--vg-text-2)', margin: 0 }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.8rem', color: 'var(--vg-text-2)', margin: 0 }}>
           {copy.updated}
         </p>
       </div>
@@ -61,8 +61,8 @@ export function LegalDocument({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', background: 'var(--vg-border)' }}>
           {copy.sections.map(section => (
             <div key={section.title} style={{ background: 'var(--vg-bg-card)', padding: '1.8rem 2rem' }}>
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.6rem' }}>{section.title}</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.8, margin: 0 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.6rem' }}>{section.title}</div>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.8, margin: 0 }}>
                 <LegalText text={section.body} email={email} />
               </p>
             </div>

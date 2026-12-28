@@ -16,7 +16,7 @@
 .spacer { margin-inline-start: auto; }
 
 .overline { font-family: var(--font-space-mono); font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--tm); }
-.title { font-family: var(--font-cormorant); font-weight: 300; font-size: clamp(2rem, 8vw, 2.6rem); line-height: 1.1; margin: 6px 0 4px; color: var(--t); }
+.title { font-family: var(--font-display); font-weight: 300; font-size: clamp(2rem, 8vw, 2.6rem); line-height: 1.1; margin: 6px 0 4px; color: var(--t); }
 .sub { font-size: .82rem; color: var(--tm); margin: 0 0 14px; }
 .summary { font-size: .9rem; line-height: 1.65; color: var(--td); margin: 0 0 16px; }
 
@@ -85,9 +85,9 @@
 
 .tripCard { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--bd); border-radius: var(--rM); background: var(--s1); text-decoration: none; color: inherit; margin-bottom: 10px; }
 .tripCard:hover { border-color: var(--g); }
-.tripName { font-family: var(--font-cormorant); font-size: 1.25rem; font-weight: 400; color: var(--t); }
+.tripName { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; color: var(--t); }
 .tripMeta { font-family: var(--font-space-mono); font-size: .58rem; letter-spacing: .08em; text-transform: uppercase; color: var(--tm); margin-top: 3px; }
 .chev { margin-inline-start: auto; color: var(--tm); }
 
 .sectionHead { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; }
-.sectionTitle { font-family: var(--font-cormorant); font-size: 1.35rem; font-weight: 400; color: var(--t); }
+.sectionTitle { font-family: var(--font-display); font-size: 1.35rem; font-weight: 400; color: var(--t); }

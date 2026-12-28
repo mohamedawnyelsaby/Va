@@ -56,7 +56,7 @@ export default function CitiesPage() {
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.8rem)', marginBottom: '0.5rem' }}>
           {isAr ? 'كل ' : 'All '}<em className="vg-italic">{isAr ? 'المدن' : 'Cities'}</em>
         </h1>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.88rem', color: 'var(--vg-text-2)' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.88rem', color: 'var(--vg-text-2)' }}>
           {isAr ? 'تصفّح كل الوجهات المتاحة' : 'Browse all available destinations'}
         </p>
       </div>
@@ -72,7 +72,7 @@ export default function CitiesPage() {
           // "No Cities Found", which reads as a broken page; this says when the
           // list arrives, in the same words the hotels page uses.
           <div role="status" style={{ textAlign: 'center', padding: '6rem 2rem' }}>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.92rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.92rem', color: 'var(--vg-text-2)', lineHeight: 1.7, margin: 0 }}>
               {isAr
                 ? 'تُفتح الوجهات مع القوائم: قوائم الفنادق والحجوزات غير متاحة حالياً.'
                 : 'Destinations open with the catalogue: hotel listings and bookings are not open yet.'}
@@ -104,7 +104,7 @@ export default function CitiesPage() {
                       <div data-testid="listing-thumbnail-scrim" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '2rem 1.2rem 0.8rem', background: 'linear-gradient(to top, rgba(3,2,10,0.9) 0%, transparent 100%)', zIndex: 2 }} />
                     )}
                     <div data-testid="city-card-info" style={{ position: cityPhoto ? 'absolute' : 'static', ...(cityPhoto ? { bottom: 0, left: 0, right: 0, zIndex: 2 } : {}), padding: cityPhoto ? '2rem 1.2rem 0.8rem' : '0.8rem 1.2rem' }}>
-                      <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: cityPhoto ? '#F2EEE6' : 'var(--vg-text)', lineHeight: 1 }}>{city.name}</div>
+                      <div style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 300, color: cityPhoto ? '#F2EEE6' : 'var(--vg-text)', lineHeight: 1 }}>{city.name}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.3rem' }}>
                         <MapPin size={11} color={cityPhoto ? 'rgba(242,238,230,0.5)' : 'var(--vg-text-3)'} />
                         <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.62rem', letterSpacing: '0.15em', color: cityPhoto ? 'rgba(242,238,230,0.5)' : 'var(--vg-text-2)' }}>{city.country}</span>
@@ -115,7 +115,7 @@ export default function CitiesPage() {
                   <div style={{ padding: '1rem 1.2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       <Hotel size={12} color="var(--vg-text-3)" />
-                      <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
+                      <span style={{ fontFamily: 'var(--font-ui)', fontSize: '0.78rem', color: 'var(--vg-text-3)' }}>
                         {hotelCount} {isAr
                           ? (hotelCount === 1 ? 'فندق' : hotelCount === 2 ? 'فندقان' : hotelCount <= 10 ? 'فنادق' : 'فندقاً')
                           : (hotelCount === 1 ? 'Hotel' : 'Hotels')}

@@ -33,7 +33,7 @@ export default async function TrustPage({ params }: { params: Promise<{ locale: 
           {copy.titleLead} <em className="vg-italic">{copy.titleEm}</em>
         </h1>
         <p style={{
-          fontFamily: 'var(--font-dm-sans)', fontSize: '0.9rem',
+          fontFamily: 'var(--font-ui)', fontSize: '0.9rem',
           color: 'var(--vg-text-2)', maxWidth: '540px',
           margin: '0 auto', lineHeight: 1.8,
         }}>
@@ -58,11 +58,11 @@ export default async function TrustPage({ params }: { params: Promise<{ locale: 
             >
               <div style={{ fontSize: '1.8rem', lineHeight: 1 }}>{p.icon}</div>
               <div style={{
-                fontFamily: 'var(--font-cormorant)', fontSize: '1.3rem',
+                fontFamily: 'var(--font-display)', fontSize: '1.3rem',
                 fontWeight: 300, color: 'var(--vg-text)',
               }}>{p.title}</div>
               <p style={{
-                fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem',
+                fontFamily: 'var(--font-ui)', fontSize: '0.84rem',
                 color: 'var(--vg-text-2)', lineHeight: 1.75, margin: 0,
               }}>{p.desc}</p>
             </div>

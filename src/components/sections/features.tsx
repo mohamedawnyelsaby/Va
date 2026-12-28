@@ -47,7 +47,7 @@ export function FeaturesSection({ locale }: { locale: string }) {
           <em className="vg-italic">{tr.features.sectionTitle2}</em>
         </h2>
         <p className="vg-reveal d2" style={{
-          fontFamily: 'var(--font-dm-sans)',
+          fontFamily: 'var(--font-ui)',
           fontSize: '0.92rem',
           color: 'var(--vg-text-2)',
           maxWidth: '500px',
@@ -114,7 +114,7 @@ export function FeaturesSection({ locale }: { locale: string }) {
               {/* Text */}
               <div>
                 <div style={{
-                  fontFamily: 'var(--font-cormorant)',
+                  fontFamily: 'var(--font-display)',
                   fontSize: 'clamp(1.1rem, 2.5vw, 1.35rem)',
                   fontWeight: 300,
                   color: 'var(--vg-text)',
@@ -125,7 +125,7 @@ export function FeaturesSection({ locale }: { locale: string }) {
                   {feat.title}
                 </div>
                 <p style={{
-                  fontFamily: 'var(--font-dm-sans)',
+                  fontFamily: 'var(--font-ui)',
                   fontSize: 'clamp(0.75rem, 1.8vw, 0.80rem)',
                   color: 'var(--vg-text-2)',
                   lineHeight: 1.75,
@@ -138,7 +138,7 @@ export function FeaturesSection({ locale }: { locale: string }) {
               {/* Number watermark */}
               <div style={{
                 position: 'absolute', bottom: '-0.5rem', right: '1.2rem',
-                fontFamily: 'var(--font-cormorant)',
+                fontFamily: 'var(--font-display)',
                 fontSize: '5rem', fontWeight: 300,
                 color: 'var(--vg-border)',
                 lineHeight: 1, userSelect: 'none',

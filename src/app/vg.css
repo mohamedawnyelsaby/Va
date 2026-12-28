@@ -20,7 +20,7 @@
 :root {
   --vg-gold-glow: rgba(212, 168, 83, 0.16);
   --vg-thumb-hover: brightness(0.72) saturate(0.80);
-  --vg-font-display: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+  --vg-font-display: var(--font-display), 'Cormorant Garamond', Georgia, serif;
   --vg-lh-display: 1.05;
   --vg-fw-display: 300;
   --vg-ls-display: -0.02em;

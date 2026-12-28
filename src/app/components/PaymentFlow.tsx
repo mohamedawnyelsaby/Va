@@ -163,8 +163,8 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
           booking.checkOut && { label: c.checkOut, value: booking.checkOut },
         ].filter((r): r is { label: string; value: string } => Boolean(r)).map((row) => (
           <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--vg-border)' }}>
-            <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{row.label}</span>
-            <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.value}</span>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{row.label}</span>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.value}</span>
           </div>
         ))}
 
@@ -197,7 +197,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
                         <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--vg-text-3)', margin: '4px 5px' }} />
                       )}
                     </div>
-                    <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: isDone ? 'var(--green)' : isActive ? 'var(--vg-gold)' : 'var(--vg-text-3)' }}>{STEP_LABEL[s]}</span>
+                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: isDone ? 'var(--green)' : isActive ? 'var(--vg-gold)' : 'var(--vg-text-3)' }}>{STEP_LABEL[s]}</span>
                   </div>
                 );
               })}
@@ -233,7 +233,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
             </button>
 
             {!isAvailable && (
-              <div style={{ background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '0.8rem 1rem', fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-gold)', textAlign: 'center', lineHeight: 1.6 }}>
+              <div style={{ background: 'var(--vg-gold-dim)', border: '1px solid var(--vg-gold-border)', padding: '0.8rem 1rem', fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-gold)', textAlign: 'center', lineHeight: 1.6 }}>
                 {c.openInPiBrowser}
               </div>
             )}
@@ -248,10 +248,10 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         {status === 'success' && (
           <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)', padding: '2rem', textAlign: 'center' }}>
             <CheckCircle size={40} style={{ color: 'var(--green)', margin: '0 auto 1rem' }} />
-            <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.5rem' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.5rem' }}>
               {c.successLead} <em style={{ color: 'var(--green)', fontStyle: 'italic' }}>{c.successEmphasis}</em>
             </div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', marginBottom: '0.5rem' }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', marginBottom: '0.5rem' }}>
               {c.redirecting}
             </p>
           </div>
@@ -263,13 +263,13 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
             <AlertCircle size={18} style={{ color: 'var(--red)', flexShrink: 0 }} />
             <div>
               <div style={{ ...monoLabel, color: 'var(--red)', marginBottom: '0.2rem' }}>{c.paymentFailed}</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--red)', margin: 0 }}>{error}</p>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--red)', margin: 0 }}>{error}</p>
             </div>
           </div>
         )}
 
         <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginTop: '1.5rem', opacity: 0.4 }} />
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem', lineHeight: 1.6 }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem', lineHeight: 1.6 }}>
           🔒 {c.securedByPi}
         </p>
       </div>

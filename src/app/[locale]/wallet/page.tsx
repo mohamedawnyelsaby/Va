@@ -44,8 +44,8 @@ export default function WalletPage() {
       <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '3rem 2.5rem', maxWidth: '380px', width: '100%', textAlign: 'center' }}>
         <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginBottom: '2rem', opacity: 0.6 }} />
         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '2rem', color: 'var(--vg-gold)', marginBottom: '1.2rem', lineHeight: 1 }}>π</div>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.8rem' }}>{w.noBrowser}</div>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7 }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.8rem' }}>{w.noBrowser}</div>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7 }}>
           {w.piBrowserDesc}
         </p>
         <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginTop: '2rem', opacity: 0.6 }} />
@@ -58,10 +58,10 @@ export default function WalletPage() {
       <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-gold-border)', padding: '3rem 2.5rem', maxWidth: '380px', width: '100%', textAlign: 'center' }}>
         <div style={{ height: '2px', background: 'linear-gradient(to right, var(--vg-gold), var(--vg-gold-2))', marginBottom: '2rem' }} />
         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '2.5rem', color: 'var(--vg-gold)', marginBottom: '1.2rem', lineHeight: 1 }}>π</div>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.6rem' }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.6rem' }}>
           {w.connect}
         </div>
-        <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, marginBottom: '2rem' }}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', lineHeight: 1.7, marginBottom: '2rem' }}>
           {w.connectDesc}
         </p>
         <button
@@ -105,7 +105,7 @@ export default function WalletPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', marginBottom: '1.5rem' }}>
             <div style={{ width: '52px', height: '52px', background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-gold-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-space-mono)', fontSize: '1.5rem', color: 'var(--vg-gold)' }}>π</div>
             <div>
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '1.4rem', fontWeight: 300, color: 'var(--vg-text)' }}>{user?.username}</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 300, color: 'var(--vg-text)' }}>{user?.username}</div>
               <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', color: 'var(--vg-text-3)' }}>{w.piAccount}</div>
             </div>
           </div>
@@ -127,8 +127,8 @@ export default function WalletPage() {
 
           {paymentHistory.length === 0 ? (
             <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
-              <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '2rem', color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{w.noTransactions}</div>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: '0.82rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: 'var(--vg-text-3)', marginBottom: '0.6rem' }}>{w.noTransactions}</div>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.82rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>
                 {w.noTransactionsDesc}
               </p>
             </div>
@@ -143,7 +143,7 @@ export default function WalletPage() {
                       {statusIcon[p.status] || statusIcon.pending}
                     </div>
                     <div>
-                      <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.2rem' }}>{p.memo}</div>
+                      <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text)', marginBottom: '0.2rem' }}>{p.memo}</div>
                       <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.12em', color: 'var(--vg-text-3)' }}>
                         {formatShortDate(p.createdAt, locale)}
                       </div>

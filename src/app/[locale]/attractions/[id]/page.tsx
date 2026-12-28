@@ -79,7 +79,7 @@ export default function AttractionDetailPage() {
   if (!attraction) {return (
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-cormorant)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>Not Found</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1.5rem' }}>Not Found</div>
         <Link href={`/${locale}/attractions`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← Attractions</Link>
       </div>
     </div>
@@ -140,20 +140,20 @@ export default function AttractionDetailPage() {
                   {attraction.category}
                 </div>
               )}
-              <h1 style={{ fontFamily: 'var(--font-cormorant)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.6rem' }}>
+              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem,4vw,3.2rem)', fontWeight: 300, color: onMedia, lineHeight: 1, marginBottom: '0.6rem' }}>
                 {attraction.name}
               </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <MapPin size={13} color={onMediaMuted} />
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaMuted }}>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: onMediaMuted }}>
                     {attraction.city}, {attraction.country}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Star size={13} style={{ color: 'var(--vg-star)', fill: 'var(--vg-star)' }} />
                   <span style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.small, color: 'var(--vg-gold)' }}>{attraction.rating?.toFixed(1)}</span>
-                  <span style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: onMediaFaint }}>({attraction.reviewCount || 0})</span>
+                  <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: onMediaFaint }}>({attraction.reviewCount || 0})</span>
                 </div>
               </div>
             </div>
@@ -175,7 +175,7 @@ export default function AttractionDetailPage() {
         <div>
           <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '2rem', marginBottom: '1px' }}>
             <div className="vg-overline" style={{ marginBottom: '1rem' }}>About This Attraction</div>
-            <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)', lineHeight: 1.85, margin: 0 }}>
               {attraction.description || 'No description available.'}
             </p>
           </div>
@@ -187,7 +187,7 @@ export default function AttractionDetailPage() {
                   <div className="vg-feat-icon" style={{ width: '30px', height: '30px' }}><Clock size={12} /></div>
                   <div>
                     <div style={{ ...monoLabel, marginBottom: '0.2rem' }}>Duration</div>
-                    <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{attraction.duration}</div>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{attraction.duration}</div>
                   </div>
                 </div>
               )}
@@ -196,7 +196,7 @@ export default function AttractionDetailPage() {
                   <div className="vg-feat-icon" style={{ width: '30px', height: '30px' }}><Clock size={12} /></div>
                   <div>
                     <div style={{ ...monoLabel, marginBottom: '0.2rem' }}>Hours</div>
-                    <div style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{typeof attraction.openingHours === 'string' ? attraction.openingHours : JSON.stringify(attraction.openingHours)}</div>
+                    <div style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)' }}>{typeof attraction.openingHours === 'string' ? attraction.openingHours : JSON.stringify(attraction.openingHours)}</div>
                   </div>
                 </div>
               )}
@@ -208,7 +208,7 @@ export default function AttractionDetailPage() {
               <div className="vg-overline" style={{ marginBottom: '0.8rem' }}>Accessibility</div>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 {attraction.accessibility.map((a: string) => (
-                  <span key={a} style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-2)', background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)', padding: '0.3rem 0.8rem' }}>{a}</span>
+                  <span key={a} style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', background: 'var(--vg-bg-surface)', border: '1px solid var(--vg-border)', padding: '0.3rem 0.8rem' }}>{a}</span>
                 ))}
               </div>
             </div>
@@ -253,7 +253,7 @@ export default function AttractionDetailPage() {
               <button className="vg-btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '1rem', fontSize: VG.font.button }}>
                 Book Experience
               </button>
-              <p style={{ fontFamily: 'var(--font-dm-sans)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem', lineHeight: 1.6 }}>
+              <p style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)', textAlign: 'center', marginTop: '0.8rem', lineHeight: 1.6 }}>
                 Availability is confirmed by the supplier
               </p>
             </div>
