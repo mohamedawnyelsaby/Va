@@ -6,18 +6,34 @@ const m = vi.hoisted(() => ({
   paymentCount: vi.fn(),
   userDelete: vi.fn(),
   userUpdate: vi.fn(),
+  // A5: the delete now runs inside a transaction that scrubs the audit rows
+  // first. These accounts have none, which is the ordinary case.
+  securityFindMany: vi.fn(),
+  auditFindMany: vi.fn(),
+  securityUpdate: vi.fn(),
+  auditUpdate: vi.fn(),
 }));
 
 vi.mock('next-auth', () => ({
   getServerSession: vi.fn().mockResolvedValue({ user: { id: 'u1' } }),
 }));
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
-vi.mock('@/lib/db', () => ({
-  prisma: {
-    payment: { count: m.paymentCount },
-    user: { delete: m.userDelete, update: m.userUpdate },
-  },
-}));
+vi.mock('@/lib/db', () => {
+  const tx = {
+    securityLog: { findMany: m.securityFindMany, update: m.securityUpdate },
+    auditLog: { findMany: m.auditFindMany, update: m.auditUpdate },
+    user: { delete: m.userDelete },
+  };
+  return {
+    prisma: {
+      payment: { count: m.paymentCount },
+      user: { delete: m.userDelete, update: m.userUpdate },
+      securityLog: { findMany: m.securityFindMany, update: m.securityUpdate },
+      auditLog: { findMany: m.auditFindMany, update: m.auditUpdate },
+      $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    },
+  };
+});
 
 import { DELETE, PATCH } from '@/app/api/user/route';
 
@@ -35,6 +51,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.paymentCount.mockResolvedValue(0);
   m.userDelete.mockResolvedValue({});
+  m.securityFindMany.mockResolvedValue([]);
+  m.auditFindMany.mockResolvedValue([]);
   m.userUpdate.mockResolvedValue({ id: 'u1' });
 });
 

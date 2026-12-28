@@ -1,8 +1,10 @@
 // src/app/api/user/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { safeError } from '@/lib/log-redact';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
+import { redactChanges, redactJsonValue } from '@/lib/privacy/pi-identity-redaction';
 import { z } from 'zod';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n/locales';
 
@@ -187,7 +189,45 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await prisma.user.delete({ where: { id: session.user.id } });
+    // A5. The cascade nulls SecurityLog.userId and AuditLog.userId, so those
+    // rows outlive the account — and two writers put the Pi identity inside
+    // them (auditLog 'pi_user_verified' carries changes.uid and
+    // changes.username; securityLog 'pi_verification_success' carries
+    // metadata.username). They are reachable by userId only until the delete
+    // runs, so the scrub goes first and the delete last, in one transaction:
+    // either the account and its identity are both gone, or neither moved.
+    // The rows keep their action, entity, timestamp, ip and user agent, so the
+    // trail still answers what happened without naming who.
+    const userId = session.user.id;
+    await prisma.$transaction(async (tx) => {
+      const securityRows = await tx.securityLog.findMany({
+        where: { userId },
+        select: { id: true, metadata: true },
+      });
+      for (const row of securityRows) {
+        const redacted = redactJsonValue(row.metadata);
+        if (!redacted.changed) {continue;}
+        await tx.securityLog.update({
+          where: { id: row.id },
+          data: { metadata: redacted.value as Prisma.InputJsonValue },
+        });
+      }
+
+      const auditRows = await tx.auditLog.findMany({
+        where: { userId },
+        select: { id: true, changes: true },
+      });
+      for (const row of auditRows) {
+        const redacted = redactChanges(row.changes);
+        if (!redacted.changed) {continue;}
+        await tx.auditLog.update({
+          where: { id: row.id },
+          data: { changes: redacted.value },
+        });
+      }
+
+      await tx.user.delete({ where: { id: userId } });
+    });
 
     return NextResponse.json({ message: 'Account deleted successfully' });
   } catch (error) {
