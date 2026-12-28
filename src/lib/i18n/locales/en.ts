@@ -400,6 +400,7 @@ export const en: Translations = {
     emptySub: 'Tap ❤️ on any destination on the home page to save it here',
     emptyBtn: 'Explore destinations',
     removeSaved: 'Remove from saved',
+    detailUnavailable: 'Not available right now',
   },
   phase2: {
     packTitle: 'AI Packing List',

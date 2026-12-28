@@ -153,6 +153,7 @@ export const ru: Translations = {
     emptySub: 'Нажмите ❤️ на любом направлении на главной странице, чтобы сохранить его здесь',
     emptyBtn: 'Исследовать направления',
     removeSaved: 'Удалить из сохранённых',
+    detailUnavailable: 'Сейчас недоступно',
   },
   phase2: {
     packTitle: 'Список вещей от ИИ',

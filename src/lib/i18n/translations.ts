@@ -436,6 +436,8 @@ export interface Translations {
     emptySub: string;
     emptyBtn: string;
     removeSaved: string;
+    /** Shown on a saved card whose detail page answers 404 (detail-availability.ts). */
+    detailUnavailable: string;
   };
   // Phase 2 Features (AI Packing List, Destination Compare, Group Trip, Price Calendar)
   phase2: {

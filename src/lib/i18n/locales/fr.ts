@@ -153,6 +153,7 @@ export const fr: Translations = {
     emptySub: "Appuyez sur ❤️ sur n'importe quelle destination sur la page d'accueil pour l'enregistrer ici",
     emptyBtn: 'Explorer les destinations',
     removeSaved: 'Retirer des favoris',
+    detailUnavailable: 'Indisponible pour le moment',
   },
   phase2: {
     packTitle: 'Liste de Bagages IA',

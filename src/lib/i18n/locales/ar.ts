@@ -397,6 +397,7 @@ export const ar: Translations = {
     emptySub: 'اضغط ❤️ على أي وجهة في الصفحة الرئيسية لحفظها هنا',
     emptyBtn: 'استكشف الوجهات',
     removeSaved: 'إزالة من المحفوظات',
+    detailUnavailable: 'غير متاح حالياً',
   },
   phase2: {
     packTitle: 'مولّد قائمة الحقيبة',
