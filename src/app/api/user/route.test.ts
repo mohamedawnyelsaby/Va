@@ -10,8 +10,7 @@ const m = vi.hoisted(() => ({
   // first. These accounts have none, which is the ordinary case.
   securityFindMany: vi.fn(),
   auditFindMany: vi.fn(),
-  securityUpdate: vi.fn(),
-  auditUpdate: vi.fn(),
+  executeRaw: vi.fn(),
 }));
 
 vi.mock('next-auth', () => ({
@@ -20,16 +19,18 @@ vi.mock('next-auth', () => ({
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
 vi.mock('@/lib/db', () => {
   const tx = {
-    securityLog: { findMany: m.securityFindMany, update: m.securityUpdate },
-    auditLog: { findMany: m.auditFindMany, update: m.auditUpdate },
+    securityLog: { findMany: m.securityFindMany },
+    auditLog: { findMany: m.auditFindMany },
+    $executeRaw: m.executeRaw,
     user: { delete: m.userDelete },
   };
   return {
     prisma: {
       payment: { count: m.paymentCount },
       user: { delete: m.userDelete, update: m.userUpdate },
-      securityLog: { findMany: m.securityFindMany, update: m.securityUpdate },
-      auditLog: { findMany: m.auditFindMany, update: m.auditUpdate },
+      securityLog: { findMany: m.securityFindMany },
+      auditLog: { findMany: m.auditFindMany },
+      $executeRaw: m.executeRaw,
       $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
     },
   };

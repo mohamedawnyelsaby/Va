@@ -6,6 +6,12 @@
 // promised the account was gone. The delete now scrubs those rows in the same
 // transaction, before the cascade, and only then removes the user.
 //
+// The first version of this fix wrote one UPDATE per row inside an interactive
+// transaction, which is what the 2,000-row test below exists to prevent: the
+// cost grew with the account's log count until Prisma's 5s default killed the
+// transaction, so the accounts that had used the app longest could never be
+// deleted. The scrub is now one UPDATE per table.
+//
 // Mocks only. No database, and no real account, is touched.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { NextRequest } from 'next/server';
@@ -14,21 +20,26 @@ const m = vi.hoisted(() => ({
   paymentCount: vi.fn(),
   userDelete: vi.fn(),
   securityFindMany: vi.fn(),
-  securityUpdate: vi.fn(),
   auditFindMany: vi.fn(),
-  auditUpdate: vi.fn(),
+  executeRaw: vi.fn(),
+  // Present so this file also runs against the first version of the fix, where
+  // the scrub was one update per row: the 2,000-row test then fails on the
+  // number of writes rather than on a missing mock.
+  rowUpdate: vi.fn(),
+  transactionOptions: [] as unknown[],
   order: [] as string[],
 }));
 
 const tx = {
   securityLog: {
     findMany: (...a: unknown[]) => { m.order.push('security.findMany'); return m.securityFindMany(...a); },
-    update: (...a: unknown[]) => { m.order.push('security.update'); return m.securityUpdate(...a); },
+    update: (...a: unknown[]) => { m.order.push('security.update'); return m.rowUpdate(...a); },
   },
   auditLog: {
     findMany: (...a: unknown[]) => { m.order.push('audit.findMany'); return m.auditFindMany(...a); },
-    update: (...a: unknown[]) => { m.order.push('audit.update'); return m.auditUpdate(...a); },
+    update: (...a: unknown[]) => { m.order.push('audit.update'); return m.rowUpdate(...a); },
   },
+  $executeRaw: (...a: unknown[]) => { m.order.push('executeRaw'); return m.executeRaw(...a); },
   user: {
     delete: (...a: unknown[]) => { m.order.push('user.delete'); return m.userDelete(...a); },
   },
@@ -42,9 +53,13 @@ vi.mock('@/lib/db', () => ({
   prisma: {
     payment: { count: m.paymentCount },
     user: { delete: m.userDelete },
-    securityLog: { findMany: m.securityFindMany, update: m.securityUpdate },
-    auditLog: { findMany: m.auditFindMany, update: m.auditUpdate },
-    $transaction: async (fn: (client: unknown) => Promise<unknown>) => fn(tx),
+    securityLog: { findMany: m.securityFindMany },
+    auditLog: { findMany: m.auditFindMany },
+    $executeRaw: m.executeRaw,
+    $transaction: async (fn: (client: unknown) => Promise<unknown>, options?: unknown) => {
+      m.transactionOptions.push(options);
+      return fn(tx);
+    },
   },
 }));
 
@@ -65,9 +80,6 @@ const SECURITY_ROW = {
 
 const AUDIT_ROW = {
   id: 'al1',
-  action: 'pi_user_verified',
-  entityType: 'user',
-  entityId: 'u1',
   changes: JSON.stringify({
     username: 'pioneer_9f2',
     uid: 'pi-uid-123',
@@ -75,13 +87,26 @@ const AUDIT_ROW = {
   }),
 };
 
+/** The composed SQL Prisma would send: its text and its flattened parameters. */
+const statement = (call: number) => {
+  const [sql] = m.executeRaw.mock.calls[call];
+  return { text: (sql as { sql: string }).sql, values: (sql as { values: unknown[] }).values };
+};
+
+const manyRows = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `sl${i}`,
+    metadata: { requestId: `r${i}`, username: `pioneer_${i}`, verificationTime: i },
+  }));
+
 beforeEach(() => {
   vi.clearAllMocks();
   m.order.length = 0;
+  m.transactionOptions.length = 0;
   m.paymentCount.mockResolvedValue(0);
   m.userDelete.mockResolvedValue({});
-  m.securityUpdate.mockResolvedValue({});
-  m.auditUpdate.mockResolvedValue({});
+  m.executeRaw.mockResolvedValue(1);
+  m.rowUpdate.mockResolvedValue({});
   m.securityFindMany.mockResolvedValue([SECURITY_ROW]);
   m.auditFindMany.mockResolvedValue([AUDIT_ROW]);
 });
@@ -91,23 +116,29 @@ describe('DELETE /api/user scrubs the Pi identity out of the audit trail', () =>
     const res = await del();
 
     expect(res.status).toBe(200);
-    const [args] = m.securityUpdate.mock.calls[0];
-    expect(args.where).toEqual({ id: 'sl1' });
-    expect(args.data.metadata).toEqual({ requestId: 'r1', username: '[deleted]', verificationTime: 41 });
+    const { text, values } = statement(0);
+    expect(text).toContain('UPDATE "SecurityLog"');
+    expect(text).toContain('metadata');
+    expect(values).toContain('sl1');
+    const payload = values.find((v) => typeof v === 'string' && v.includes('verificationTime')) as string;
+    expect(JSON.parse(payload)).toEqual({ requestId: 'r1', username: '[deleted]', verificationTime: 41 });
+    expect(JSON.stringify(values)).not.toContain('pioneer_9f2');
   });
 
-  it('replaces the uid and username in AuditLog.changes and keeps action, entity and timestamp', async () => {
+  it('replaces the uid and username in AuditLog.changes and keeps the timestamp', async () => {
     await del();
 
-    const [args] = m.auditUpdate.mock.calls[0];
-    expect(args.where).toEqual({ id: 'al1' });
-    expect(JSON.parse(args.data.changes)).toEqual({
+    const { text, values } = statement(1);
+    expect(text).toContain('UPDATE "AuditLog"');
+    expect(text).toContain('changes');
+    const payload = values.find((v) => typeof v === 'string' && v.includes('verifiedAt')) as string;
+    expect(JSON.parse(payload)).toEqual({
       username: '[deleted]',
       uid: '[deleted]',
       verifiedAt: '2026-12-28T09:00:00.000Z',
     });
-    // the audit row itself is not deleted or rewritten: only the identity values
-    expect(m.auditUpdate).toHaveBeenCalledTimes(1);
+    // only the identity values are rewritten: the statement sets one column
+    expect(text).not.toMatch(/DELETE|entityType|action/);
   });
 
   it('scrubs before the user row is deleted, so the rows can still be found by userId', async () => {
@@ -115,21 +146,48 @@ describe('DELETE /api/user scrubs the Pi identity out of the audit trail', () =>
 
     expect(m.securityFindMany.mock.calls[0][0].where).toEqual({ userId: 'u1' });
     expect(m.auditFindMany.mock.calls[0][0].where).toEqual({ userId: 'u1' });
-    expect(m.order.indexOf('user.delete')).toBeGreaterThan(m.order.indexOf('security.update'));
-    expect(m.order.indexOf('user.delete')).toBeGreaterThan(m.order.indexOf('audit.update'));
+    expect(m.order.indexOf('user.delete')).toBeGreaterThan(m.order.indexOf('executeRaw'));
+    expect(m.order.filter((s) => s === 'executeRaw')).toHaveLength(2);
   });
 
-  it('does not write to a row that carries no identity', async () => {
+  it('runs inside a transaction with an explicit ceiling, below the route maxDuration', async () => {
+    await del();
+
+    expect(m.transactionOptions[0]).toEqual({ maxWait: 5_000, timeout: 20_000 });
+  });
+
+  it('handles 2,000 log rows with a fixed number of statements, not one per row', async () => {
+    m.securityFindMany.mockResolvedValue(manyRows(2_000));
+    m.auditFindMany.mockResolvedValue(
+      Array.from({ length: 2_000 }, (_, i) => ({
+        id: `al${i}`,
+        changes: JSON.stringify({ username: `pioneer_${i}`, uid: `uid-${i}` }),
+      }))
+    );
+
+    const res = await del();
+
+    expect(res.status).toBe(200);
+    // two reads, one UPDATE per table, one delete — the row count does not add statements
+    expect(m.order.filter((s) => s === 'executeRaw')).toHaveLength(2);
+    // and no per-row write: this is the assertion the first version failed
+    expect(m.rowUpdate).not.toHaveBeenCalled();
+    expect(m.order.filter((s) => s === 'user.delete')).toHaveLength(1);
+    // and every row's identity went with the single statement
+    const { values } = statement(0);
+    expect(values.filter((v) => typeof v === 'string' && v.includes('[deleted]'))).toHaveLength(2_000);
+  });
+
+  it('does not write to a table whose rows carry no identity', async () => {
     m.securityFindMany.mockResolvedValue([{ id: 'sl2', metadata: { requestId: 'r2', verificationTime: 9 } }]);
     m.auditFindMany.mockResolvedValue([
-      { id: 'al2', action: 'pi_webhook_processed', entityType: 'payment', entityId: 'p1', changes: JSON.stringify({ event: 'payment_completed' }) },
+      { id: 'al2', changes: JSON.stringify({ event: 'payment_completed' }) },
     ]);
 
     const res = await del();
 
     expect(res.status).toBe(200);
-    expect(m.securityUpdate).not.toHaveBeenCalled();
-    expect(m.auditUpdate).not.toHaveBeenCalled();
+    expect(m.executeRaw).not.toHaveBeenCalled();
     expect(m.userDelete).toHaveBeenCalledWith({ where: { id: 'u1' } });
   });
 
@@ -139,8 +197,7 @@ describe('DELETE /api/user scrubs the Pi identity out of the audit trail', () =>
     const res = await del();
 
     expect(res.status).toBe(409);
-    expect(m.securityUpdate).not.toHaveBeenCalled();
-    expect(m.auditUpdate).not.toHaveBeenCalled();
+    expect(m.executeRaw).not.toHaveBeenCalled();
     expect(m.userDelete).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 // src/app/api/user/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { safeError } from '@/lib/log-redact';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
@@ -24,6 +24,18 @@ const ALLOWED_IMAGE_HOSTS = new Set([
 //   - the NEXT_LOCALE cookie is what src/middleware.ts reads when a visitor
 //     arrives on a URL with no locale prefix. The cookie name must stay
 //     identical to the one in src/middleware.ts.
+// A5: the delete scrubs the audit rows and removes the account in one
+// transaction. It is a fixed number of statements (two reads, one UPDATE per
+// table, one DELETE), not one write per row, so the ceiling is the platform's
+// function limit rather than the account's log count. 30 matches the other
+// account-facing routes (auth/pi/verify, payments/*, nextauth).
+export const maxDuration = 30;
+
+// The transaction's own ceiling, deliberately below maxDuration so a stuck
+// statement fails the delete inside the function instead of being killed
+// mid-transaction by the platform.
+const REDACTION_TX = { maxWait: 5_000, timeout: 20_000 } as const;
+
 const LOCALE_COOKIE = 'NEXT_LOCALE';
 const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -195,39 +207,54 @@ export async function DELETE(request: NextRequest) {
     // changes.username; securityLog 'pi_verification_success' carries
     // metadata.username). They are reachable by userId only until the delete
     // runs, so the scrub goes first and the delete last, in one transaction:
-    // either the account and its identity are both gone, or neither moved.
-    // The rows keep their action, entity, timestamp, ip and user agent, so the
-    // trail still answers what happened without naming who.
+    // either the identity and the account are both gone, or neither moved.
+    //
+    // The writes are one UPDATE per table, not one per row. A per-row loop made
+    // the transaction's cost grow with the account's log count, and an account
+    // with a few thousand rows would sit in an interactive transaction until
+    // Prisma's 5s default killed it — the delete would fail every time, for the
+    // accounts that had used the app the longest. Each UPDATE carries the whole
+    // batch as a VALUES list, so the statement count is constant: two reads, at
+    // most two UPDATEs, one DELETE.
     const userId = session.user.id;
     await prisma.$transaction(async (tx) => {
-      const securityRows = await tx.securityLog.findMany({
-        where: { userId },
-        select: { id: true, metadata: true },
-      });
+      const [securityRows, auditRows] = await Promise.all([
+        tx.securityLog.findMany({ where: { userId }, select: { id: true, metadata: true } }),
+        tx.auditLog.findMany({ where: { userId }, select: { id: true, changes: true } }),
+      ]);
+
+      const securityPairs: Prisma.Sql[] = [];
       for (const row of securityRows) {
         const redacted = redactJsonValue(row.metadata);
         if (!redacted.changed) {continue;}
-        await tx.securityLog.update({
-          where: { id: row.id },
-          data: { metadata: redacted.value as Prisma.InputJsonValue },
-        });
+        securityPairs.push(Prisma.sql`(${row.id}, ${JSON.stringify(redacted.value)})`);
+      }
+      if (securityPairs.length > 0) {
+        await tx.$executeRaw(Prisma.sql`
+          UPDATE "SecurityLog" AS s
+          SET metadata = v.value::jsonb
+          FROM (VALUES ${Prisma.join(securityPairs)}) AS v(id, value)
+          WHERE s.id = v.id
+        `);
       }
 
-      const auditRows = await tx.auditLog.findMany({
-        where: { userId },
-        select: { id: true, changes: true },
-      });
+      const auditPairs: Prisma.Sql[] = [];
       for (const row of auditRows) {
         const redacted = redactChanges(row.changes);
         if (!redacted.changed) {continue;}
-        await tx.auditLog.update({
-          where: { id: row.id },
-          data: { changes: redacted.value },
-        });
+        auditPairs.push(Prisma.sql`(${row.id}, ${redacted.value})`);
+      }
+      if (auditPairs.length > 0) {
+        await tx.$executeRaw(Prisma.sql`
+          UPDATE "AuditLog" AS a
+          SET changes = v.value::text
+          FROM (VALUES ${Prisma.join(auditPairs)}) AS v(id, value)
+          WHERE a.id = v.id
+        `);
       }
 
       await tx.user.delete({ where: { id: userId } });
-    });
+    }, REDACTION_TX);
 
     return NextResponse.json({ message: 'Account deleted successfully' });
   } catch (error) {
