@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import type { PlanDocument } from '@/lib/plan/schema';
 import { PlanView, type EditOutcome } from './PlanView';
 import { checkText, planWords } from './words';
+import { formatDateRange } from '@/lib/i18n/formatters';
 import s from './plan.module.css';
 
 interface Props {
@@ -128,11 +129,11 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
         <div className={s.top}>
           {onAllTrips ? (
             <button type="button" className={s.topBtn} onClick={onAllTrips}>
-              ‹ {words.backToTrips}
+              <span className="vg-arrow" aria-hidden>‹</span> {words.backToTrips}
             </button>
           ) : (
             <Link href={`/${locale}/plan`} className={s.topBtn}>
-              ‹ {words.backToTrips}
+              <span className="vg-arrow" aria-hidden>‹</span> {words.backToTrips}
             </Link>
           )}
           {justSaved ? <span className={s.overline}>{words.saved}</span> : null}
@@ -160,7 +161,7 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
         </div>
         <h1 className={s.title}>{plan.title}</h1>
         <p className={s.sub}>
-          {plan.brief.destination} · {plan.brief.startDate} → {plan.brief.endDate}
+          {plan.brief.destination} · {formatDateRange(plan.brief.startDate, plan.brief.endDate, locale)}
         </p>
         {plan.summary ? <p className={s.summary}>{plan.summary}</p> : null}
 

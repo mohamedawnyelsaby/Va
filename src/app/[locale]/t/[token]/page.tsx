@@ -11,6 +11,7 @@ import { isShareToken, shareLookupWhere } from '@/lib/plan/share';
 import { planDocumentSchema, type PlanDocument } from '@/lib/plan/schema';
 import { PlanView } from '@/components/plan/PlanView';
 import { checkText, planWords } from '@/components/plan/words';
+import { formatDateRange } from '@/lib/i18n/formatters';
 import s from '@/components/plan/plan.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -67,7 +68,7 @@ export default async function SharedPlanPage({ params }: Props) {
         </div>
         <h1 className={s.title}>{plan.title}</h1>
         <p className={s.sub}>
-          {plan.brief.destination} · {plan.brief.startDate} → {plan.brief.endDate}
+          {plan.brief.destination} · {formatDateRange(plan.brief.startDate, plan.brief.endDate, locale)}
         </p>
         {plan.summary ? <p className={s.summary}>{plan.summary}</p> : null}
 

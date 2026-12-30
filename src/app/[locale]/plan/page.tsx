@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { INTERESTS, PACES, MAX_TRIP_DAYS, daysBetween, type Pace, type PlanDocument } from '@/lib/plan/schema';
 import { PlanScreen } from '@/components/plan/PlanScreen';
 import { planWords } from '@/components/plan/words';
+import { formatDateRange } from '@/lib/i18n/formatters';
 import s from '@/components/plan/plan.module.css';
 
 const DRAFT_KEY = 'va_plan_draft_v1';
@@ -471,10 +472,10 @@ export default function PlanPage({ params }: Props) {
             <div>
               <div className={s.tripName}>{trip.title}</div>
               <div className={s.tripMeta}>
-                {trip.startDate} → {trip.endDate} · {words.people(trip.travellers)}
+                {formatDateRange(trip.startDate, trip.endDate, locale)} · {words.people(trip.travellers)}
               </div>
             </div>
-            <span className={s.chev}>›</span>
+            <span className={`${s.chev} vg-arrow`} aria-hidden>›</span>
           </Link>
         ))}
       </div>
