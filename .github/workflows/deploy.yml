@@ -196,6 +196,18 @@ jobs:
           PI_SECRET_KEY: 'ci-build-placeholder'
           NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
 
+      # C2 asks for screenshots of the reload with the session accepted and with
+      # it refused. They are written to the test's output directory, so the run
+      # carries the evidence rather than a description of it.
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-${{ matrix.catalogue }}
+          path: test-results/**/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
   # PI-13: the smoke test runs against a real deployment, never against the code.
   # It needs no credential - every URL it reads is public - and it skips cleanly
   # when SMOKE_BASE_URL is not set, so a repository without the variable is not
