@@ -192,6 +192,10 @@ test.describe('at 390x844', () => {
       const drawn = await toggle.boundingBox();
       expect(drawn, `the theme switch should be rendered on /${locale}`).not.toBeNull();
       const hits = await page.evaluate((box) => {
+        // The box is geometry, so it can outlive the node it was measured on. If
+        // the switch is gone, say so instead of hit-testing a rectangle.
+        const toggleEl = document.querySelector('.tgl');
+        if (!toggleEl || !toggleEl.isConnected) {return null;}
         const at = (x: number, y: number) => {
           const element = document.elementFromPoint(x, y);
           return Boolean(element && element.closest('.tgl'));
@@ -202,6 +206,7 @@ test.describe('at 390x844', () => {
         // point on a boundary is not a reliable hit test.
         return [at(box.x - 1, midY), at(box.x + box.width + 1, midY)];
       }, drawn!);
+      expect(hits, `the theme switch is no longer in the document on /${locale}`).not.toBeNull();
       expect(hits, `the theme switch hit area on /${locale} is only ${drawn!.width}px wide`).toEqual([
         true,
         true,
@@ -257,7 +262,12 @@ test.describe('at 390x844', () => {
       // The input is transparent and has `outline: none` on purpose: the visible
       // field is the wrapper, and the ring is drawn by `.sfield:focus-within`.
       // Measuring the input measured an element that is designed to be invisible.
-      const ring = await date.evaluate((element) => {
+      // Re-resolved inside the page rather than read from the handle that took the
+      // focus: after hydration that handle can point at a node that is no longer
+      // in the document, and its computed style is empty.
+      const ring = await page.evaluate(() => {
+        const element = document.querySelector('input[type="date"]');
+        if (!element || !element.isConnected) {return null;}
         const field = element.closest('.sfield') ?? element.parentElement;
         if (!field) {return null;}
         const style = window.getComputedStyle(field);
