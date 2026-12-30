@@ -222,7 +222,10 @@ export async function POST(request: NextRequest) {
 
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
     
-    if (!GEMINI_API_KEY) {
+    // Either provider is enough: the model loop below simply yields no Gemini
+    // models without a key, and the OpenAI branch runs. Refusing here when
+    // OpenAI was configured answered 500 for every message (DATA-11).
+    if (!GEMINI_API_KEY && !process.env.OPENAI_API_KEY) {
       return NextResponse.json({ error: 'AI not configured', message: 'AI service not available' }, { status: 500 });
     }
 
@@ -257,7 +260,7 @@ export async function POST(request: NextRequest) {
           {
             method: 'POST',
             signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY ?? '' },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
               contents: geminiMessages,
