@@ -5,7 +5,7 @@
 // "Lisbon · 2027-01-05 → 2027-01-09" is a database value on screen. The dates go
 // through formatDateRange, the same formatter the plan view's day headings use,
 // so both languages read as dates.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 
