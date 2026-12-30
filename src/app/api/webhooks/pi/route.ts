@@ -11,7 +11,10 @@
 //   already completed (or a booking that is already paid).
 // - A non-numeric timestamp no longer bypasses the replay window.
 // - Uses the shared verifyPiSignature (was duplicated).
-// NOTE: pi-app.json currently has an empty paymentWebhookUrl, so this handler
+// NOTE: public/pi-app.json was deleted (PI-4): it was not a Pi artifact, it was
+// served identically from both networks, and it carried the developer wallet
+// address in a public repository. The Pi portal is the listing source. Nothing
+// points Pi at this URL today, so this handler
 // only runs if you configure the webhook in the Pi Developer Portal.
 
 import type { Prisma } from '@prisma/client';
