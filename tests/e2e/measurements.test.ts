@@ -8,12 +8,17 @@
 // rows already have. Those pin the declaration; these pin what a browser actually
 // does with it. Where a measurement cannot be made in a headless browser, the row
 // is listed as not automated in the report rather than asserted weakly here.
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { SUPPORTED_LOCALES } from '../../src/lib/i18n/locales';
 import { stubPiSdk } from './fixtures/pi-sdk';
 
 const PHONE = { width: 390, height: 844 };
+
+/** The ids the global setup seeded, written by tests/e2e/global-setup.ts. */
+const seed = (): { hotelId: string } =>
+  JSON.parse(readFileSync('/tmp/va-e2e-seed.json', 'utf8')) as { hotelId: string };
 
 /** Routes that render without a session. Used for the header-clearance sweep. */
 const PUBLIC_ROUTES = [
@@ -73,7 +78,10 @@ test.describe('at 390x844', () => {
           return Boolean(element && element.closest('.tgl'));
         };
         const midY = box.y + box.height / 2;
-        return [at(box.x - 2, midY), at(box.x + box.width + 2, midY)];
+        // One pixel outside the drawn box, which is well inside the 44px area
+        // around it. Two pixels lands exactly on that area's own edge, and a
+        // point on a boundary is not a reliable hit test.
+        return [at(box.x - 1, midY), at(box.x + box.width + 1, midY)];
       }, drawn!);
       expect(hits, `the theme switch hit area on /${locale} is only ${drawn!.width}px wide`).toEqual([
         true,
@@ -159,7 +167,11 @@ test.describe('at 390x844', () => {
   });
 
   test('FE-21: the Arabic page is right-to-left and its arrows are mirrored', async ({ page }) => {
-    await open(page, '/ar');
+    // The arrows live on the pages that draw a breadcrumb or a plan chevron, so
+    // the measurement runs on a hotel detail page, which draws one.
+    const { hotelId } = seed();
+
+    await open(page, `/ar/hotels/${hotelId}`);
     const direction = await page.evaluate(
       () => window.getComputedStyle(document.documentElement).direction
     );
@@ -171,16 +183,25 @@ test.describe('at 390x844', () => {
     });
     // A page with no arrow proves nothing about mirroring, so this fails rather
     // than passing on an empty list.
-    expect(mirrored.length, 'no .vg-arrow on /ar to measure').toBeGreaterThan(0);
+    expect(mirrored.length, 'no .vg-arrow on /ar/hotels to measure').toBeGreaterThan(0);
     for (const transform of mirrored) {
       expect(transform, 'a .vg-arrow on /ar should be flipped').toContain('-1');
     }
 
-    await open(page, '/en');
+    await open(page, `/en/hotels/${hotelId}`);
     const englishDirection = await page.evaluate(
       () => window.getComputedStyle(document.documentElement).direction
     );
     expect(englishDirection).toBe('ltr');
+    const englishArrows = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.vg-arrow')).map(
+        (arrow) => window.getComputedStyle(arrow).transform
+      )
+    );
+    expect(englishArrows.length, 'no .vg-arrow on /en/hotels to compare against').toBeGreaterThan(0);
+    for (const transform of englishArrows) {
+      expect(transform, 'a .vg-arrow on /en should not be flipped').not.toContain('-1');
+    }
   });
 
   test('FE-31: the language switcher names languages, not countries', async ({ page }) => {
@@ -208,12 +229,33 @@ test.describe('at 390x844', () => {
       const info = await page.evaluate(() => {
         const element = document.activeElement as HTMLElement | null;
         if (!element || element === document.body) {return null;}
+        // The accessible name, in the order the platform computes it:
+        // aria-labelledby, then aria-label, then an associated <label> (a form
+        // control inside a <label> is named by that label's text), then the
+        // element's own text. A placeholder is deliberately not a name.
+        const labelledBy = element.getAttribute('aria-labelledby');
+        const fromLabelledBy = labelledBy
+          ? labelledBy
+              .split(/\s+/)
+              .map((id) => document.getElementById(id)?.textContent ?? '')
+              .join(' ')
+          : '';
+        const labels = (element as HTMLInputElement).labels;
+        const fromLabels = labels ? Array.from(labels).map((l) => l.textContent ?? '').join(' ') : '';
+        const name = (
+          fromLabelledBy ||
+          element.getAttribute('aria-label') ||
+          fromLabels ||
+          element.innerText ||
+          ''
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 60);
         return {
           tag: element.tagName.toLowerCase(),
           className: element.className,
-          name:
-            element.getAttribute('aria-label') ??
-            (element.innerText || '').trim().slice(0, 40),
+          name,
           html: element.outerHTML.slice(0, 300),
         };
       });
@@ -259,16 +301,9 @@ test.describe('theme and accessibility', () => {
   test('FE-12: an Arabic hotel detail page has no critical or serious violation', async ({
     page,
   }) => {
-    // The row is about the detail page, so the id comes from the seeded list
-    // rather than from a guess.
-    await open(page, '/en/hotels');
-    const firstHotel = await page
-      .locator('a[href*="/hotels/"]')
-      .first()
-      .getAttribute('href');
-    expect(firstHotel, 'no hotel link on /en/hotels to take an id from').toBeTruthy();
-    const id = String(firstHotel).split('/hotels/')[1]?.split(/[?#]/)[0];
-    expect(id, `could not read a hotel id from ${firstHotel}`).toBeTruthy();
+    // The row is about the detail page. The list page renders no hotel link with
+    // this seed, so the id comes from the seed itself.
+    const id = seed().hotelId;
     await open(page, `/ar/hotels/${id}`);
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations
@@ -301,15 +336,27 @@ test.describe('the crawler-facing files and the SDK', () => {
   });
 
   test('FE-16: a slow SDK shows a connecting state, not "Pi Browser required"', async ({ page }) => {
-    // The SDK request is held for two seconds, then answered with the stub. In
-    // that window the page must say it is connecting: the old page jumped
-    // straight to "Pi Browser required", which was a lie for a second.
+    // The wallet is where the fix is (7d1c095): while the SDK is still
+    // initialising it shows the connecting card, and the "Pi Browser Required"
+    // card only once the SDK has actually answered unavailable.
     await stubPiSdk(page, { delayMs: 3000 });
     // `commit` returns as soon as the response starts: with the default `load`,
     // the browser waits for the delayed SDK and the connecting state is already
-    // gone by the time the test looks, which is what the first run measured.
-    await page.goto('/en/auth/signin', { waitUntil: 'commit' });
-    const connecting = page.getByText(/connecting/i).first();
+    // gone by the time the test looks.
+    await page.goto('/en/wallet', { waitUntil: 'commit' });
+
+    const connecting = page.getByText('Connecting…').first();
+    const required = page.getByText('Pi Browser Required').first();
     await expect(connecting).toBeVisible({ timeout: 2500 });
+    await expect(required).toHaveCount(0);
+  });
+
+  test('FE-16: the required copy appears once the SDK really is unavailable', async ({ page }) => {
+    // The other half of the claim: the connecting state must not be permanent.
+    // The SDK request fails outright, which is what a browser without Pi looks
+    // like from the page's side.
+    await page.route('**/sdk.minepi.com/pi-sdk.js', (route) => route.abort());
+    await page.goto('/en/wallet');
+    await expect(page.getByText('Pi Browser Required').first()).toBeVisible({ timeout: 10_000 });
   });
 });
