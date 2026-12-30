@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   bookingFindUnique: vi.fn(),
   paymentFindFirst: vi.fn(),
   getPayment: vi.fn(),
+  transition: vi.fn(),
   tx: {
     booking: { updateMany: vi.fn() },
     payment: { updateMany: vi.fn(), findMany: vi.fn() },
@@ -26,6 +27,8 @@ vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/email/notifications', () => ({ sendRefundRequestEmail: vi.fn() }));
 vi.mock('@/lib/pi-network/platform-api', () => ({ getPayment: m.getPayment }));
+// The release moves the payment through the state machine (PAY-13).
+vi.mock('@/lib/payments/state-machine', () => ({ transitionPayment: m.transition }));
 vi.mock('@/lib/db', () => ({
   TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
@@ -78,6 +81,7 @@ beforeEach(() => {
   m.tx.payment.findMany.mockResolvedValue([]);
   m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
   m.tx.paymentEvent.create.mockResolvedValue({});
+  m.transition.mockResolvedValue(true);
 });
 
 describe('PATCH /api/bookings — a booking whose payment is still processing', () => {
@@ -87,7 +91,8 @@ describe('PATCH /api/bookings — a booking whose payment is still processing', 
     expect(res.status).toBe(200);
     expect((await res.json()).status).toBe('cancelled');
     expect(m.getPayment).toHaveBeenCalledWith('pi_1');
-    expect(m.tx.payment.updateMany).toHaveBeenCalledTimes(1);
+    // The payment moves through the state machine now (PAY-13).
+    expect(m.transition).toHaveBeenCalledTimes(1);
     expect(m.tx.booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', userId: 'u1', status: 'pending', paymentStatus: 'processing' },
       data: { status: 'cancelled', paymentStatus: 'failed' },
@@ -104,7 +109,7 @@ describe('PATCH /api/bookings — a booking whose payment is still processing', 
     const res = await cancel();
 
     expect(res.status).toBe(409);
-    expect(m.tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(m.transition).not.toHaveBeenCalled();
     expect(cancelledTheBooking()).toBe(false);
   });
 
@@ -114,12 +119,13 @@ describe('PATCH /api/bookings — a booking whose payment is still processing', 
     const res = await cancel();
 
     expect(res.status).toBe(409);
-    expect(m.tx.payment.updateMany).not.toHaveBeenCalled();
+    expect(m.transition).not.toHaveBeenCalled();
     expect(cancelledTheBooking()).toBe(false);
   });
 
   it('refuses when the payment already completed, changing nothing', async () => {
-    m.tx.payment.updateMany.mockResolvedValue({ count: 0 });
+    // The transition is what refuses now: the payment is no longer cancellable.
+    m.transition.mockResolvedValue(false);
 
     const res = await cancel();
 

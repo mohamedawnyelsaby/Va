@@ -4,7 +4,6 @@
 // picks it up: one attempt per failed email, and a second run does nothing
 // because the retry marker is written before the send (DATA-9).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { NextRequest } from 'next/server';
 
 const m = vi.hoisted(() => ({
   findMany: vi.fn(),

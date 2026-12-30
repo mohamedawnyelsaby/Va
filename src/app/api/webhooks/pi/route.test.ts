@@ -14,6 +14,8 @@ const m = vi.hoisted(() => ({
   bookingUpdateMany: vi.fn(),
   auditCreate: vi.fn(),
   txExecuteRaw: vi.fn(),
+  rawExecute: vi.fn(),
+  transition: vi.fn(),
   auditFindFirst: vi.fn(),
   txPaymentUpdateMany: vi.fn(),
   txPaymentEventCreate: vi.fn(),
@@ -38,12 +40,19 @@ vi.mock('@/lib/db', () => {
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       payment: { findFirst: m.paymentFindFirst, findUnique: m.paymentFindUnique, update: m.paymentUpdate },
+      // The review marker is one atomic SQL merge now (PAY-14).
+      $executeRaw: m.rawExecute,
       booking: { updateMany: m.bookingUpdateMany },
       auditLog: { create: m.auditCreate, findFirst: m.auditFindFirst },
     },
   };
 });
 vi.mock('@/lib/payments/finalize', () => ({ finalizePayment: m.finalize }));
+// The cancel path moves the payment through the state machine (PAY-13); the
+// transaction's payment methods are not what these cases are about.
+vi.mock('@/lib/payments/state-machine', () => ({
+  transitionPayment: m.transition,
+}));
 
 import { POST } from '@/app/api/webhooks/pi/route';
 
@@ -73,6 +82,8 @@ beforeEach(() => {
   m.paymentFindFirst.mockResolvedValue({ id: 'p1', bookingId: 'b1' });
   m.paymentFindUnique.mockResolvedValue({ metadata: {} });
   m.paymentUpdate.mockResolvedValue({});
+  m.rawExecute.mockResolvedValue(1);
+  m.transition.mockResolvedValue(true);
   m.bookingUpdateMany.mockResolvedValue({ count: 1 });
   m.txPaymentUpdateMany.mockResolvedValue({ count: 1 });
   m.txPaymentEventCreate.mockResolvedValue({});
@@ -95,8 +106,11 @@ describe('POST /api/webhooks/pi — a payment event never cancels money that mov
     expect(m.txBookingUpdateMany).not.toHaveBeenCalled();
 
     // A human is told about it instead.
-    const marker = m.paymentUpdate.mock.calls[0]?.[0]?.data?.metadata?.needsReview;
-    expect(marker?.reason).toBe('webhook cancel ignored: a transaction is attached');
+    // The marker is one atomic SQL merge now (PAY-14), so it is asserted on the
+    // statement rather than on a payment.update payload.
+    expect(m.rawExecute).toHaveBeenCalledTimes(1);
+    const payload = JSON.stringify(m.rawExecute.mock.calls[0].slice(1));
+    expect(payload).toContain('webhook cancel ignored: a transaction is attached');
   });
 
   it('still cancels a payment with no transaction', async () => {
@@ -106,12 +120,15 @@ describe('POST /api/webhooks/pi — a payment event never cancels money that mov
     const body = await res.json();
     expect(body.result.status).toBe('cancelled');
 
-    expect(m.txPaymentUpdateMany).toHaveBeenCalledTimes(1);
+    // The payment moves through the state machine now (PAY-13), inside the same
+    // transaction; the booking write below is what this case is really about.
+    expect(m.transition).toHaveBeenCalledTimes(1);
+    expect(m.transition.mock.calls[0][1]).toMatchObject({ to: 'cancelled', actor: 'webhook' });
     // The booking write happens inside the same transaction.
     expect(m.txBookingUpdateMany).toHaveBeenCalledWith({
       where: { id: 'b1', paymentStatus: { not: 'paid' } },
       data: { status: 'cancelled', paymentStatus: 'failed' },
     });
-    expect(m.paymentUpdate).not.toHaveBeenCalled();
+    expect(m.rawExecute).not.toHaveBeenCalled();
   });
 });

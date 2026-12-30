@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   paymentFindUnique: vi.fn(),
   paymentUpdate: vi.fn(),
+  rawExecute: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
@@ -30,6 +31,7 @@ vi.mock('@/lib/db', () => ({
   TX_MAX_WAIT_MS: 10_000,
   TX_TIMEOUT_MS: 15_000,
   prisma: {
+      $executeRaw: m.rawExecute,
     payment: {
       findFirst: m.paymentFindFirst,
       findUnique: m.paymentFindUnique,
@@ -81,6 +83,7 @@ beforeEach(() => {
   m.userFindUnique.mockResolvedValue({ piWalletId: 'pi_uid_1' });
   m.paymentFindUnique.mockResolvedValue({ metadata: {} });
   m.paymentUpdate.mockResolvedValue({});
+  m.rawExecute.mockResolvedValue(1);
 });
 
 describe('POST /api/payments/pi/recover — finalize path', () => {
@@ -233,7 +236,7 @@ describe('POST /api/payments/pi/recover — a Pi payment that carries a transact
     );
     expect(m.cancelPayment).not.toHaveBeenCalled();
     // The linked record is flagged so a human can match the two up.
-    expect(m.paymentUpdate.mock.calls[0]?.[0]?.data?.metadata?.needsReview?.reason).toContain(
+    expect(JSON.stringify(m.rawExecute.mock.calls[0]?.slice(1))).toContain(
       'carries a transaction'
     );
   });

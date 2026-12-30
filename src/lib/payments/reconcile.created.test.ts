@@ -45,7 +45,7 @@ vi.mock('@/lib/after-response', () => ({
   },
 }));
 
-import { reconcilePiPayment, REVIEW_REASON } from '@/lib/payments/reconcile';
+import { reconcilePiPayment } from '@/lib/payments/reconcile';
 
 const HOUR = 60 * 60 * 1000;
 

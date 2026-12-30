@@ -22,7 +22,8 @@ vi.mock('@/lib/db', () => ({
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     payment: { findUnique: m.paymentFindUnique, update: m.paymentUpdate },
     $executeRaw: m.executeRaw,
-    booking: { updateMany: m.bookingUpdateMany, findUnique: m.bookingFindUnique },  },
+    booking: { updateMany: m.bookingUpdateMany, findUnique: m.bookingFindUnique },
+  },
 }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));

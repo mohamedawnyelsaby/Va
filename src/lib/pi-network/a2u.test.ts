@@ -108,7 +108,9 @@ vi.mock('@stellar/stellar-sdk', () => {
   class TransactionBuilder {
     addOperation() {return this;}
     addMemo() {return this;}
-    build() {return { sign: () => undefined };}
+    build() {return {
+  TX_MAX_WAIT_MS: 10_000,
+  TX_TIMEOUT_MS: 15_000, sign: () => undefined };}
   }
   return {
     Horizon: { Server },
