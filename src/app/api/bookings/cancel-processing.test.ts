@@ -26,7 +26,11 @@ vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(n
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/email/notifications', () => ({ sendRefundRequestEmail: vi.fn() }));
-vi.mock('@/lib/pi-network/platform-api', () => ({ getPayment: m.getPayment }));
+// The cancel path now closes the payment on Pi too, so the fake must answer it.
+vi.mock('@/lib/pi-network/platform-api', () => ({
+  getPayment: m.getPayment,
+  cancelPayment: vi.fn().mockResolvedValue(undefined),
+}));
 // The release moves the payment through the state machine (PAY-13).
 vi.mock('@/lib/payments/state-machine', () => ({ transitionPayment: m.transition }));
 vi.mock('@/lib/db', () => ({

@@ -26,7 +26,7 @@ import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { sendRefundRequestEmail } from '@/lib/email/notifications';
 import { transitionPayment } from '@/lib/payments/state-machine';
-import { getPayment } from '@/lib/pi-network/platform-api';
+import { cancelPayment, getPayment } from '@/lib/pi-network/platform-api';
 import { computeHotelTotal, countNights, resolveNightlyPrice, toPiAmount } from '@/lib/pricing';
 import { PENDING_HOLD_MS } from '@/lib/bookings/hold';
 import { isRealListing } from '@/lib/catalog';
@@ -485,7 +485,21 @@ export async function PATCH(request: NextRequest) {
         select: { id: true, piPaymentId: true },
       });
 
-      if (payment?.piPaymentId) {
+      // Nothing about Pi's state is known without the payment row, and a cancel
+      // that guesses is a cancel that leaves a payment open on Pi - which blocks
+      // the traveller's next attempt. Refuse instead.
+      if (!payment?.piPaymentId) {
+        logger.warn('[bookings PATCH] cancel refused: no open payment row for booking', bookingId);
+        return NextResponse.json(
+          {
+            error:
+              'We could not find the open payment for this booking, so nothing was cancelled. Contact support.',
+          },
+          { status: 409 }
+        );
+      }
+
+      {
         let piPayment: Awaited<ReturnType<typeof getPayment>>;
         try {
           piPayment = await getPayment(payment.piPaymentId);
@@ -508,6 +522,22 @@ export async function PATCH(request: NextRequest) {
             {
               error:
                 'This payment already carries a transaction, so it cannot be cancelled here. Contact support.',
+            },
+            { status: 409 }
+          );
+        }
+
+        // Close it on Pi BEFORE our own rows move. Leaving it open there is what
+        // blocked the traveller's next payment: Pi allows one open payment per
+        // user. A failed cancel is a refusal, never a silent half-cancel.
+        try {
+          await cancelPayment(payment.piPaymentId);
+        } catch (err) {
+          logger.warn('[bookings PATCH] cancel refused: Pi refused the cancel', safeError(err));
+          return NextResponse.json(
+            {
+              error:
+                'Pi did not confirm the cancellation, so nothing was cancelled. Try again in a moment.',
             },
             { status: 409 }
           );

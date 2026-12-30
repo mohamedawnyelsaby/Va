@@ -156,6 +156,14 @@ export async function reconcilePiPayment(params: {
     // user, so an open one left behind blocks the user's next payment (this is
     // the shape /approve leaves when its own write lost the race). A payment
     // carrying a transaction is never touched: that may be money that moved.
+    // A transaction on a payment we already cancelled is money that moved
+    // against a released booking. Nothing here may act on it, and nothing else
+    // will ever see it either: the sweep returns the same answer every day. A
+    // human is told, once per pass, and decides.
+    if (hasAnyTransaction) {
+      await flagPaymentForReview(payment.id, REVIEW_REASON.transactionUnverified);
+      return { resolved: payment.status, paymentId: payment.id };
+    }
     if (
       payment.piPaymentId === piPaymentId &&
       !piPayment.status?.developer_completed &&
