@@ -115,7 +115,6 @@ interface PiContextType {
   authenticate: (scopes?: string[]) => Promise<PiUser>;
   logout: () => void;
   createPayment: (data: PiPaymentData, callbacks: PiPaymentCallbacks) => Promise<void>;
-  getPaymentStatus: (paymentId: string) => Promise<unknown>;
   
   // Utils
   share: (title: string, message: string) => void;
@@ -971,32 +970,6 @@ export function PiProvider({ children }: { children: ReactNode }) {
     }
   }, [sdkStatus, isAuthenticated, user]);
 
-  // Get payment status from server
-  const getPaymentStatus = useCallback(async (paymentId: string): Promise<unknown> => {
-    if (!paymentId || typeof paymentId !== 'string') {
-      throw new Error('Invalid payment ID');
-    }
-
-    try {
-      const response = await fetch(`/api/payments/pi/${encodeURIComponent(paymentId)}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: Failed to fetch payment status`);
-      }
-      
-      return await response.json();
-      
-    } catch (error) {
-      logger.error('❌ Failed to get payment status:', error);
-      throw error;
-    }
-  }, []);
-
   // ============================================
   // Utility Functions
   // ============================================
@@ -1050,7 +1023,6 @@ export function PiProvider({ children }: { children: ReactNode }) {
     authenticate,
     logout,
     createPayment,
-    getPaymentStatus,
     
     // Utils
     share,
