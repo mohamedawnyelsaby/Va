@@ -7,6 +7,7 @@ import { CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { VG, monoLabel } from '@/lib/tokens';
 import { useParams, useRouter } from 'next/navigation';
 import { t } from '@/lib/i18n/translations';
+import { formatPiExact } from '@/lib/i18n/formatters';
 import type { Booking } from '@/types/booking';
 
 // When the Pi payment dialog is cancelled (or errors) AFTER the server approved
@@ -172,7 +173,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--vg-gold-border)' }}>
           <span style={{ ...monoLabel, textTransform: 'uppercase' }}>{c.total}</span>
-          <span className="vg-stat-num" style={{ fontSize: '1.5rem' }}>π {booking.amount}</span>
+          <span className="vg-stat-num" style={{ fontSize: '1.5rem' }}>{formatPiExact(booking.amount)}</span>
         </div>
       </div>
 
@@ -230,7 +231,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
             >
               {loading
                 ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> {c.processing}</>
-                : <><span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span> {c.payButtonTemplate.replace('{amount}', String(booking.amount))}</>
+                : <><span style={{ fontSize: '1rem', lineHeight: 1 }}>π</span> {c.payButtonTemplate.replace('{amount}', formatPiExact(booking.amount).replace('π ', ''))}</>
               }
             </button>
 
@@ -240,9 +241,6 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
               </div>
             )}
 
-            <div style={{ ...monoLabel, textAlign: 'center', color: 'var(--vg-text-3)', display: 'block', marginTop: '0.4rem' }}>
-              SDK: {sdkStatus} · Pi: {isAvailable ? '✓' : '✗'}
-            </div>
           </>
         )}
 

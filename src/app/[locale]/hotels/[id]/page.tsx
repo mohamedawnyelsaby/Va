@@ -28,7 +28,7 @@ import { useFavorite } from '@/hooks/use-favorite';
 import { AmenityGrid } from '@/components/hotel/AmenityGrid';
 import { ReviewsSection } from '@/components/ui/ReviewsSection';
 import { t } from '@/lib/i18n/translations';
-import { countLabel } from '@/lib/i18n/formatters';
+import { countLabel, formatPiExact } from '@/lib/i18n/formatters';
 
 function Spinner({ label }: { label: string }) {
   return (
@@ -83,13 +83,6 @@ function ceilPi2(amount: number, currency?: string): number | null {
   return Math.ceil(roundPi(pi) * 100 - 1e-9) / 100;
 }
 
-function formatPiExact(value: number | null): string {
-  if (value === null) {return 'π —';}
-  return `π ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)}`;
-}
 
 /** +/- counter: big tap targets, no typing, always inside [min, max]. */
 function Stepper({ label, icon, value, min, max, onChange, decreaseLabel, increaseLabel, valueLabel }: {
