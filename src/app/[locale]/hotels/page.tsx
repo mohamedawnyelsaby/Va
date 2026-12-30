@@ -130,7 +130,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
       <div className={styles.pageHeader}>
         <div>
           <p className="text-label muted">{isAr ? 'اكتشف' : 'Discover'}</p>
-          <h1 className={`text-h1 ${styles.pageTitle}`}>
+          <h1 className={styles.pageTitle}>
             {isAr ? 'الفنادق' : 'Hotels'}
           </h1>
         </div>

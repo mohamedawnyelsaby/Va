@@ -200,6 +200,10 @@ html{scroll-behavior:smooth}
    background, only visible by coincidence on the light theme.
    Uses the already-contrast-verified --tm token from the color audit. */
 .text-label{font-size:var(--fs-sm2);font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--tm)}
+/* FE-29: two utility classes the hotels page used and no stylesheet defined, so
+   the text rendered at the browser's default size and colour. */
+.text-small{font-size:.875rem}
+.muted{color:var(--vg-text-2)}
 body{font-family:var(--app-font,var(--font-ar));background:var(--bg);color:var(--t);padding-bottom:var(--bnavH);overflow-x:hidden;transition:background .3s,color .3s}
 /* Per-locale type. The document element carries lang and dir (see
    src/app/[locale]/layout.tsx), so :lang() and [dir] selectors match the whole
