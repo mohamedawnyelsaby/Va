@@ -1,9 +1,10 @@
 -- AUTH-3: row-level security on every table in `public`, with no policies.
 --
--- PREPARED, NOT COMMITTED, NOT APPLIED. This file is the migration AUTH-3 would
--- ship through; it sits in the working tree so that approving the proposal is a
--- commit and a push, not a design step. Nothing runs it until it is committed,
--- and nothing has run it anywhere.
+-- Committed and applied. The owner left the AUTH-3 decision to the main agent,
+-- which approved it on 30 December 2026; this
+-- migration went in as ff7fc62. It has run on the CI Postgres, through
+-- `prisma migrate deploy` in the test and e2e jobs, and on nothing else: no
+-- database that holds real rows has applied it yet.
 --
 -- What it does: every table in `public` gets ROW LEVEL SECURITY enabled, and no
 -- policy is created. With RLS on and no policy, Postgres denies every row to

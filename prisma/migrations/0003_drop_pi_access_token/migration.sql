@@ -1,7 +1,10 @@
 -- AUTH-10: drop the dead "User"."piAccessToken" column.
 --
--- PREPARED, NOT COMMITTED, NOT APPLIED. Nothing runs it until it is committed,
--- and nothing has run it anywhere.
+-- Committed and applied. The owner left the AUTH-10 decision to the main agent,
+-- which approved it on 30 December 2026; this
+-- migration went in as b17b674. It has run on the CI Postgres, through
+-- `prisma migrate deploy` in the test and e2e jobs, and on nothing else: no
+-- database that holds real rows has applied it, and the drop is irreversible.
 --
 -- This migration ships WITH the removal of `piAccessToken String?` from
 -- prisma/schema.prisma, in the same commit. Dropping the column on its own
