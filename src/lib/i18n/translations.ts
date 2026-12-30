@@ -292,40 +292,6 @@ export interface Translations {
     saved: string;
     me: string;
   };
-  // Hero
-  // Features
-  features: {
-    sectionTag: string;
-    sectionTitle1: string;
-    sectionTitle2: string;
-    items: Array<{ title: string; desc: string }>;
-  };
-  // Popular Destinations
-  // How It Works
-  howItWorks: {
-    sectionTag: string;
-    sectionTitle1: string;
-    sectionTitle2: string;
-    steps: Array<{ num: string; title: string; desc: string }>;
-    stats: {
-      bookingTime: string;
-      bookingTimeLabel: string;
-      hiddenFees: string;
-      hiddenFeesLabel: string;
-      support: string;
-      supportLabel: string;
-    };
-  };
-  // Pi Integration
-  piIntegration: {
-    sectionTag: string;
-    sectionTitle: string;
-    subheading: string;
-    pillars: Array<{ title: string; desc: string }>;
-    steps: string[];
-    connectBtn: string;
-    stats: Array<{ suffix: string; label: string }>;
-  };
   // Footer
   footer: {
     description: string;
