@@ -121,13 +121,22 @@ async function computedFont(page: Page, selector: string) {
 
 /**
  * Axe answers "no violations" for a page that rendered nothing, so an empty page
- * is a vacuous pass: the scan is green because there was nothing to scan. These
- * two preconditions are what makes an axe case mean something - the page drew a
- * body worth scanning, and axe itself ran rules and reported passing ones.
+ * is a vacuous pass: the scan is green because there was nothing to scan.
+ *
+ * The precondition is the page's own content, not a number of elements. A count
+ * is a magic number in both directions - the first one here (150) failed a real
+ * 115-element page, and any count would pass a large page that rendered the
+ * wrong thing. So: the page must show its own heading, with text, and if the case
+ * knows a string that only that page carries, that string must be in the page.
  */
-async function assertDrawn(page: Page, where: string) {
-  const drawn = await page.evaluate(() => document.querySelectorAll('body *').length);
-  expect(drawn, `${where} drew ${drawn} elements: nothing was scanned`).toBeGreaterThan(150);
+async function assertDrawn(page: Page, where: string, expected?: string) {
+  const heading = page.locator('h1').first();
+  await expect(heading, `${where} drew no heading`).toBeVisible();
+  const text = (await heading.innerText()).trim();
+  expect(text.length, `${where} drew an empty heading`).toBeGreaterThan(0);
+  if (expected) {
+    await expect(page.locator('body'), `${where} does not show "${expected}"`).toContainText(expected);
+  }
 }
 
 function assertAxeRan(passes: number, where: string) {
@@ -419,7 +428,9 @@ test.describe('theme and accessibility', () => {
       );
       expect(applied, 'the stored theme should be applied before the page renders').toBe(theme);
 
-      await assertDrawn(page, `/en in ${theme} mode`);
+      // The home page's own heading, so a blank page or an error page cannot be
+      // scanned as if it were the home page.
+      await assertDrawn(page, `/en in ${theme} mode`, 'Where to');
       const results = await new AxeBuilder({ page }).analyze();
       assertAxeRan(results.passes.length, `/en in ${theme} mode`);
       const blocking = results.violations
@@ -449,12 +460,6 @@ test.describe('theme and accessibility', () => {
       // wrong page. Assert the page is the one asked for.
       expect(page.url(), `${route} redirected to ${page.url()}`).toContain(route);
       await assertDrawn(page, route);
-      const heading = page.locator('h1').first();
-      await expect(heading, `${route} drew no heading`).toBeVisible();
-      expect(
-        (await heading.innerText()).trim().length,
-        `${route} drew an empty heading`
-      ).toBeGreaterThan(0);
       const results = await new AxeBuilder({ page }).analyze();
       assertAxeRan(results.passes.length, route);
       for (const violation of results.violations) {
