@@ -25,6 +25,8 @@ import type { PiPayment } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
 import { transitionPayment } from '@/lib/payments/state-machine';
 import { paymentStuckSince } from '@/lib/payments/stuck-clock';
+import { runAfterResponse } from '@/lib/after-response';
+import { sendBookingCancellation } from '@/lib/email/notifications';
 
 const AMOUNT_TOLERANCE = 1e-6;
 
@@ -320,6 +322,24 @@ export async function reconcilePiPayment(params: {
       where: { id: payment.bookingId, paymentStatus: { not: 'paid' } },
       data: { status: 'cancelled', paymentStatus: 'failed' },
     });
+
+    // The sweep has just released a booking nobody paid for. Until now it did
+    // that silently and the person found it gone; tell them why (PAY-5).
+    const released = await prisma.booking.findUnique({
+      where: { id: payment.bookingId },
+      select: { bookingCode: true, user: { select: { email: true, name: true } } },
+    });
+    if (released?.user?.email) {
+      const { bookingCode, user } = released;
+      runAfterResponse('reconcile stale booking notice', () =>
+        sendBookingCancellation(
+          user.email,
+          bookingCode,
+          user.name ?? 'Traveller',
+          'Your payment was never completed, so the booking was released.'
+        )
+      );
+    }
   }
   return { resolved: 'cancelled_stale', paymentId: payment.id };
 }

@@ -39,6 +39,14 @@ vi.mock('@/lib/pi-network/platform-api', () => ({
   completePayment: h.completePayment,
 }));
 vi.mock('@/lib/payments/finalize', () => ({ finalizePayment: vi.fn() }));
+// The notice is queued after the response; here it runs inline so nothing is
+// left pending when the test ends.
+vi.mock('@/lib/after-response', () => ({
+  runAfterResponse: (_label: string, task: () => Promise<unknown>) => {
+    void Promise.resolve(task()).catch(() => undefined);
+  },
+}));
+vi.mock('@/lib/email/notifications', () => ({ sendBookingCancellation: vi.fn() }));
 vi.mock('@/lib/payments/state-machine', () => ({ transitionPayment: h.transition }));
 
 vi.mock('@/lib/db', () => {
@@ -99,7 +107,15 @@ vi.mock('@/lib/db', () => {
 
   const prisma = {
     payment,
-    booking: { updateMany: h.bookingUpdate },
+    booking: {
+      updateMany: h.bookingUpdate,
+      // The sweep now tells the traveller its booking was released (PAY-5), so
+      // the fake has to answer the read that finds out who to tell.
+      findUnique: async () => ({
+        bookingCode: 'C1',
+        user: { email: 'guest@example.test', name: 'Guest' },
+      }),
+    },
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
   };
   return { prisma };

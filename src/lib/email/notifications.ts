@@ -105,10 +105,11 @@ export async function sendWelcomeEmail(to: string, userName: string): Promise<vo
 }
 
 export async function sendBookingCancellation(
-  to: string, bookingId: string, userName: string
+  to: string, bookingId: string, userName: string, note?: string
 ): Promise<void> {
   const html = baseTemplate(`
     <h2>Booking Cancelled</h2>
+    ${note ? `<p>${escapeHtml(note)}</p>` : ''}
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
     <p>Your booking record <strong>${escapeHtml(bookingId.slice(0, 8))}...</strong> was cancelled in Va Travel.</p>
     <p>This email does not confirm a refund. For help with an existing payment or refund request, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>

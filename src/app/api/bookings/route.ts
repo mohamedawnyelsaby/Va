@@ -26,6 +26,7 @@ import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { sendRefundRequestEmail } from '@/lib/email/notifications';
 import { transitionPayment } from '@/lib/payments/state-machine';
+import { getPayment } from '@/lib/pi-network/platform-api';
 import {
   computeHotelTotal,
   countNights,
@@ -480,6 +481,75 @@ export async function PATCH(request: NextRequest) {
       }
       return true;
     });
+
+    // Case 3: still pending, but Pi approved the payment and it is processing.
+    // The sweep would release this booking within the hour, and until then the
+    // person was told they could not cancel it at all. They can now, but only
+    // after Pi is asked: a payment that already carries a transaction is money
+    // that moved, and an unreachable Pi is not "nothing happened", so both are
+    // refusals and neither cancels anything (PAY-5).
+    if (booking.status === 'pending' && booking.paymentStatus === 'processing') {
+      const payment = await prisma.payment.findFirst({
+        where: { bookingId, status: { in: ['pending', 'approved'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, piPaymentId: true },
+      });
+
+      if (payment?.piPaymentId) {
+        let piPayment: Awaited<ReturnType<typeof getPayment>>;
+        try {
+          piPayment = await getPayment(payment.piPaymentId);
+        } catch (err) {
+          logger.warn('[bookings PATCH] cancel refused: Pi could not be asked', safeError(err));
+          return NextResponse.json(
+            {
+              error:
+                'We could not confirm with Pi that nothing has moved, so nothing was cancelled. Try again in a moment.',
+            },
+            { status: 409 }
+          );
+        }
+        const carriesTransaction =
+          Boolean(piPayment.transaction?.txid) ||
+          piPayment.transaction?.verified === true ||
+          Boolean(piPayment.status?.transaction_verified);
+        if (carriesTransaction) {
+          return NextResponse.json(
+            {
+              error:
+                'This payment already carries a transaction, so it cannot be cancelled here. Contact support.',
+            },
+            { status: 409 }
+          );
+        }
+      }
+
+      const released = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        if (payment) {
+          const moved = await transitionPayment(tx, {
+            paymentId: payment.id,
+            from: ['pending', 'approved'],
+            to: 'cancelled',
+            actor: `user:${userId}`,
+            reason: 'Booking cancelled by the user while the payment was processing',
+          });
+          if (!moved) {return false;}
+        }
+        const res = await tx.booking.updateMany({
+          where: { id: bookingId, userId, status: 'pending', paymentStatus: 'processing' },
+          data: { status: 'cancelled', paymentStatus: 'failed' },
+        });
+        return res.count > 0;
+      });
+
+      if (!released) {
+        return NextResponse.json(
+          { error: 'This booking can no longer be cancelled or refunded.' },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ status: 'cancelled' });
+    }
 
     if (!refundRequested) {
       return NextResponse.json(
