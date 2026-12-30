@@ -51,6 +51,11 @@ export async function seedMinimal(): Promise<{ userId: string; hotelId: string; 
   const hotel = await prisma.hotel.create({
     data: {
       name: 'Test Hotel', description: 'A hotel that exists only for tests.', address: '1 Test Street',
+      // Real inventory, not a demo row: GET /api/hotels/[id] refuses a hotel with
+      // no supplier and no externalRef, and a hotel the detail page cannot fetch
+      // renders its "not found" state - which is what FE-21 measured for 15
+      // seconds and reported as "the page drew no breadcrumb arrow".
+      supplier: 'test-harness', externalRef: 'test-hotel-1',
       city: city.name, cityId: city.id, country: city.country, latitude: 31.04, longitude: 31.38,
       starRating: 4, amenities: ['wifi'], roomTypes: [{ name: 'Double', price: 100, capacity: 2 }],
       pricePerNight: 100, currency: 'USD', images: [],
