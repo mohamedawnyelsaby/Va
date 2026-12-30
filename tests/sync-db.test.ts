@@ -194,7 +194,9 @@ describe('the build does not push the schema', () => {
     expect(pkg.scripts.build).not.toContain('sync-db');
     expect(pkg.scripts.build).toContain('prisma generate');
     expect(pkg.scripts.build).toContain('next build');
-    expect(pkg.scripts['db:deploy']).toBe('prisma migrate deploy');
+    // The deploy applies the migrations and then the partial index a migration
+    // cannot carry; chained, so a failed index step fails the deploy.
+    expect(pkg.scripts['db:deploy']).toBe('prisma migrate deploy && node scripts/sync-db.mjs');
 
     // And the script itself no longer pushes anything: it verifies the partial
     // index that prisma cannot declare, and that is all it does.
