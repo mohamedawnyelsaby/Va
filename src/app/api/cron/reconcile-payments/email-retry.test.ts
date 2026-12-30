@@ -104,4 +104,29 @@ describe('one retry per failed email', () => {
     expect(attempted).toBe(0);
     expect(m.send).not.toHaveBeenCalled();
   });
+
+  it('a retry that also fails leaves the marker in place, so the next run does not re-send', async () => {
+    m.send.mockResolvedValue(false);
+
+    const first = await retryFailedEmails();
+
+    expect(first).toBe(1);
+    const actions = m.create.mock.calls.map((c) => c[0].data.action);
+    // Marker first, then the second failure. The marker is not removed.
+    expect(actions[0]).toBe('email_retried');
+    expect(actions[1]).toBe('email_failed');
+    expect(actions).not.toContain('email_retried_cleared');
+    const second = m.create.mock.calls[1][0].data;
+    expect(second.entityId).toBe('VA-123:attempt-2');
+    expect(JSON.parse(second.changes).attempts).toBe(2);
+
+    // And the next run sees the marker and sends nothing at all.
+    m.findMany.mockImplementation(async ({ where }: { where: Record<string, unknown> }) =>
+      where.action === 'email_failed' ? [failedRow] : [{ entityId: 'VA-123' }]
+    );
+    const next = await retryFailedEmails();
+
+    expect(next).toBe(0);
+    expect(m.send).toHaveBeenCalledTimes(1);
+  });
 });
