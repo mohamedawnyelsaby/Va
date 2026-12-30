@@ -11,8 +11,10 @@ vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: v
 
 import { checkRateLimit } from '@/lib/rate-limit';
 
+// Off Vercel the key comes from the last x-forwarded-for hop (SEC-M4), so that is
+// the header that expresses "this client" in a test.
 const request = (ip: string) =>
-  new NextRequest('https://va.pi/api/hotels', { headers: { 'x-vercel-forwarded-for': ip } });
+  new NextRequest('https://va.pi/api/hotels', { headers: { 'x-forwarded-for': ip } });
 
 beforeEach(() => {
   vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
