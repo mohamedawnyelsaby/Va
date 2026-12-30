@@ -232,7 +232,9 @@ export async function requestRefundForBooking(params: {
     });
     const alreadyRequested = flagged.count === 0;
 
-    let cashbackReversed = 0;
+    // Nothing is taken at request time any more (PAY-15); the field stays so
+    // the admin response keeps its shape, and it is always 0 here.
+    const cashbackReversed = 0;
     if (!alreadyRequested) {
       await tx.paymentEvent.create({
         data: {
@@ -244,31 +246,9 @@ export async function requestRefundForBooking(params: {
         },
       });
 
-      const meta = (payment.metadata ?? {}) as { cashback?: unknown };
-      const cashback = Number(meta.cashback);
-      if (Number.isFinite(cashback) && cashback > 0) {
-        const owner = await tx.user.findUnique({
-          where: { id: payment.userId },
-          select: { piBalance: true },
-        });
-        cashbackReversed = roundPi(Math.min(cashback, owner?.piBalance ?? 0));
-        if (cashbackReversed > 0) {
-          await tx.user.update({
-            where: { id: payment.userId },
-            data: { piBalance: { decrement: cashbackReversed } },
-          });
-        }
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            metadata: {
-              ...(payment.metadata as object),
-              cashbackReversed,
-              cashbackReversedAt: new Date().toISOString(),
-            },
-          },
-        });
-      }
+      // The cashback is not taken here: an admin request can be refused or never
+      // processed, and the reversal happens when the refund is recorded, in
+      // markRefunded, exactly as it does for the user's request (PAY-15).
 
       if (booking.paymentStatus !== 'refunded') {
         await tx.booking.updateMany({

@@ -144,11 +144,10 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
     expect(audit.entityId).toBe('p1');
     expect(audit.action).toMatch(/refund/i);
 
-    // The 2% cashback credited on payment is reversed, as on the user path,
-    // so an admin refund cannot leave the user with cashback on refunded money.
-    expect(m.userUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ piBalance: { decrement: 0.2 } }) })
-    );
+    // The cashback is NOT reversed here. It is reversed when the refund is
+    // actually recorded, in markRefunded, exactly as on the user path (PAY-15);
+    // refund.reversal.test.ts asserts the deduction there.
+    expect(m.userUpdate).not.toHaveBeenCalled();
 
     // No second payment row: one active payment per booking is untouched.
     expect(m.paymentCreate).not.toHaveBeenCalled();
@@ -212,5 +211,38 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
     const res = await post({ action: 'request', bookingId: 'b1', reason: 'anything' });
     expect(res.status).toBe(403);
     expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/admin/refunds — an admin request does not take the cashback', () => {
+  it('leaves the balance alone and writes no cashbackReversed', async () => {
+    // The admin entrance had the same defect as the user one: the reversal ran
+    // at request time, for a refund that may never be sent (PAY-15).
+    m.bookingFindUnique.mockResolvedValue({
+      id: 'b1',
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      startDate: new Date('2026-12-01T00:00:00Z'),
+      endDate: new Date('2026-12-03T00:00:00Z'),
+      itemName: 'Hotel',
+      bookingCode: 'C1',
+      totalPrice: 10,
+      currency: 'USD',
+      userId: 'u1',
+      hotelId: 'h1',
+      rooms: 1,
+      roomType: 'Deluxe',
+      user: { id: 'u1', email: 'a@b.c', name: 'A' },
+      payments: [{ id: 'p1', status: 'completed', amount: 10, currency: 'USD', piTxid: 'tx1', refundRequestedAt: null }],
+    });
+
+    const res = await post({ action: 'request', bookingId: 'b1', reason: 'Guest asked by email' });
+
+    expect(res.status).toBe(200);
+    expect(m.userUpdate).not.toHaveBeenCalled();
+    const marked = m.paymentUpdateMany.mock.calls.some(
+      (c) => (c[0] as { data?: { metadata?: Record<string, unknown> } }).data?.metadata?.cashbackReversed !== undefined
+    );
+    expect(marked).toBe(false);
   });
 });
