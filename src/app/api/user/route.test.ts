@@ -25,6 +25,8 @@ vi.mock('@/lib/db', () => {
     user: { delete: m.userDelete },
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       payment: { count: m.paymentCount },
       user: { delete: m.userDelete, update: m.userUpdate },

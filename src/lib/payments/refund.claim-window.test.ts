@@ -14,11 +14,16 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/db', () => {
   const tx = {
-    payment: { updateMany: m.updateMany },
+    payment: { updateMany: m.updateMany, findUnique: vi.fn().mockResolvedValue(null) },
     paymentEvent: { create: m.eventCreate },
     booking: { updateMany: m.bookingUpdateMany },
+    // The cashback marker is one atomic SQL merge (PAY-15/PAY-14).
+    $executeRaw: vi.fn().mockResolvedValue(1),
+    user: { findUnique: vi.fn().mockResolvedValue({ id: 'u1', cashbackBalance: 0 }), update: vi.fn() },
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       payment: { findUnique: m.findUnique, findFirst: m.findFirst, updateMany: m.updateMany },
@@ -27,6 +32,11 @@ vi.mock('@/lib/db', () => {
     },
   };
 });
+// The merged refund path moves the payment through the state machine (PAY-13);
+// this file is about the claim window, so the transition itself is stubbed true.
+vi.mock('@/lib/payments/state-machine', () => ({
+  transitionPayment: vi.fn().mockResolvedValue(true),
+}));
 vi.mock('@/lib/pi-network/a2u', async () => {
   class A2UPostSubmitError extends Error {
     constructor(message: string, public identifier: string, public txid: string) {

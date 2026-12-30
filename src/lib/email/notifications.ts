@@ -1,5 +1,6 @@
 import sgMail from '@sendgrid/mail';
 
+import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { SUPPORT_EMAIL } from '@/lib/contact';
@@ -38,17 +39,66 @@ function baseTemplate(content: string): string {
   </div></body></html>`;
 }
 
-async function sendEmail(to: string, subject: string, html: string, type: string): Promise<void> {
+/** A send that hangs is a send that never happened, and nothing knows. */
+const EMAIL_TIMEOUT_MS = 10_000;
+
+/** Only the domain: an audit table is not the place for a person's address. */
+function redactAddress(address: string): string {
+  const domain = address.split('@')[1];
+  return domain || 'unknown';
+}
+
+/**
+ * Sends one email, bounded. Returns whether it actually went out.
+ *
+ * A failure is recorded as `email_failed` so the cron can retry it: the admin's
+ * only signal that a refund was requested is one of these emails, and a silent
+ * failure leaves the request invisible to everyone (DATA-9). The record carries
+ * `entityId` (the booking code for a refund request) rather than the address, so
+ * the retry can rebuild the email without storing who it was for.
+ */
+async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  type: string,
+  entityId?: string
+): Promise<boolean> {
   if (!process.env.SENDGRID_API_KEY) {
     logger.warn('⚠️ SENDGRID_API_KEY not set — email skipped:', type);
-    return;
+    return false;
   }
-  try {
-    await sgMail.send({ to, from: FROM_EMAIL, subject, html });
+
+  const sent = await Promise.race([
+    sgMail
+      .send({ to, from: FROM_EMAIL, subject, html })
+      .then(() => true)
+      .catch((error) => {
+        logger.error('❌ Email failed:', type, safeError(error));
+        return false;
+      }),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), EMAIL_TIMEOUT_MS)),
+  ]);
+
+  if (sent) {
     logger.log('✅ Email sent:', type);
-  } catch (error) {
-    logger.error('❌ Email failed:', type, safeError(error));
+    return true;
   }
+
+  try {
+    await prisma.auditLog.create({
+      data: {
+        action: 'email_failed',
+        entityType: 'email',
+        entityId: entityId ?? type,
+        changes: JSON.stringify({ type, to: redactAddress(to), subject, at: new Date().toISOString() }),
+      },
+    });
+  } catch (error) {
+    // The send already failed; a failed record must not fail the request too.
+    logger.warn('could not record a failed email:', type, safeError(error));
+  }
+  return false;
 }
 
 export async function sendBookingConfirmation(
@@ -105,10 +155,11 @@ export async function sendWelcomeEmail(to: string, userName: string): Promise<vo
 }
 
 export async function sendBookingCancellation(
-  to: string, bookingId: string, userName: string
+  to: string, bookingId: string, userName: string, note?: string
 ): Promise<void> {
   const html = baseTemplate(`
     <h2>Booking Cancelled</h2>
+    ${note ? `<p>${escapeHtml(note)}</p>` : ''}
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
     <p>Your booking record <strong>${escapeHtml(bookingId.slice(0, 8))}...</strong> was cancelled in Va Travel.</p>
     <p>This email does not confirm a refund. For help with an existing payment or refund request, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
@@ -134,7 +185,7 @@ export async function sendRefundRequestEmail(
     userEmail: string; userName: string; userPiWalletId?: string | null;
     amount: number; currency: string; piTxid?: string | null;
   }
-): Promise<void> {
+): Promise<boolean> {
   const html = baseTemplate(`
     <h2>⚠️ Refund Requested — Action Needed</h2>
     <p><strong>${escapeHtml(details.userName)}</strong> (${escapeHtml(details.userEmail)}) requested a refund for a paid booking.</p>
@@ -145,9 +196,15 @@ export async function sendRefundRequestEmail(
       ${details.userPiWalletId ? `<tr><td style="padding:6px 0;color:#6b7280">User's Pi wallet (uid)</td><td style="padding:6px 0">${escapeHtml(details.userPiWalletId)}</td></tr>` : ''}
       ${details.piTxid ? `<tr><td style="padding:6px 0;color:#6b7280">Original payment txid</td><td style="padding:6px 0">${escapeHtml(details.piTxid)}</td></tr>` : ''}
     </table>
-    <p>This needs to be refunded manually from the Pi Wallet app — there is no automated refund path configured yet.</p>
+    <p>This needs to be refunded from the Pi Wallet, then recorded with mark_manual (automatic sending only runs when REFUNDS_AUTO_SEND is on).</p>
   `);
-  await sendEmail(adminEmail, `Refund requested — ${details.bookingCode}`, html, 'refund_request');
+  return sendEmail(
+    adminEmail,
+    `Refund requested — ${details.bookingCode}`,
+    html,
+    'refund_request',
+    details.bookingCode
+  );
 }
 
 export async function sendPasswordResetEmail(

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const m = vi.hoisted(() => ({ findUnique: vi.fn() }));
 
-vi.mock('@/lib/db', () => ({ prisma: { user: { findUnique: m.findUnique } } }));
+vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { user: { findUnique: m.findUnique } } }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 
 import { authOptions } from '@/lib/auth/options';

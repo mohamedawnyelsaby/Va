@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   paymentUpdate: vi.fn(),
   executeRaw: vi.fn(),
   bookingUpdateMany: vi.fn(),
+  bookingFindUnique: vi.fn(),
   cancelPayment: vi.fn(),
   completePayment: vi.fn(),
   getPayment: vi.fn(),
@@ -17,12 +18,11 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     payment: { findUnique: m.paymentFindUnique, update: m.paymentUpdate },
     $executeRaw: m.executeRaw,
-    booking: { updateMany: m.bookingUpdateMany },
-  },
+    booking: { updateMany: m.bookingUpdateMany, findUnique: m.bookingFindUnique },  },
 }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
@@ -32,6 +32,14 @@ vi.mock('@/lib/pi-network/platform-api', () => ({
   getPayment: m.getPayment,
 }));
 vi.mock('@/lib/payments/finalize', () => ({ finalizePayment: m.finalize }));
+// The sweep tells the traveller its booking was released (PAY-5); the notice is
+// queued after the response in production and runs inline here.
+vi.mock('@/lib/email/notifications', () => ({ sendBookingCancellation: vi.fn() }));
+vi.mock('@/lib/after-response', () => ({
+  runAfterResponse: async (_label: string, task: () => Promise<unknown>) => {
+    await task();
+  },
+}));
 
 import { reconcilePiPayment, REVIEW_REASON } from '@/lib/payments/reconcile';
 
@@ -92,6 +100,10 @@ beforeEach(() => {
   m.paymentUpdate.mockResolvedValue({});
   m.executeRaw.mockResolvedValue(1);
   m.bookingUpdateMany.mockResolvedValue({ count: 1 });
+  m.bookingFindUnique.mockResolvedValue({
+    bookingCode: 'C1',
+    user: { email: 'guest@example.test', name: 'Guest' },
+  });
   m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
   m.tx.paymentEvent.create.mockResolvedValue({});
 });

@@ -9,16 +9,24 @@ const m = vi.hoisted(() => ({
   auditCreate: vi.fn(),
   bookingUpdateMany: vi.fn(),
   sendA2U: vi.fn(),
+  userFindUnique: vi.fn(),
+  userUpdate: vi.fn(),
+  executeRaw: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/db', () => {
   const tx = {
-    payment: { updateMany: m.updateMany },
+    payment: { updateMany: m.updateMany, findUnique: m.findUnique },
     paymentEvent: { create: m.eventCreate },
     booking: { updateMany: m.bookingUpdateMany },
+    // The cashback reversal happens here now (PAY-15).
+    user: { findUnique: m.userFindUnique, update: m.userUpdate },
+    $executeRaw: m.executeRaw,
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       payment: { findUnique: m.findUnique, findFirst: m.findFirst, updateMany: m.updateMany },
@@ -52,6 +60,9 @@ beforeEach(() => {
   m.updateMany.mockResolvedValue({ count: 1 });
   m.findFirst.mockResolvedValue(null);
   m.findUnique.mockResolvedValue(eligible);
+  m.userFindUnique.mockResolvedValue({ piBalance: 0 });
+  m.userUpdate.mockResolvedValue({});
+  m.executeRaw.mockResolvedValue(1);
   process.env.REFUNDS_AUTO_SEND = 'true';
 });
 afterEach(() => Reflect.deleteProperty(process.env, 'REFUNDS_AUTO_SEND'));
