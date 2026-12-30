@@ -67,8 +67,14 @@ async function once() {
     if (locs.length === 0) {problems.push('/sitemap.xml has no <loc> entries');}
     for (const loc of locs) {
       const res = await fetch(loc, { method: 'GET' }).catch((e) => ({ status: 0, error: e }));
-      if (res.status === 404) {problems.push(`sitemap URL answers 404: ${loc}`);}
-      if (res.status === 0) {problems.push(`sitemap URL did not answer: ${loc} (${res.error})`);}
+      // Any failure status counts, not only 404. A sitemap that advertises URLs
+      // answering 500 is as broken as one advertising URLs that are gone, and a
+      // 5xx is the more urgent of the two: it is the host failing, not a page
+      // having moved.
+      if (res.status >= 500) {problems.push(`sitemap URL answers ${res.status}: ${loc}`);}
+      else if (res.status === 404) {problems.push(`sitemap URL answers 404: ${loc}`);}
+      else if (res.status >= 400) {problems.push(`sitemap URL answers ${res.status}: ${loc}`);}
+      else if (res.status === 0) {problems.push(`sitemap URL did not answer: ${loc} (${res.error})`);}
     }
     try { sitemapHost = new URL(locs[0]).host;} catch { /* reported above */ }
   }

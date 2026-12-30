@@ -13,7 +13,7 @@ const DEFAULT_TITLE = 'Va Travel — Beyond Every Horizon';
 
 let server: Server;
 let base = '';
-let mode: 'good' | 'stale' | 'dead-sitemap' = 'good';
+let mode: 'good' | 'stale' | 'dead-sitemap' | 'sitemap-500' = 'good';
 
 function start(): Promise<void> {
   server = createServer((req, res) => {
@@ -42,6 +42,11 @@ function start(): Promise<void> {
     if (url === '/en/missing' && mode === 'dead-sitemap') {
       res.writeHead(404);
       res.end('not found');
+      return;
+    }
+    if (url === '/en/missing' && mode === 'sitemap-500') {
+      res.writeHead(500);
+      res.end('boom');
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -95,5 +100,14 @@ describe('scripts/smoke.mjs', () => {
     const { code, stderr } = await runSmoke();
     expect(code).toBe(1);
     expect(stderr).toContain('answers 404');
+  }, 30_000);
+
+  it('fails when a sitemap URL answers 5xx', async () => {
+    // A sitemap pointing at URLs that answer 500 is the host failing, not a page
+    // having moved. It used to pass: only 404 and a dead connection were checked.
+    mode = 'sitemap-500';
+    const { code, stderr } = await runSmoke();
+    expect(code).toBe(1);
+    expect(stderr).toContain('sitemap URL answers 500');
   }, 30_000);
 });
