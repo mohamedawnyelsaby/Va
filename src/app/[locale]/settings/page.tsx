@@ -517,10 +517,14 @@ export default function SettingsPage() {
                     {shorten(walletId)}
                   </dd>
                 </div>
-                <div>
-                  <dt style={fieldLabel}>{c.walletBalance}</dt>
-                  <dd className="vg-stat-num" style={{ margin: 0, fontSize: '1.3rem' }}>π {balance}</dd>
-                </div>
+                {/* Shown only when there is something to show: the balance is a
+                    credit nothing can spend yet, and cashback is off (PAY-12). */}
+                {balance > 0 && (
+                  <div>
+                    <dt style={fieldLabel}>{c.walletBalance}</dt>
+                    <dd className="vg-stat-num" style={{ margin: 0, fontSize: '1.3rem' }}>π {balance}</dd>
+                  </div>
+                )}
               </dl>
               <p style={hint}>{c.walletNote}</p>
             </>

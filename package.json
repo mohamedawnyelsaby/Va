@@ -14,14 +14,18 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build && node scripts/sync-db.mjs",
+    "build": "prisma generate && next build",
     "vercel-build": "npm run build",
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate deploy",
+    "db:deploy": "prisma migrate deploy && node scripts/sync-db.mjs",
     "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "start:test": "next start -p 3100",
+    "test:e2e": "playwright test",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -69,6 +73,8 @@
     "zod": "3.22.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/bcryptjs": "2.4.6",

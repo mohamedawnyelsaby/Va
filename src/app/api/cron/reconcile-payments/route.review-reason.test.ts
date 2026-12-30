@@ -19,7 +19,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
-vi.mock('@/lib/db', () => ({ prisma: { payment: { findMany: m.findMany, updateMany: m.updateMany } } }));
+vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { payment: { findMany: m.findMany, updateMany: m.updateMany } } }));
 vi.mock('@/lib/pi-network/platform-api', () => ({ getPayment: m.getPayment }));
 vi.mock('@/lib/payments/reconcile', () => ({
   reconcilePiPayment: m.reconcile,

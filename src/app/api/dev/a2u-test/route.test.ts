@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/auth/guards', () => ({ requireUser: m.requireUser }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: m.checkRateLimit }));
 vi.mock('@/lib/pi-network/a2u', () => ({ sendA2UPayment: m.sendA2UPayment }));
-vi.mock('@/lib/db', () => ({ prisma: { user: { findUnique: m.userFindUnique } } }));
+vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { user: { findUnique: m.userFindUnique } } }));
 
 import { POST } from '@/app/api/dev/a2u-test/route';
 

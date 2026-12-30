@@ -1,8 +1,15 @@
 // PATH: src/app/api/reviews/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+
+/** The table each review type recomputes. A literal map: never from the request. */
+const RATING_TABLE = {
+  hotel: 'Hotel',
+  attraction: 'Attraction',
+  restaurant: 'Restaurant',
+} as const;
 import { safeError } from '@/lib/log-redact';
 import { getSession } from '@/lib/auth/session';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { parsePagination, isUniqueViolation } from '@/lib/api-utils';
@@ -96,26 +103,26 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      const agg = await tx.review.aggregate({
-        where: { itemId: data.itemId, itemType: data.itemType },
-        _avg: { rating: true },
-        _count: { rating: true },
-      });
-      const ratingData = {
-        rating: parseFloat((agg._avg.rating ?? data.rating).toFixed(1)),
-        reviewCount: agg._count.rating,
-      };
-
-      if (data.itemType === 'hotel') {
-        await tx.hotel.update({ where: { id: data.itemId }, data: ratingData });
-      } else if (data.itemType === 'attraction') {
-        await tx.attraction.update({ where: { id: data.itemId }, data: ratingData });
-      } else {
-        await tx.restaurant.update({ where: { id: data.itemId }, data: ratingData });
-      }
+      // One statement computes and stores the rating. Reading the average and
+      // then writing it loses a concurrent review: both transactions read the
+      // same rows and the second write overwrites the first, so the stored
+      // rating stops matching the reviews (DATA-12). The table name comes from
+      // this literal map, never from the request: itemType is a zod enum, and
+      // that is what keeps the interpolation safe.
+      const ratingTable = RATING_TABLE[data.itemType];
+      await tx.$executeRawUnsafe(
+        `UPDATE "${ratingTable}"
+            SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 1) FROM "Review"
+                                    WHERE "itemId" = $1 AND "itemType" = $2), 0),
+                "reviewCount" = (SELECT COUNT(*) FROM "Review"
+                                  WHERE "itemId" = $1 AND "itemType" = $2)
+          WHERE id = $1`,
+        data.itemId,
+        data.itemType
+      );
 
       return created;
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     return NextResponse.json(review, { status: 201 });
   } catch (error) {

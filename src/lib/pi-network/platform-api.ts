@@ -416,53 +416,6 @@ export async function getIncompletePayment(
 }
 
 // ============================================
-// A2U PAYMENTS (APP TO USER)
-// ============================================
-
-/**
- * Create App-to-User payment
- * Used for refunds or rewards
- */
-export async function createA2UPayment(
-  userId: string,
-  amount: number,
-  memo: string,
-  metadata: Record<string, unknown> = {}
-): Promise<string> {
-  logger.log('💸 Creating A2U payment');
-  logger.log(`💰 Amount: ${amount} Pi`);
-  
-  if (!PI_API_KEY) {
-    throw new Error('PI_API_KEY not configured');
-  }
-  
-  try {
-    const response = await makeRequest<{ identifier: string }>({
-      method: 'POST',
-      url: `${PI_API_URL}/v2/payments`,
-      headers: {
-        'Authorization': `Key ${PI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      data: {
-        payment: {
-          amount,
-          memo,
-          metadata,
-          uid: userId,
-        },
-      },
-    });
-    
-    logger.log(`✅ A2U payment created: ${response.identifier}`);
-    return response.identifier;
-  } catch (error) {
-    logger.error('❌ Failed to create A2U payment:', safeError(error));
-    throw new Error('Failed to create App-to-User payment');
-  }
-}
-
-// ============================================
 // VALIDATION HELPERS
 // ============================================
 

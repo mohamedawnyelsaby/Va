@@ -19,7 +19,7 @@
 //   nothing is ever sent twice.
 
 import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { A2UPostSubmitError, sendA2UPayment, type SendA2UResult } from '@/lib/pi-network/a2u';
@@ -79,6 +79,42 @@ async function audit(adminId: string, action: string, paymentId: string, changes
     .catch((e: unknown) => logger.error('[refund] audit log write failed:', safeError(e)));
 }
 
+/**
+ * Takes back the cashback credited when the payment completed, once, at the
+ * moment the refund is recorded. Capped at the current balance, skipped when
+ * there is nothing to take, and guarded by `cashbackReversed` so a second
+ * recording never decrements twice. The marker is written with one atomic merge
+ * so a concurrent metadata write survives (PAY-15).
+ */
+async function reverseCashback(tx: Prisma.TransactionClient, paymentId: string): Promise<void> {
+  const row = await tx.payment.findUnique({
+    where: { id: paymentId },
+    select: { userId: true, metadata: true },
+  });
+  if (!row) {return;}
+  const meta = (row.metadata ?? {}) as { cashback?: unknown; cashbackReversed?: unknown };
+  if (meta.cashbackReversed !== undefined) {return;}
+  const cashback = Number(meta.cashback);
+  if (!Number.isFinite(cashback) || cashback <= 0) {return;}
+
+  const owner = await tx.user.findUnique({
+    where: { id: row.userId },
+    select: { piBalance: true },
+  });
+  const reversed = roundPi(Math.min(cashback, owner?.piBalance ?? 0));
+  if (reversed > 0) {
+    await tx.user.update({
+      where: { id: row.userId },
+      data: { piBalance: { decrement: reversed } },
+    });
+  }
+
+  await tx.$executeRaw`UPDATE "Payment" SET metadata = COALESCE(metadata, '{}'::jsonb) || ${JSON.stringify({
+    cashbackReversed: reversed,
+    cashbackReversedAt: new Date().toISOString(),
+  })}::jsonb WHERE id = ${paymentId}`;
+}
+
 async function markRefunded(
   paymentId: string,
   bookingId: string | null,
@@ -105,7 +141,8 @@ async function markRefunded(
         data: { status: 'refunded', paymentStatus: 'refunded' },
       });
     }
-  });
+    await reverseCashback(tx, paymentId);
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 }
 
 /** Support sends the refund from the Pi Wallet by hand and records the txid here. */
@@ -195,7 +232,9 @@ export async function requestRefundForBooking(params: {
     });
     const alreadyRequested = flagged.count === 0;
 
-    let cashbackReversed = 0;
+    // Nothing is taken at request time any more (PAY-15); the field stays so
+    // the admin response keeps its shape, and it is always 0 here.
+    const cashbackReversed = 0;
     if (!alreadyRequested) {
       await tx.paymentEvent.create({
         data: {
@@ -207,31 +246,9 @@ export async function requestRefundForBooking(params: {
         },
       });
 
-      const meta = (payment.metadata ?? {}) as { cashback?: unknown };
-      const cashback = Number(meta.cashback);
-      if (Number.isFinite(cashback) && cashback > 0) {
-        const owner = await tx.user.findUnique({
-          where: { id: payment.userId },
-          select: { piBalance: true },
-        });
-        cashbackReversed = roundPi(Math.min(cashback, owner?.piBalance ?? 0));
-        if (cashbackReversed > 0) {
-          await tx.user.update({
-            where: { id: payment.userId },
-            data: { piBalance: { decrement: cashbackReversed } },
-          });
-        }
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            metadata: {
-              ...(payment.metadata as object),
-              cashbackReversed,
-              cashbackReversedAt: new Date().toISOString(),
-            },
-          },
-        });
-      }
+      // The cashback is not taken here: an admin request can be refused or never
+      // processed, and the reversal happens when the refund is recorded, in
+      // markRefunded, exactly as it does for the user's request (PAY-15).
 
       if (booking.paymentStatus !== 'refunded') {
         await tx.booking.updateMany({
@@ -254,7 +271,7 @@ export async function requestRefundForBooking(params: {
       alreadyRequested,
       cashbackReversed,
     };
-  });
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
   await audit(adminId, alreadyRequestedAuditAction(result.alreadyRequested), result.paymentId, {
     bookingId,
