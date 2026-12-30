@@ -139,10 +139,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The same pair the test job runs, for the same reason: `db push` cannot
+      # read this schema at all (`directUrl = env("DIRECT_URL")`), and it also
+      # builds a database that never saw the migrations - no baseline, no
+      # row-level security, no dropped column - so the harness would test a
+      # database the database tests never proved. This step was the last `db
+      # push` in the file; the test job's copy of it was fixed first and this one
+      # was left behind, which is why the first green test job still had a red
+      # e2e job.
       - name: Apply schema to the CI database
-        run: npx prisma db push --skip-generate
+        run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Apply the one-active-payment index
+        run: node scripts/sync-db.mjs --index-only
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
 
       - name: Install the browser
         run: npx playwright install --with-deps chromium
