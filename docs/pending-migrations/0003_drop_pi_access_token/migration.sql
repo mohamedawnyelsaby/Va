@@ -1,10 +1,18 @@
 -- AUTH-10: drop the dead "User"."piAccessToken" column.
 --
--- Committed and applied. The owner left the AUTH-10 decision to the main agent,
--- which approved it on 30 December 2026; this
--- migration went in as b17b674. It has run on the CI Postgres, through
--- `prisma migrate deploy` in the test and e2e jobs, and on nothing else: no
--- database that holds real rows has applied it, and the drop is irreversible.
+-- NOT APPLIED, AND DELIBERATELY OUTSIDE prisma/migrations. The owner left the
+-- AUTH-10 decision to the main agent, which approved it on 30 December 2026. It
+-- ran once through `prisma migrate deploy` on the CI Postgres, and was then moved
+-- here because it cannot ship with the code that removes the field (B1).
+--
+-- Why it has to wait: `main` still declares `piAccessToken`, and its Pi sign-in
+-- upserts (src/lib/auth/options.ts, src/app/api/auth/pi/verify/route.ts) carry no
+-- `select`, so the old generated client puts the dropped column in its RETURNING
+-- list. Dropping the column while an instance of the previous build is still
+-- serving makes Pi sign-in fail for everyone until the old instances are gone.
+-- Ship order: the release that removes the field from schema.prisma goes live
+-- first, rollback to the previous build stops being possible, and only then does
+-- this file move back into prisma/migrations and get deployed.
 --
 -- This migration ships WITH the removal of `piAccessToken String?` from
 -- prisma/schema.prisma, in the same commit. Dropping the column on its own
