@@ -552,6 +552,20 @@ export async function PATCH(request: NextRequest) {
       );
     } else if (!adminEmail) {
       logger.warn('[bookings PATCH] ADMIN_EMAIL not configured — refund request for booking', bookingId, 'was not emailed to anyone.');
+      // Nobody was emailed, so the request is recorded where an admin can find
+      // it instead of living only in a log line (PAY-17).
+      try {
+        await prisma.auditLog.create({
+          data: {
+            action: 'refund_request_no_admin_email',
+            entityType: 'payment',
+            entityId: payment?.id ?? bookingId,
+            changes: JSON.stringify({ bookingId }),
+          },
+        });
+      } catch (err) {
+        logger.warn('[bookings PATCH] could not record the refund request without ADMIN_EMAIL:', safeError(err));
+      }
     }
 
     return NextResponse.json({
