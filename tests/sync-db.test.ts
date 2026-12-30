@@ -75,11 +75,11 @@ afterAll(() => {
 });
 
 describe('scripts/sync-db.mjs — the project gate', () => {
-  it('pushes the schema when this project is in SYNC_DB_PROJECT', () => {
+  it('applies the payment index when this project is in SYNC_DB_PROJECT', () => {
     const res = run();
 
     expect(res.status).toBe(0);
-    expect(spawned()).toContain('prisma db push --skip-generate');
+    expect(spawned()).toContain('005_reapply_payment_index.sql');
     expect(res.stdout).toContain('project gate passed');
   });
 
@@ -87,7 +87,7 @@ describe('scripts/sync-db.mjs — the project gate', () => {
     const res = run({ SYNC_DB_PROJECT: ` ${TESTNET} , , ${VA} ,` });
 
     expect(res.status).toBe(0);
-    expect(spawned()).toContain('prisma db push --skip-generate');
+    expect(spawned()).toContain('005_reapply_payment_index.sql');
   });
 
   it('does not touch the database from a project that is not in the list', () => {
@@ -180,5 +180,26 @@ describe('scripts/sync-db.mjs — the payment index step', () => {
 
     expect(res.status).toBe(0);
     expect(res.stdout).toContain('payment index is in place');
+  });
+});
+
+describe('the build does not push the schema', () => {
+  it('the build does not push the schema', () => {
+    const pkg = JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+
+    // A build that pushes the schema is a build that can change production on a
+    // deploy nobody reviewed. Schema changes go through migrations (DATA-3).
+    expect(pkg.scripts.build).not.toContain('sync-db');
+    expect(pkg.scripts.build).toContain('prisma generate');
+    expect(pkg.scripts.build).toContain('next build');
+    expect(pkg.scripts['db:deploy']).toBe('prisma migrate deploy');
+
+    // And the script itself no longer pushes anything: it verifies the partial
+    // index that prisma cannot declare, and that is all it does.
+    const script = readFileSync(path.join(process.cwd(), 'scripts', 'sync-db.mjs'), 'utf8');
+    expect(script).not.toMatch(/['"]db['"]\s*,\s*['"]push['"]/);
+    expect(script).toContain('005_reapply_payment_index.sql');
   });
 });
