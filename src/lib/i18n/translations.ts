@@ -4,14 +4,12 @@ import type { PiSignInFailure } from '@/lib/pi-network/sign-in-failure';
 
 import { en } from './locales/en';
 import { ar } from './locales/ar';
-import { fr } from './locales/fr';
-import { es } from './locales/es';
-import { de } from './locales/de';
-import { zh } from './locales/zh';
-import { ja } from './locales/ja';
-import { ru } from './locales/ru';
 
-export type Locale = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'zh' | 'ja' | 'ru';
+// FE-25: only the routed locales are bundled. fr/es/de/zh/ja/ru had entries in
+// this map and no route: middleware.ts retires them to /en, and every one of
+// their strings was the English block. Their files stay for now (FE-25's group
+// deletions touch them); nothing imports them.
+export type Locale = 'en' | 'ar';
 
 /**
  * One titled block on a legal page. `body` may carry the token `{email}`,
@@ -614,7 +612,7 @@ export interface Translations {
   reviewModal: ReviewModalCopy;
 }
 
-export const translations: Record<Locale, Translations> = { en, ar, fr, es, de, zh, ja, ru };
+export const translations: Record<Locale, Translations> = { en, ar };
 
 export function useTranslations(locale: string): Translations {
   return translations[(locale as Locale)] || translations.en;
