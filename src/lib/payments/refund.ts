@@ -79,6 +79,42 @@ async function audit(adminId: string, action: string, paymentId: string, changes
     .catch((e: unknown) => logger.error('[refund] audit log write failed:', safeError(e)));
 }
 
+/**
+ * Takes back the cashback credited when the payment completed, once, at the
+ * moment the refund is recorded. Capped at the current balance, skipped when
+ * there is nothing to take, and guarded by `cashbackReversed` so a second
+ * recording never decrements twice. The marker is written with one atomic merge
+ * so a concurrent metadata write survives (PAY-15).
+ */
+async function reverseCashback(tx: Prisma.TransactionClient, paymentId: string): Promise<void> {
+  const row = await tx.payment.findUnique({
+    where: { id: paymentId },
+    select: { userId: true, metadata: true },
+  });
+  if (!row) {return;}
+  const meta = (row.metadata ?? {}) as { cashback?: unknown; cashbackReversed?: unknown };
+  if (meta.cashbackReversed !== undefined) {return;}
+  const cashback = Number(meta.cashback);
+  if (!Number.isFinite(cashback) || cashback <= 0) {return;}
+
+  const owner = await tx.user.findUnique({
+    where: { id: row.userId },
+    select: { piBalance: true },
+  });
+  const reversed = roundPi(Math.min(cashback, owner?.piBalance ?? 0));
+  if (reversed > 0) {
+    await tx.user.update({
+      where: { id: row.userId },
+      data: { piBalance: { decrement: reversed } },
+    });
+  }
+
+  await tx.$executeRaw`UPDATE "Payment" SET metadata = COALESCE(metadata, '{}'::jsonb) || ${JSON.stringify({
+    cashbackReversed: reversed,
+    cashbackReversedAt: new Date().toISOString(),
+  })}::jsonb WHERE id = ${paymentId}`;
+}
+
 async function markRefunded(
   paymentId: string,
   bookingId: string | null,
@@ -105,6 +141,7 @@ async function markRefunded(
         data: { status: 'refunded', paymentStatus: 'refunded' },
       });
     }
+    await reverseCashback(tx, paymentId);
   });
 }
 

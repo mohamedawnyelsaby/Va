@@ -27,13 +27,7 @@ import { captureException } from '@/lib/monitoring/sentry';
 import { sendRefundRequestEmail } from '@/lib/email/notifications';
 import { transitionPayment } from '@/lib/payments/state-machine';
 import { getPayment } from '@/lib/pi-network/platform-api';
-import {
-  computeHotelTotal,
-  countNights,
-  resolveNightlyPrice,
-  roundPi,
-  toPiAmount,
-} from '@/lib/pricing';
+import { computeHotelTotal, countNights, resolveNightlyPrice, toPiAmount } from '@/lib/pricing';
 import { isRealListing } from '@/lib/catalog';
 
 const MAX_STAY_NIGHTS = 60;
@@ -454,31 +448,9 @@ export async function PATCH(request: NextRequest) {
           });
         }
       }
-      const meta = (completed?.metadata ?? {}) as { cashback?: unknown };
-      const cashback = Number(meta.cashback);
-      if (completed && Number.isFinite(cashback) && cashback > 0) {
-        const owner = await tx.user.findUnique({
-          where: { id: completed.userId },
-          select: { piBalance: true },
-        });
-        const reversed = roundPi(Math.min(cashback, owner?.piBalance ?? 0));
-        if (reversed > 0) {
-          await tx.user.update({
-            where: { id: completed.userId },
-            data: { piBalance: { decrement: reversed } },
-          });
-        }
-        await tx.payment.update({
-          where: { id: completed.id },
-          data: {
-            metadata: {
-              ...(completed.metadata as object),
-              cashbackReversed: reversed,
-              cashbackReversedAt: new Date().toISOString(),
-            },
-          },
-        });
-      }
+      // The cashback is not taken here. A request can be refused or never
+      // processed, and the credit would be gone anyway; it is reversed when the
+      // refund is actually recorded, in markRefunded (PAY-15).
       return true;
     });
 

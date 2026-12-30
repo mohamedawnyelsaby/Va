@@ -18,6 +18,7 @@ const m = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   userUpdate: vi.fn(),
   auditCreate: vi.fn(),
+  executeRaw: vi.fn(),
   bookingUpdateMany: vi.fn(),
 }));
 
@@ -36,6 +37,8 @@ vi.mock('@/lib/db', () => {
     paymentEvent: { create: m.eventCreate },
     booking: { updateMany: m.bookingUpdateMany },
     user: { findUnique: m.userFindUnique, update: m.userUpdate },
+    // markRefunded reverses the cashback with one atomic merge (PAY-15).
+    $executeRaw: m.executeRaw,
   };
   return {
     prisma: {
