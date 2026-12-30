@@ -122,7 +122,10 @@ describe('processRefund', () => {
     await expect(processRefund({ paymentId: 'p1', adminId: 'a1' })).rejects.toMatchObject({ status: 502 });
     const releases = m.updateMany.mock.calls.filter((c) => c[0].data?.refundProcessingAt === null);
     expect(releases).toHaveLength(0);
-    expect(m.eventCreate.mock.calls[0][0].data.metadata).toMatchObject({ txid: 'chain-tx' });
+    // The claim event now precedes this one (PAY-4), so locate the on-chain
+    // event by what it says rather than by position; the assertion is the same.
+    const sentEvent = m.eventCreate.mock.calls.find((c) => c[0].data.reason?.includes('SENT ON-CHAIN'));
+    expect(sentEvent?.[0].data.metadata).toMatchObject({ txid: 'chain-tx' });
   });
 
   it('keeps the claim when the send resolved but the local close failed (no second send)', async () => {

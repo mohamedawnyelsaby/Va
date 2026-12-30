@@ -323,6 +323,23 @@ export async function processRefund(params: { paymentId: string; adminId: string
   });
   if (claim.count === 0) {throw new RefundError('A refund is already being processed', 409);}
 
+  // The claim is the window where a refund can strand with no record at all: if
+  // this process dies before the send returns, refundProcessingAt stays set and
+  // nothing says why. Record the claim before any money can move (PAY-4). A
+  // failed write must never stop a refund, exactly like the event at :355.
+  await prisma.paymentEvent
+    .create({
+      data: {
+        paymentId: p.id,
+        fromStatus: 'completed',
+        toStatus: 'completed',
+        actor: `admin:${adminId}`,
+        reason: 'REFUND SEND STARTED',
+        metadata: { amount: p.amount, bookingId: p.bookingId ?? null },
+      },
+    })
+    .catch(() => undefined);
+
   // Set only once Pi's send has RETURNED: from that point the money has moved,
   // whatever happens to the local write afterwards.
   let sent: SendA2UResult | null = null;
@@ -391,7 +408,24 @@ export async function processRefund(params: { paymentId: string; adminId: string
       await audit(adminId, 'refund_sent_needs_manual_close', p.id, { txid: sent.txid, identifier: sent.identifier });
       throw new RefundError(`Refund was sent (txid ${sent.txid}) but could not be recorded. Use mark_manual with this txid.`, 502);
     }
-    // Nothing reached the chain: release the claim so it can be retried.
+    // Nothing reached the chain: release the claim so it can be retried, and
+    // record that the claim it is releasing was made (PAY-4).
+    await prisma.paymentEvent
+      .create({
+        data: {
+          paymentId: p.id,
+          fromStatus: 'completed',
+          toStatus: 'completed',
+          actor: `admin:${adminId}`,
+          reason: 'REFUND SEND FAILED, claim released',
+          metadata: {
+            error: err instanceof Error ? err.message : String(err),
+            amount: p.amount,
+            bookingId: p.bookingId ?? null,
+          },
+        },
+      })
+      .catch(() => undefined);
     await prisma.payment.updateMany({ where: { id: p.id, refundedAt: null }, data: { refundProcessingAt: null } });
     await audit(adminId, 'refund_send_failed', p.id, { error: err instanceof Error ? err.message : String(err) });
     throw new RefundError('Refund could not be sent; nothing was transferred. You can retry.', 502);
