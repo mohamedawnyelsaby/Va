@@ -180,9 +180,17 @@ export async function reconcilePiPayment(params: {
     return { resolved: payment.status, paymentId: payment.id };
   }
 
-  // Pi says it was cancelled: mirror that locally and stop.
+  // Pi says it was cancelled: mirror that locally and stop - unless a
+  // transaction exists on the payment. A cancelled A2U send that went through
+  // anyway is reported cancelled by Pi and still carries a txid, and mirroring
+  // that answer releases a booking somebody paid for. An unverified transaction
+  // is money that may have moved, so neither is cancelled: a human is told.
   if (piPayment.status?.cancelled || piPayment.status?.user_cancelled) {
-    await prisma.$transaction((tx: Prisma.TransactionClient) =>
+    if (hasAnyTransaction) {
+      await flagPaymentForReview(payment.id, REVIEW_REASON.transactionUnverified);
+      return { resolved: 'pending_transaction', paymentId: payment.id };
+    }
+    const cancelled = await prisma.$transaction((tx: Prisma.TransactionClient) =>
       transitionPayment(tx, {
         paymentId: payment.id,
         from: ['pending', 'created', 'approved'],
@@ -191,7 +199,10 @@ export async function reconcilePiPayment(params: {
         reason: 'Pi reports the payment was cancelled',
       })
     , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
-    if (payment.bookingId) {
+    // Only release the room when the row actually moved. A transition that
+    // returned false means it was already in another state, and cancelling the
+    // booking on top of that would release a room for a payment still in flight.
+    if (cancelled && payment.bookingId) {
       await prisma.booking.updateMany({
         where: { id: payment.bookingId, paymentStatus: { not: 'paid' } },
         data: { status: 'cancelled', paymentStatus: 'failed' },
