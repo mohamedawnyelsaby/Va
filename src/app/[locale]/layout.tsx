@@ -14,6 +14,8 @@ import localFont from 'next/font/local';
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
+import { baseUrlFrom } from '@/lib/seo/base-url';
 import '../globals.css';
 import '../legacy-tokens.css';
 import '../vg.css';
@@ -92,10 +94,11 @@ const cairoArabic = localFont({
   preload: false,
 });
 
-// Never let a malformed env value (e.g. a missing https://) break the build.
-function siteUrl(): URL {
-  const raw = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || '';
-  try { return new URL(raw); } catch { return new URL('https://va-pied.vercel.app'); }
+// PI-6: the canonical base, derived from the env or the request's Host, with an
+// error when neither exists. It used to fall back to the testnet deployment, so
+// a mainnet page advertised the other network's canonical URL.
+async function siteUrl(): Promise<URL> {
+  return new URL(baseUrlFrom(await headers()));
 }
 
 // The title and the description follow the page's language: an Arabic page
@@ -115,16 +118,16 @@ const SITE_COPY = {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const copy = SITE_COPY[locale === 'ar' ? 'ar' : 'en'];
-  return buildMetadata(copy);
+  return await buildMetadata(copy);
 }
 
-function buildMetadata(copy: { title: string; description: string }): Metadata {
+async function buildMetadata(copy: { title: string; description: string }): Promise<Metadata> {
   return {
   title: { default: copy.title, template: '%s | Va Travel' },
   description: copy.description,
   manifest: '/manifest.json',
   // Each deployment (Testnet / Mainnet) advertises its own address in link previews.
-  metadataBase: siteUrl(),
+  metadataBase: await siteUrl(),
   other: {
     'mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-capable': 'yes',
