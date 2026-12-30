@@ -55,7 +55,7 @@ function PaginationBar({
   }
 
   const btnStyle = (active: boolean): React.CSSProperties => ({
-    width: '38px', height: '38px',
+    width: '44px', height: '44px',
     background: active ? 'var(--vg-gold)' : 'none',
     border: `1px solid ${active ? 'var(--vg-gold)' : 'var(--vg-border)'}`,
     color: active ? 'var(--vg-bg)' : 'var(--vg-text-2)',

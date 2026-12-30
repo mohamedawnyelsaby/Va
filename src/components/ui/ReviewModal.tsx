@@ -93,7 +93,7 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
                 <button key={s} type="button" onClick={() => setRating(s)} onMouseEnter={() => setHovered(s)} onMouseLeave={() => setHovered(0)}
                   aria-label={c.starTemplate.replace('{n}', String(s))}
                   aria-pressed={rating === s}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.2rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
                   <span aria-hidden>★</span>
                 </button>
               ))}
