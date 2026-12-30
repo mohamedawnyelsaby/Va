@@ -7,12 +7,13 @@
 // importing tests/db/helpers.ts, which lives on the B0-1 branch.
 //
 // What it proves: the room check on the payment path (DATA-1) is serialised by
-// a real Postgres advisory lock, and the second of two payments for the last
-// room is refused. Both halves assert the lock is actually held in pg_locks, not
-// just that a handler returned a number.
+// a real Postgres advisory lock, and a payment whose hold has expired is refused
+// once the last room was taken, while a live hold for that room is allowed. The
+// first case asserts the lock is actually held in pg_locks, not just that a
+// handler returned a number.
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { roomStillAvailable } from '../../src/lib/bookings/hold';
+import { PENDING_HOLD_MS, roomStillAvailable } from '../../src/lib/bookings/hold';
 
 const prisma = new PrismaClient();
 // A second connection, because a lock is only interesting across connections.
@@ -118,25 +119,24 @@ describe('the payment path holds a real lock on the hotel', () => {
     await holder;
   }, 20_000);
 
-  it('refuses the second payment for the last room and allows the first', async () => {
+  it('refuses the payment whose hold expired after the last room was taken, and allows the live one', async () => {
     const { userId, hotelId } = await seedHotel([
       { name: 'Deluxe', price: 100, capacity: 2, totalRooms: 1 },
     ]);
     const room = { roomType: 'Deluxe', totalRooms: 1 };
-    const first = await prisma.booking.create({
-      data: {
-        userId, itemId: hotelId, itemType: 'hotel', itemName: 'Race Hotel', hotelId,
-        roomType: room.roomType, rooms: 1, totalPrice: 200, currency: 'USD',
-        startDate: NIGHTS.startDate, endDate: NIGHTS.endDate,
-      },
+    const stay = {
+      userId, itemId: hotelId, itemType: 'hotel', itemName: 'Race Hotel', hotelId,
+      roomType: room.roomType, rooms: 1, totalPrice: 200, currency: 'USD',
+      startDate: NIGHTS.startDate, endDate: NIGHTS.endDate,
+    };
+
+    // The booking whose payment is refused: pending, but taken before the hold
+    // window, so it no longer holds a room and the hotel was free to sell it.
+    const expired = await prisma.booking.create({
+      data: { ...stay, createdAt: new Date(Date.now() - PENDING_HOLD_MS - 60_000) },
     });
-    const second = await prisma.booking.create({
-      data: {
-        userId, itemId: hotelId, itemType: 'hotel', itemName: 'Race Hotel', hotelId,
-        roomType: room.roomType, rooms: 1, totalPrice: 200, currency: 'USD',
-        startDate: NIGHTS.startDate, endDate: NIGHTS.endDate,
-      },
-    });
+    // The last room, held by somebody else since: a live unpaid hold.
+    const live = await prisma.booking.create({ data: stay });
 
     const check = (bookingId: string) =>
       prisma.$transaction(async (tx: Prisma.TransactionClient) => {
@@ -147,13 +147,17 @@ describe('the payment path holds a real lock on the hotel', () => {
         });
       });
 
-    // Both are unpaid holds inside the window, so both see each other and only
-    // one of them can fit. Run together: the lock makes the answers ordered.
-    const [a, b] = await Promise.all([check(first.id), check(second.id)]);
-    expect([a, b].filter(Boolean)).toHaveLength(1);
+    // Both run together, so the advisory lock is what orders the two answers.
+    const [expiredFits, liveFits] = await Promise.all([check(expired.id), check(live.id)]);
 
-    // Once one of them is confirmed, the other can no longer fit.
-    await prisma.booking.update({ where: { id: first.id }, data: { status: 'confirmed' } });
-    await expect(check(second.id)).resolves.toBe(false);
+    // The expired hold no longer counts against the room, so it does not block
+    // the live one; the live hold does count, so the expired one cannot be paid.
+    expect(liveFits).toBe(true);
+    expect(expiredFits).toBe(false);
+
+    // Confirmed, the live booking holds the room outright and the expired one
+    // is still refused.
+    await prisma.booking.update({ where: { id: live.id }, data: { status: 'confirmed' } });
+    await expect(check(expired.id)).resolves.toBe(false);
   }, 20_000);
 });
