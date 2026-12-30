@@ -313,6 +313,13 @@ test.describe('at 390x844', () => {
       () => window.getComputedStyle(document.documentElement).direction
     );
     expect(englishDirection).toBe('ltr');
+    // Same wait as the Arabic half: the breadcrumb is drawn from the hotel's own
+    // data, so reading straight after goto measures a page without it and
+    // reports "no arrow to compare against" (run 52857420618).
+    await expect(
+      page.locator('.vg-arrow').first(),
+      'the English hotel detail page drew no breadcrumb arrow'
+    ).toBeVisible({ timeout: 15_000 });
     const englishArrows = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.vg-arrow')).map(
         (arrow) => window.getComputedStyle(arrow).transform
