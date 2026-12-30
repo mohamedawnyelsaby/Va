@@ -191,12 +191,23 @@ describe('the build does not push the schema', () => {
 
     // A build that pushes the schema is a build that can change production on a
     // deploy nobody reviewed. Schema changes go through migrations (DATA-3).
-    expect(pkg.scripts.build).not.toContain('sync-db');
+    //
+    // Assertion moved: this used to read `not.toContain('sync-db')`, which was
+    // the only way to say "the build does not push a schema" while the script
+    // still pushed one. The script no longer runs `prisma db push` at all - it
+    // applies and verifies the partial index a migration cannot carry - so the
+    // thing to forbid is the schema push itself, and the thing to require is
+    // that the build applies the index. The old form was satisfied by never
+    // running the script, which is how the index came to be applied nowhere.
+    const sync = readFileSync(path.join(process.cwd(), 'scripts/sync-db.mjs'), 'utf8');
+    expect(sync).not.toMatch(/'db',\s*'push'/);
     expect(pkg.scripts.build).toContain('prisma generate');
     expect(pkg.scripts.build).toContain('next build');
+    expect(pkg.scripts.build).toContain('node scripts/sync-db.mjs');
     // The deploy applies the migrations and then the partial index a migration
-    // cannot carry; chained, so a failed index step fails the deploy.
-    expect(pkg.scripts['db:deploy']).toBe('prisma migrate deploy && node scripts/sync-db.mjs');
+    // cannot carry; chained, so a failed index step fails the deploy. The
+    // index-only run is what makes that step run outside a Vercel build.
+    expect(pkg.scripts['db:deploy']).toBe('prisma migrate deploy && node scripts/sync-db.mjs --index-only');
 
     // And the script itself no longer pushes anything: it verifies the partial
     // index that prisma cannot declare, and that is all it does.
