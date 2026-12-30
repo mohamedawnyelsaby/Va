@@ -66,6 +66,12 @@ async function seedHotel(): Promise<{ hotelId: string; userId: string }> {
 describe('two reviews submitted together leave the stored rating equal to the rows', () => {
   it('two reviews submitted together leave the stored rating equal to the rows', async () => {
     const { hotelId, userId } = await seedHotel();
+    // Two different people: one person cannot review the same hotel twice
+    // (Review_userId_itemId_itemType_key), and two people reviewing it at the
+    // same moment is the case that lost a write.
+    const second = await prisma.user.create({
+      data: { email: `rating-two-${Date.now()}@example.test`, name: 'Rating Test Two', role: 'user' },
+    });
 
     // Both writes happen in parallel, each recomputing from the table.
     await Promise.all([
@@ -74,7 +80,7 @@ describe('two reviews submitted together leave the stored rating equal to the ro
         await tx.$executeRawUnsafe(RATING_SQL, hotelId);
       }),
       prisma.$transaction(async (tx) => {
-        await tx.review.create({ data: { userId, itemId: hotelId, itemType: 'hotel', rating: 5, comment: 'y', images: [], verified: false } });
+        await tx.review.create({ data: { userId: second.id, itemId: hotelId, itemType: 'hotel', rating: 5, comment: 'y', images: [], verified: false } });
         await tx.$executeRawUnsafe(RATING_SQL, hotelId);
       }),
     ]);
