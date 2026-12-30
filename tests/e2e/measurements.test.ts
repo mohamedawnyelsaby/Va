@@ -461,6 +461,11 @@ test.describe('theme and accessibility', () => {
     const routes = ['/en/bookings', '/en/wallet', '/en/dashboard', '/en/settings', '/ar/bookings'];
     const failures: string[] = [];
     for (const route of routes) {
+      // The Pi SDK is stubbed for every other measurement; without it the wallet
+      // renders its "Connecting…" branch instead of the page, and the scan (and
+      // the heading check) measure the wrong state. It has no h1 in that branch,
+      // which is how this was found (run 52860011045).
+      await stubPiSdk(page);
       const response = await page.goto(route);
       expect(response?.status(), `GET ${route} should answer 200 when signed in`).toBe(200);
       // Signed out, these redirect to sign-in and the measurement would be of the
