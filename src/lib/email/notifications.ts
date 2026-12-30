@@ -145,7 +145,7 @@ export async function sendRefundRequestEmail(
       ${details.userPiWalletId ? `<tr><td style="padding:6px 0;color:#6b7280">User's Pi wallet (uid)</td><td style="padding:6px 0">${escapeHtml(details.userPiWalletId)}</td></tr>` : ''}
       ${details.piTxid ? `<tr><td style="padding:6px 0;color:#6b7280">Original payment txid</td><td style="padding:6px 0">${escapeHtml(details.piTxid)}</td></tr>` : ''}
     </table>
-    <p>This needs to be refunded manually from the Pi Wallet app — there is no automated refund path configured yet.</p>
+    <p>This needs to be refunded from the Pi Wallet, then recorded with mark_manual (automatic sending only runs when REFUNDS_AUTO_SEND is on).</p>
   `);
   await sendEmail(adminEmail, `Refund requested — ${details.bookingCode}`, html, 'refund_request');
 }
