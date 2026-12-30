@@ -31,7 +31,6 @@ describe('validateEnv (APP_ENV=production)', () => {
 
   it.each([
     'PI_API_KEY',
-    'PI_SECRET_KEY',
     'PI_MAINNET_WALLET_SEED',
     'DATABASE_URL',
     'NEXTAUTH_SECRET',
@@ -40,6 +39,25 @@ describe('validateEnv (APP_ENV=production)', () => {
     'PI_PER_USD',
   ])('refuses to start without %s', (key) => {
     expect(() => validateEnv(without(key), silent)).toThrow(/Invalid production configuration/);
+  });
+
+  it('does not require the webhook secret while the webhook is off', () => {
+    // PI-5: nothing points Pi at our webhook URL, so a mainnet boot must not
+    // fail over a secret only that handler uses.
+    expect(() => validateEnv(without('PI_SECRET_KEY'), silent)).not.toThrow();
+    expect(collectEnvIssues(without('PI_SECRET_KEY'))).toEqual([]);
+  });
+
+  it('requires the webhook secret once the webhook is switched on', () => {
+    const issues = collectEnvIssues({ ...without('PI_SECRET_KEY'), PI_WEBHOOK_ENABLED: 'true' });
+    expect(issues.some((i) => i.message.includes('PI_SECRET_KEY'))).toBe(true);
+    expect(() =>
+      validateEnv({ ...without('PI_SECRET_KEY'), PI_WEBHOOK_ENABLED: 'true' }, silent)
+    ).toThrow(/Invalid production configuration/);
+  });
+
+  it('accepts the webhook switched on when the secret is present', () => {
+    expect(() => validateEnv({ ...goodProd, PI_WEBHOOK_ENABLED: 'true' }, silent)).not.toThrow();
   });
 
   it('refuses sandbox mode', () => {

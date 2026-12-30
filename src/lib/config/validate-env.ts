@@ -46,8 +46,19 @@ export function collectEnvIssues(env: Env = process.env): EnvIssue[] {
   }
 
   // Pi platform credentials
-  for (const key of ['PI_API_KEY', 'PI_SECRET_KEY', 'NEXT_PUBLIC_PI_APP_ID']) {
+  for (const key of ['PI_API_KEY', 'NEXT_PUBLIC_PI_APP_ID']) {
     if (!has(env, key)) {add(`${key} is required`);}
+  }
+
+  // PI-5: PI_SECRET_KEY signs the payment webhook, and the webhook is only
+  // reachable when Pi is pointed at it. Nothing points Pi at our URL today
+  // (public/pi-app.json is deleted by PI-4 and the portal keeps its own copy),
+  // so requiring the secret made a mainnet boot fail for a handler that could
+  // never legitimately run. It is required only when the webhook is switched on.
+  if (env.PI_WEBHOOK_ENABLED === 'true') {
+    if (!has(env, 'PI_SECRET_KEY')) {
+      add('PI_SECRET_KEY is required when PI_WEBHOOK_ENABLED=true (it verifies the webhook signature)');
+    }
   }
 
   // Sandbox must never run as the production deployment.
