@@ -25,9 +25,28 @@ const PHONE = { width: 390, height: 844 };
  */
 const catalogueOpen = process.env.CATALOG_OPEN === 'true';
 
-/** The ids the global setup seeded, written by tests/e2e/global-setup.ts. */
-const seed = (): { hotelId: string } =>
-  JSON.parse(readFileSync('/tmp/va-e2e-seed.json', 'utf8')) as { hotelId: string };
+/** The ids and the session the global setup seeded, written by tests/e2e/global-setup.ts. */
+type Seed = { hotelId: string; sessionCookie: string };
+const seed = (): Seed => JSON.parse(readFileSync('/tmp/va-e2e-seed.json', 'utf8')) as Seed;
+
+/**
+ * Sign the browser in with the session the global setup minted, the same way the
+ * app issues one. Protected pages are part of the treatment's claims and none of
+ * them can be measured signed out.
+ */
+async function signIn(page: Page): Promise<void> {
+  const { sessionCookie } = seed();
+  await page.context().addCookies([
+    {
+      name: 'next-auth.session-token',
+      value: sessionCookie,
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+}
 
 /** Routes that render without a session. Used for the header-clearance sweep. */
 const PUBLIC_ROUTES = [
@@ -321,10 +340,40 @@ test.describe('theme and accessibility', () => {
       const results = await new AxeBuilder({ page }).analyze();
       const blocking = results.violations
         .filter((v) => v.impact === 'critical' || v.impact === 'serious')
-        .flatMap((v) => v.nodes.map((node) => `${v.id} [${v.impact}] ${node.target.join(' ')}`));
+        .flatMap((v) =>
+        v.nodes.map(
+          (node) =>
+            `${v.id} [${v.impact}] ${node.target.join(' ')} :: ${node.html.slice(0, 160)}`
+        )
+      );
       expect(blocking, `critical or serious violations on /en in ${theme} mode`).toEqual([]);
     });
   }
+
+  test('FE-9: the protected pages have no critical or serious violation either', async ({ page }) => {
+    // Five pages, five axe runs: the default 30s is not enough for that.
+    test.setTimeout(120_000);
+    // The prescription names these five. They are behind the session, which is
+    // why the home page was the only page measured until now.
+    await signIn(page);
+    const routes = ['/en/bookings', '/en/wallet', '/en/dashboard', '/en/settings', '/ar/bookings'];
+    const failures: string[] = [];
+    for (const route of routes) {
+      const response = await page.goto(route);
+      expect(response?.status(), `GET ${route} should answer 200 when signed in`).toBe(200);
+      // Signed out, these redirect to sign-in and the measurement would be of the
+      // wrong page. Assert the page is the one asked for.
+      expect(page.url(), `${route} redirected to ${page.url()}`).toContain(route);
+      const results = await new AxeBuilder({ page }).analyze();
+      for (const violation of results.violations) {
+        if (violation.impact !== 'critical' && violation.impact !== 'serious') {continue;}
+        for (const node of violation.nodes) {
+          failures.push(`${route}: ${violation.id} [${violation.impact}] ${node.target.join(' ')}`);
+        }
+      }
+    }
+    expect(failures, 'critical or serious violations on the protected pages').toEqual([]);
+  });
 
   test('FE-12: an Arabic hotel detail page has no critical or serious violation', async ({
     page,
@@ -337,7 +386,12 @@ test.describe('theme and accessibility', () => {
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations
       .filter((v) => v.impact === 'critical' || v.impact === 'serious')
-      .flatMap((v) => v.nodes.map((node) => `${v.id} [${v.impact}] ${node.target.join(' ')}`));
+      .flatMap((v) =>
+        v.nodes.map(
+          (node) =>
+            `${v.id} [${v.impact}] ${node.target.join(' ')} :: ${node.html.slice(0, 160)}`
+        )
+      );
     expect(blocking, `critical or serious violations on /ar/hotels/${id}`).toEqual([]);
   });
 });
@@ -368,6 +422,7 @@ test.describe('the crawler-facing files and the SDK', () => {
     // The wallet is where the fix is (7d1c095): while the SDK is still
     // initialising it shows the connecting card, and the "Pi Browser Required"
     // card only once the SDK has actually answered unavailable.
+    await signIn(page);
     await stubPiSdk(page, { delayMs: 3000 });
     // `commit` returns as soon as the response starts: with the default `load`,
     // the browser waits for the delayed SDK and the connecting state is already
@@ -384,6 +439,7 @@ test.describe('the crawler-facing files and the SDK', () => {
     // The other half of the claim: the connecting state must not be permanent.
     // The SDK request fails outright, which is what a browser without Pi looks
     // like from the page's side.
+    await signIn(page);
     await page.route('**/sdk.minepi.com/pi-sdk.js', (route) => route.abort());
     await page.goto('/en/wallet');
     await expect(page.getByText('Pi Browser Required').first()).toBeVisible({ timeout: 10_000 });
