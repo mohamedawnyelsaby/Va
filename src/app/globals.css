@@ -383,10 +383,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .hero-canvas{position:absolute;inset:0;pointer-events:none;z-index:1}
 .hcontent{position:relative;z-index:2;max-width:600px;width:100%}
 .htag{display:inline-flex;align-items:center;gap:7px;background:var(--gdim);border:1px solid var(--gglow);color:var(--g);border-radius:var(--rPill);padding:6px 14px;font-size:var(--fs-sm2);font-weight:700;margin-bottom:18px;animation:fadeUp .6s var(--ease) both}
-.hero h1{font-family:var(--font-serif);font-size:clamp(2.4rem,7vw,4.2rem);line-height:1.12;margin-bottom:.9rem;animation:fadeUp .7s .1s var(--ease) both;font-weight:700}
-.hero h1 em{font-style:italic;color:var(--g)}
-:lang(ar) .hero h1{font-family:var(--font-ar);font-weight:600;font-size:clamp(2rem,6vw,3.5rem)}
-:lang(ar) .hero h1 em{font-style:normal}
 .hero-sub{font-size:var(--fs-md2);color:var(--td);margin-bottom:1.8rem;line-height:1.9;animation:fadeUp .7s .2s var(--ease) both}
 .stats{display:flex;gap:24px;margin-bottom:1.8rem;animation:fadeUp .7s .3s var(--ease) both;flex-wrap:wrap}
 .stat-num{font-size:var(--fs-xl2);font-weight:700;font-family:var(--font-serif)}
