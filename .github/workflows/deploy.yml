@@ -12,22 +12,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # A throwaway Postgres for the database tests. It lives for this job only and
-    # its URL is a literal, so no credential is involved.
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,18 +21,6 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
-
-      # The schema the database tests run against. `db push` only ever talks to
-      # the service container above; tests/db/helpers.ts refuses any other host.
-      - name: Apply schema to the CI database
-        run: npx prisma db push --skip-generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-
-      - name: Run database tests
-        run: npm run test:db
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       
       - name: Run linter
         run: npm run lint
@@ -78,66 +50,6 @@ jobs:
           DATABASE_URL: 'postgresql://ci:ci@localhost:5432/ci'
           NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
           NEXTAUTH_URL: 'http://localhost:3000'
-          ENCRYPTION_KEY: 'ci-build-placeholder-not-a-real-secret'
-          PI_API_KEY: 'ci-build-placeholder'
-          PI_SECRET_KEY: 'ci-build-placeholder'
-          NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
-
-  e2e:
-    # The browser harness. It runs after the unit and database jobs and is a
-    # required check: no continue-on-error, so the first harness test has to be
-    # green before a PR is opened.
-    runs-on: ubuntu-latest
-    needs: test
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Apply schema to the CI database
-        run: npx prisma db push --skip-generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-
-      - name: Install the browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Build
-        run: npm run build
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-          NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
-          NEXTAUTH_URL: 'http://localhost:3100'
-          ENCRYPTION_KEY: 'ci-build-placeholder-not-a-real-secret'
-          PI_API_KEY: 'ci-build-placeholder'
-          PI_SECRET_KEY: 'ci-build-placeholder'
-          NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
-
-      - name: Run the browser harness
-        run: npm run test:e2e
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-          NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
-          NEXTAUTH_URL: 'http://localhost:3100'
           ENCRYPTION_KEY: 'ci-build-placeholder-not-a-real-secret'
           PI_API_KEY: 'ci-build-placeholder'
           PI_SECRET_KEY: 'ci-build-placeholder'

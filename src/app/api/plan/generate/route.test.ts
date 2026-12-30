@@ -14,7 +14,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock('next-auth', () => ({ getServerSession: m.session }));
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
-vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { trip: { create: m.tripCreate, findMany: m.tripFindMany } } }));
+vi.mock('@/lib/db', () => ({ prisma: { trip: { create: m.tripCreate, findMany: m.tripFindMany } } }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), log: vi.fn() } }));

@@ -388,7 +388,6 @@ export const en: Translations = {
     menuBookings: 'My Bookings',
     menuPayments: 'Payments & Wallet',
     menuSettings: 'Settings',
-    menuAdminRefunds: 'Refund queue',
     menuSaved: 'Saved Places',
     guestName: 'Guest Traveler',
     welcomeBack: 'Welcome back',

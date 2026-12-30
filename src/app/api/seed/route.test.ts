@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
   cityCount: vi.fn(),
 }));
 
-vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { city: { count: m.cityCount } } }));
+vi.mock('@/lib/db', () => ({ prisma: { city: { count: m.cityCount } } }));
 
 import { POST } from '@/app/api/seed/route';
 

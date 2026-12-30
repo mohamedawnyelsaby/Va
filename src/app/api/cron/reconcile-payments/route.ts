@@ -15,8 +15,6 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
-import { safeError } from '@/lib/log-redact';
-import { retryFailedEmails } from '@/lib/email/retry';
 import { captureException } from '@/lib/monitoring/sentry';
 import { getPayment } from '@/lib/pi-network/platform-api';
 import { reconcilePiPayment, flagPaymentForReview, REVIEW_REASON, STUCK_AFTER_MS } from '@/lib/payments/reconcile';
@@ -60,16 +58,6 @@ export async function GET(request: NextRequest) {
     summary[key] = (summary[key] ?? 0) + 1;
   };
 
-  // Failed emails are retried here too: the refund request is the admin's only
-  // signal that money was asked back, and a send that timed out is invisible
-  // without this (DATA-9). Bounded, one attempt per email, marker written first.
-  try {
-    const retriedEmails = await retryFailedEmails();
-    if (retriedEmails > 0) {logger.log(`[cron] retried ${retriedEmails} failed email(s)`);}
-  } catch (error) {
-    logger.warn('[cron] email retry sweep failed:', safeError(error));
-  }
-
   let checked = 0;
 
   for (let batch = 0; batch < MAX_BATCHES; batch++) {
@@ -83,7 +71,7 @@ export async function GET(request: NextRequest) {
 
     const stale = await prisma.payment.findMany({
       where: {
-        status: { in: ['pending', 'created', 'approved'] },
+        status: { in: ['pending', 'approved'] },
         piPaymentId: { not: null },
         createdAt: { lt: new Date(now.getTime() - MIN_AGE_MS) },
         updatedAt: { lt: claimableBefore },
@@ -103,7 +91,7 @@ export async function GET(request: NextRequest) {
       // Atomic claim: only the caller that moves updatedAt forward gets the
       // row, so a concurrent run cannot process the same payment twice.
       const claim = await prisma.payment.updateMany({
-        where: { id: payment.id, status: { in: ['pending', 'created', 'approved'] }, updatedAt: { lt: claimableBefore } },
+        where: { id: payment.id, status: { in: ['pending', 'approved'] }, updatedAt: { lt: claimableBefore } },
         data: { updatedAt: now },
       });
       if (claim.count === 0) {continue;}
