@@ -43,17 +43,29 @@ async function signIn(page: Page): Promise<void> {
   // protected page to /en/auth/signin?callbackUrl=... for that reason. Chromium
   // accepts a Secure cookie on http://localhost, so the production name works
   // against the local server.
-  const production = process.env.NODE_ENV === 'production';
-  const name = production ? '__Secure-next-auth.session-token' : 'next-auth.session-token';
+  // Both names, because the build's mode is not something the test process can
+  // know: `next start` serves a production build (NODE_ENV=production, so the app
+  // reads __Secure-next-auth.session-token) while the test runner's own
+  // NODE_ENV is whatever npm gave it. Inferring from the runner set the
+  // development name and the app saw no session at all (run 52856153391).
+  // next-auth reads its configured name and ignores the other.
   await page.context().addCookies([
     {
-      name,
+      name: '__Secure-next-auth.session-token',
       value: sessionCookie,
       domain: 'localhost',
       path: '/',
       httpOnly: true,
-      sameSite: production ? 'None' : 'Lax',
-      secure: production,
+      sameSite: 'None',
+      secure: true,
+    },
+    {
+      name: 'next-auth.session-token',
+      value: sessionCookie,
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
     },
   ]);
   // Ask the app what it sees. A session the app refuses should say so here,
@@ -63,7 +75,7 @@ async function signIn(page: Page): Promise<void> {
   const body = (await answer.json()) as { user?: { id?: string } };
   expect(
     body.user?.id,
-    `the app did not accept the minted session (cookie ${name}): /api/auth/session answered ${JSON.stringify(body)}`
+    `the app did not accept the minted session (both cookie names set): /api/auth/session answered ${JSON.stringify(body)}`
   ).toBeTruthy();
 }
 

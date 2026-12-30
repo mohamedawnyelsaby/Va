@@ -19,19 +19,30 @@ import { stubPiSdk } from './fixtures/pi-sdk';
 type Seed = { sessionCookie: string };
 const seed = (): Seed => JSON.parse(readFileSync('/tmp/va-e2e-seed.json', 'utf8')) as Seed;
 
-const production = process.env.NODE_ENV === 'production';
-const COOKIE = production ? '__Secure-next-auth.session-token' : 'next-auth.session-token';
-
+/**
+ * Both cookie names, because the build's mode is not visible to the test process:
+ * `next start` serves a production build, which reads the __Secure- name, while
+ * the runner's own NODE_ENV is whatever npm gave it. next-auth reads its
+ * configured name and ignores the other.
+ */
 async function setSession(page: Page, value: string): Promise<void> {
   await page.context().addCookies([
     {
-      name: COOKIE,
+      name: '__Secure-next-auth.session-token',
       value,
       domain: 'localhost',
       path: '/',
       httpOnly: true,
-      sameSite: production ? 'None' : 'Lax',
-      secure: production,
+      sameSite: 'None',
+      secure: true,
+    },
+    {
+      name: 'next-auth.session-token',
+      value,
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      sameSite: 'Lax',
     },
   ]);
 }
