@@ -44,7 +44,9 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
         body: JSON.stringify({ itemId, itemType, rating, title, comment }),
       });
       const data = await res.json();
-      if (!res.ok) {throw new Error(data.error || c.submitFailed);}
+      // FE-15: the server's validation message is not a sentence for a person -
+      // it names a schema path and a bound. The localized failure copy is.
+      if (!res.ok) {throw new Error(c.submitFailed);}
       toast({ title: c.success, variant: 'success' });
       onClose();
       setRating(0); setTitle(''); setComment('');
@@ -102,14 +104,18 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
           <div style={{ marginBottom: '1rem' }}>
             <label style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>{c.titleOptional}</label>
             <input value={title} onChange={e => setTitle(e.target.value)} placeholder={c.titlePlaceholder} style={inputStyle}
+              minLength={3} maxLength={120} aria-describedby="review-title-hint"
               onFocus={e => e.target.style.borderColor = 'var(--vg-gold-border)'}
               onBlur={e => e.target.style.borderColor = 'var(--vg-border)'} />
+            <div id="review-title-hint" style={{ ...monoLabel, marginTop: '0.3rem', fontSize: '0.55rem', color: 'var(--vg-text-3)' }}>
+              {c.titleHint}
+            </div>
           </div>
 
           {/* Comment */}
           <div style={{ marginBottom: '1.5rem' }}>
             <label style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>{c.comment}</label>
-            <textarea value={comment} onChange={e => setComment(e.target.value)} placeholder={c.commentPlaceholder} rows={4}
+            <textarea value={comment} onChange={e => setComment(e.target.value)} placeholder={c.commentPlaceholder} rows={4} maxLength={2000}
               style={{ ...inputStyle, resize: 'vertical', minHeight: '100px' }}
               onFocus={e => e.target.style.borderColor = 'var(--vg-gold-border)'}
               onBlur={e => e.target.style.borderColor = 'var(--vg-border)'} />

@@ -36,7 +36,6 @@ describe('the payment screen', () => {
   it('shows the charge exactly and no diagnostic', async () => {
     mounted = await mount(
       <PaymentFlow
-        locale="en"
         booking={{
           id: 'b1',
           amount: 1382.3040000000001,

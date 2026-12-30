@@ -244,6 +244,7 @@ export interface ReviewModalCopy {
   rating: string;
   titleOptional: string;
   titlePlaceholder: string;
+  titleHint: string;
   comment: string;
   commentPlaceholder: string;
   charsTemplate: string;
