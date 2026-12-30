@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(city, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message, field: error.errors[0].path.join('.') }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0].message, field: error.issues[0].path.join('.') }, { status: 400 });
     }
     console.error('Create city error:', safeError(error));
     return NextResponse.json({ error: 'Failed to create city' }, { status: 500 });

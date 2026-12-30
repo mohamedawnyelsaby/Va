@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(review, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     // Concurrent double-submit hitting the (userId, itemId, itemType) unique
     // constraint (see prisma/manual-migrations/001_security_constraints.sql).

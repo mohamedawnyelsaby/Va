@@ -323,7 +323,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.errors[0].message, field: error.errors[0].path.join('.') },
+        { error: error.issues[0].message, field: error.issues[0].path.join('.') },
         { status: 400 }
       );
     }
@@ -593,7 +593,7 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     logger.error('Cancel/refund booking error:', safeError(error));
     captureException(error instanceof Error ? error : new Error(String(error)), { context: 'bookings PATCH' });
