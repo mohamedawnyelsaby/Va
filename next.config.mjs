@@ -39,7 +39,10 @@ for (const [key, value] of Object.entries(process.env)) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
-    NEXT_PUBLIC_PI_RATES: JSON.stringify(piRates),
+    // PI-8: a Docker build passes the rates as a build arg (the builder stage has
+    // no PI_PER_* vars of its own); every other build keeps computing them from
+    // the environment exactly as before.
+    NEXT_PUBLIC_PI_RATES: process.env.NEXT_PUBLIC_PI_RATES || JSON.stringify(piRates),
   },
 
   reactStrictMode: true,
