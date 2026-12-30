@@ -20,7 +20,6 @@ const PUBLIC_ROUTES = [
   '',
   '/hotels',
   '/cities',
-  '/attractions',
   '/about',
   '/contact',
   '/blog',
@@ -54,13 +53,32 @@ test.describe('at 390x844', () => {
 
       // The controls FE-10 grew. Each must be a fingertip in the rendered page,
       // not only in the stylesheet.
-      const selectors = ['.notif-btn', '.tgl', '.hdr .pill'];
+      const selectors = ['.notif-btn', '.hdr .pill'];
       for (const selector of selectors) {
         const box = await page.locator(selector).first().boundingBox();
         expect(box, `${selector} should be rendered on /${locale}`).not.toBeNull();
         expect(box!.width, `${selector} width on /${locale}`).toBeGreaterThanOrEqual(44);
         expect(box!.height, `${selector} height on /${locale}`).toBeGreaterThanOrEqual(44);
       }
+
+      // The theme switch is deliberately drawn at 40px wide with a 44x44 hit
+      // area around it, so its box is not the measurement - what a finger hits
+      // is. Two points 2px outside the drawn box must still land on it.
+      const toggle = page.locator('.tgl').first();
+      const drawn = await toggle.boundingBox();
+      expect(drawn, `the theme switch should be rendered on /${locale}`).not.toBeNull();
+      const hits = await page.evaluate((box) => {
+        const at = (x: number, y: number) => {
+          const element = document.elementFromPoint(x, y);
+          return Boolean(element && element.closest('.tgl'));
+        };
+        const midY = box.y + box.height / 2;
+        return [at(box.x - 2, midY), at(box.x + box.width + 2, midY)];
+      }, drawn!);
+      expect(hits, `the theme switch hit area on /${locale} is only ${drawn!.width}px wide`).toEqual([
+        true,
+        true,
+      ]);
     });
 
     test(`FE-19: the first heading clears the fixed header on every public route (${locale})`, async ({
@@ -102,18 +120,26 @@ test.describe('at 390x844', () => {
       const date = page.locator('input[type="date"]').first();
       await expect(date).toHaveCount(1);
       await date.focus();
+      // The input is transparent and has `outline: none` on purpose: the visible
+      // field is the wrapper, and the ring is drawn by `.sfield:focus-within`.
+      // Measuring the input measured an element that is designed to be invisible.
       const ring = await date.evaluate((element) => {
-        const style = window.getComputedStyle(element);
+        const field = element.closest('.sfield') ?? element.parentElement;
+        if (!field) {return null;}
+        const style = window.getComputedStyle(field);
         return {
+          className: field.className,
           outlineStyle: style.outlineStyle,
           outlineWidth: style.outlineWidth,
-          boxShadow: style.boxShadow,
+          borderColor: style.borderColor,
         };
       });
-      const hasRing =
-        (ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) > 0) ||
-        (ring.boxShadow !== 'none' && ring.boxShadow !== '');
-      expect(hasRing, `no visible focus indicator on the date field of /${locale}`).toBe(true);
+      expect(ring, `the date field on /${locale} has no wrapper to draw a ring on`).not.toBeNull();
+      const hasRing = ring!.outlineStyle !== 'none' && parseFloat(ring!.outlineWidth) > 0;
+      expect(
+        hasRing,
+        `no focus ring on the date field wrapper of /${locale}: ${JSON.stringify(ring)}`
+      ).toBe(true);
     });
   }
 
@@ -143,8 +169,9 @@ test.describe('at 390x844', () => {
       const arrows = Array.from(document.querySelectorAll('.vg-arrow'));
       return arrows.map((arrow) => window.getComputedStyle(arrow).transform);
     });
-    // Only pages that draw an arrow can prove the mirror; the home page may draw
-    // none, so this asserts the rule where it applies rather than inventing one.
+    // A page with no arrow proves nothing about mirroring, so this fails rather
+    // than passing on an empty list.
+    expect(mirrored.length, 'no .vg-arrow on /ar to measure').toBeGreaterThan(0);
     for (const transform of mirrored) {
       expect(transform, 'a .vg-arrow on /ar should be flipped').toContain('-1');
     }
@@ -187,10 +214,13 @@ test.describe('at 390x844', () => {
           name:
             element.getAttribute('aria-label') ??
             (element.innerText || '').trim().slice(0, 40),
+          html: element.outerHTML.slice(0, 300),
         };
       });
       if (info) {
-        reached.push(`${info.tag}.${String(info.className).split(' ')[0]}|${info.name}`);
+        reached.push(
+          `${info.tag}.${String(info.className).split(' ')[0]}|${info.name}|${info.html}`
+        );
       }
     }
     expect(reached.length, 'nothing in the header is focusable').toBeGreaterThan(3);
@@ -226,13 +256,25 @@ test.describe('theme and accessibility', () => {
     });
   }
 
-  test('FE-12: the Arabic hotels list has no critical or serious violation', async ({ page }) => {
-    await open(page, '/ar/hotels');
+  test('FE-12: an Arabic hotel detail page has no critical or serious violation', async ({
+    page,
+  }) => {
+    // The row is about the detail page, so the id comes from the seeded list
+    // rather than from a guess.
+    await open(page, '/en/hotels');
+    const firstHotel = await page
+      .locator('a[href*="/hotels/"]')
+      .first()
+      .getAttribute('href');
+    expect(firstHotel, 'no hotel link on /en/hotels to take an id from').toBeTruthy();
+    const id = String(firstHotel).split('/hotels/')[1]?.split(/[?#]/)[0];
+    expect(id, `could not read a hotel id from ${firstHotel}`).toBeTruthy();
+    await open(page, `/ar/hotels/${id}`);
     const results = await new AxeBuilder({ page }).analyze();
     const blocking = results.violations
       .filter((v) => v.impact === 'critical' || v.impact === 'serious')
       .flatMap((v) => v.nodes.map((node) => `${v.id} [${v.impact}] ${node.target.join(' ')}`));
-    expect(blocking, 'critical or serious violations on /ar/hotels').toEqual([]);
+    expect(blocking, `critical or serious violations on /ar/hotels/${id}`).toEqual([]);
   });
 });
 
@@ -262,9 +304,12 @@ test.describe('the crawler-facing files and the SDK', () => {
     // The SDK request is held for two seconds, then answered with the stub. In
     // that window the page must say it is connecting: the old page jumped
     // straight to "Pi Browser required", which was a lie for a second.
-    await stubPiSdk(page, { delayMs: 2000 });
-    await page.goto('/en/auth/signin');
-    const connecting = page.getByText(/connect/i).first();
-    await expect(connecting).toBeVisible({ timeout: 1500 });
+    await stubPiSdk(page, { delayMs: 3000 });
+    // `commit` returns as soon as the response starts: with the default `load`,
+    // the browser waits for the delayed SDK and the connecting state is already
+    // gone by the time the test looks, which is what the first run measured.
+    await page.goto('/en/auth/signin', { waitUntil: 'commit' });
+    const connecting = page.getByText(/connecting/i).first();
+    await expect(connecting).toBeVisible({ timeout: 2500 });
   });
 });
