@@ -40,6 +40,11 @@ jobs:
 
       # The schema the database tests run against. `db push` only ever talks to
       # the service container above; tests/db/helpers.ts refuses any other host.
+      # A high or critical advisory on a runtime dependency fails the build; a
+      # dev-only one is only a note (SEC-L1).
+      - name: Run dependency audit
+        run: node scripts/audit-gate.mjs
+
       - name: Apply schema to the CI database
         run: npx prisma db push --skip-generate
         env:
