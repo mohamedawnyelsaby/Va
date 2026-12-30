@@ -29,7 +29,11 @@ import { checkInIsTooOld } from '@/lib/api-utils';
 import { validateMemo, validatePaymentAmount } from '@/lib/pi-network/platform-api';
 import { isActiveStatus } from '@/lib/payments/state-machine';
 
-const bodySchema = z.object({ bookingId: z.string().min(1).max(64) });
+const bodySchema = z.object({
+  bookingId: z.string().min(1).max(64),
+  /** The amount the page showed the person. Optional: an older client omits it. */
+  expectedAmount: z.number().positive().optional(),
+});
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,100}$/;
 
 function isUniqueViolation(error: unknown): boolean {
@@ -52,7 +56,7 @@ export async function POST(request: NextRequest) {
     const userLimited = await checkRateLimit(request, 'payment', userId);
     if (userLimited) {return userLimited;}
 
-    const { bookingId } = bodySchema.parse(await request.json().catch(() => null));
+    const { bookingId, expectedAmount } = bodySchema.parse(await request.json().catch(() => null));
 
     const rawKey = request.headers.get('idempotency-key');
     if (rawKey !== null && !IDEMPOTENCY_KEY.test(rawKey)) {
@@ -126,6 +130,17 @@ export async function POST(request: NextRequest) {
     }
 
     const paymentAmount = toPiAmount(booking.totalPrice, booking.currency);
+
+    // The page and the server compute the Pi amount separately, so a rate change
+    // between the quote and the click would charge a different number from the
+    // one the person agreed to. The client says what it showed; when that no
+    // longer matches, nothing is created and the page can ask again (PAY-7).
+    if (typeof expectedAmount === 'number' && Math.abs(expectedAmount - paymentAmount) > 1e-9) {
+      return NextResponse.json(
+        { error: 'The Pi price changed. Review the total and confirm again.', amount: paymentAmount },
+        { status: 409 }
+      );
+    }
     if (!(paymentAmount > 0) || !validatePaymentAmount(paymentAmount)) {
       return NextResponse.json({ error: 'Nothing to pay for this booking' }, { status: 400 });
     }
