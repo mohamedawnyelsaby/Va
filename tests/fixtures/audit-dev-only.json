@@ -1,0 +1,17 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "some-dev-pkg": {
+      "name": "some-dev-pkg",
+      "severity": "critical",
+      "isDirect": false,
+      "dev": true,
+      "via": [{ "source": 2002, "title": "Command injection in a dev tool", "severity": "critical" }],
+      "effects": [],
+      "range": "<3.0.0",
+      "nodes": ["node_modules/some-dev-pkg"],
+      "fixAvailable": true
+    }
+  },
+  "metadata": { "vulnerabilities": { "info": 0, "low": 0, "moderate": 0, "high": 0, "critical": 1, "total": 1 } }
+}

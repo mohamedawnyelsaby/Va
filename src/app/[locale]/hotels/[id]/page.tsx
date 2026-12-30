@@ -28,7 +28,7 @@ import { useFavorite } from '@/hooks/use-favorite';
 import { AmenityGrid } from '@/components/hotel/AmenityGrid';
 import { ReviewsSection } from '@/components/ui/ReviewsSection';
 import { t } from '@/lib/i18n/translations';
-import { countLabel } from '@/lib/i18n/formatters';
+import { countLabel, formatPiExact } from '@/lib/i18n/formatters';
 
 function Spinner({ label }: { label: string }) {
   return (
@@ -83,13 +83,6 @@ function ceilPi2(amount: number, currency?: string): number | null {
   return Math.ceil(roundPi(pi) * 100 - 1e-9) / 100;
 }
 
-function formatPiExact(value: number | null): string {
-  if (value === null) {return 'π —';}
-  return `π ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)}`;
-}
 
 /** +/- counter: big tap targets, no typing, always inside [min, max]. */
 function Stepper({ label, icon, value, min, max, onChange, decreaseLabel, increaseLabel, valueLabel }: {
@@ -339,7 +332,7 @@ export default function HotelDetailPage() {
     </div>
   );}
   if (!hotel) {return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>{c.notFoundTitle}</div>
         <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← {c.backToHotels}</Link>
@@ -357,10 +350,10 @@ export default function HotelDetailPage() {
   const onMediaGold  = hasPhotos ? '#F5C84C' : 'var(--vg-gold)';
 
   return (
-    <div className="hotel-detail-page" style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div className="hotel-detail-page" style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {lightbox.open && (
-        <ImageLightbox images={images} initialIndex={lightbox.index} alt={hotel.name} onClose={lightbox.close} />
+        <ImageLightbox images={images} initialIndex={lightbox.index} alt={hotel.name} locale={locale} onClose={lightbox.close} />
       )}
 
       <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={hotel.id} itemName={hotel.name} itemType="hotel" locale={locale} />
@@ -369,7 +362,7 @@ export default function HotelDetailPage() {
       <div style={{ padding: `1rem ${VG.section.x}`, borderBottom: '1px solid var(--vg-border)', background: 'var(--vg-bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <Breadcrumb locale={locale} items={[
           { label: c.breadcrumbHotels,  href: `/${locale}/hotels` },
-          { label: hotel.cityRelation?.name || hotel.city || c.breadcrumbCityFallback, href: `/${locale}/hotels?city=${hotel.cityRelation?.name || hotel.city}` },
+          { label: hotel.cityRelation?.name || hotel.city || c.breadcrumbCityFallback, href: `/${locale}/hotels?city=${encodeURIComponent(hotel.cityRelation?.name || hotel.city || '')}` },
           { label: hotel.name },
         ]} />
         <button onClick={handleShare} style={{ background: 'none', border: '1px solid var(--vg-border)', padding: '0.35rem 0.7rem', cursor: 'pointer', color: 'var(--vg-text-3)', display: 'flex', alignItems: 'center', gap: '0.4rem', fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', transition: 'color 0.2s, border-color 0.2s' }}
@@ -549,15 +542,15 @@ export default function HotelDetailPage() {
 
               <div style={{ marginBottom: '1.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--vg-border)' }}>
                 <span className="vg-stat-num" style={{ fontSize: '2rem' }}>{formatCurrency(pricePerNight, hotel.currency)}</span>
-                <span style={{ ...monoLabel, marginLeft: '0.5rem', color: 'var(--vg-text-3)' }}>/ NIGHT</span>
+                <span style={{ ...monoLabel, marginInlineStart: '0.5rem', color: 'var(--vg-text-3)' }}>/ NIGHT</span>
               </div>
 
               {/* Check-in */}
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                <label htmlFor="hotel-check-in" style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
                   <Calendar size={14} aria-hidden /> {c.checkIn}
                 </label>
-                <input type="date" lang={locale} min={today} value={bookingData.checkIn}
+                <input id="hotel-check-in" type="date" lang={locale} min={today} value={bookingData.checkIn}
                   onChange={e => setCheckIn(e.target.value)}
                   style={inputBase}
                   onFocus={e => Object.assign(e.target.style, inputFocus)}
@@ -566,10 +559,10 @@ export default function HotelDetailPage() {
 
               {/* Check-out */}
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                <label htmlFor="hotel-check-out" style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
                   <Calendar size={14} aria-hidden /> {c.checkOut}
                 </label>
-                <input type="date" lang={locale} min={bookingData.checkIn ? addDays(bookingData.checkIn, 1) : addDays(today, 1)} value={bookingData.checkOut}
+                <input id="hotel-check-out" type="date" lang={locale} min={bookingData.checkIn ? addDays(bookingData.checkIn, 1) : addDays(today, 1)} value={bookingData.checkOut}
                   onChange={e => setBookingData(b => ({ ...b, checkOut: e.target.value }))}
                   style={inputBase}
                   onFocus={e => Object.assign(e.target.style, inputFocus)}

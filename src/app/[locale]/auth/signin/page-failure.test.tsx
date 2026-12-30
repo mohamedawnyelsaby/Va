@@ -106,7 +106,12 @@ describe('Pi sign-in failure and retry', () => {
     const view = await show();
     await click(view);
     expectReason(view, 'You cancelled Pi sign-in. You can start it again when you are ready.');
-    expect(network).not.toHaveBeenCalled();
+    // PI-2: the provider reads the catalogue flag before it asks Pi for scopes,
+    // so one GET /api/hotels is expected here. What must not happen is a call to
+    // the sign-in verify route: a cancelled consent does no server-side work.
+    expect(
+      network.mock.calls.filter(([url]) => String(url).includes('/api/auth/'))
+    ).toEqual([]);
     await click(view);
     expectReason(view, tokenMessage);
   });

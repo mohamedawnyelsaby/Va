@@ -104,50 +104,45 @@ describe('carrying the session token', () => {
 });
 
 describe('keeping the token', () => {
-  it('holds it in memory only until told to persist', () => {
+  it('never writes the token to storage', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
     mod.setSessionToken('token-1');
-    expect(window.localStorage.getItem('va.session-token')).toBeNull();
+    mod.setSessionToken('token-1', { persist: true });
+    mod.persistSessionToken();
 
-    expect(mod.persistSessionToken()).toBe(true);
-    expect(window.localStorage.getItem('va.session-token')).toBe('token-1');
+    expect(setItem).not.toHaveBeenCalled();
+    expect(window.localStorage.length).toBe(0);
+    // Still held for this page life.
+    expect(mod.getSessionToken()).toBe('token-1');
+    setItem.mockRestore();
   });
 
-  it('loads a token left by an earlier visit', async () => {
-    window.localStorage.setItem('va.session-token', 'stored-token');
+  it('holds nothing after a reload (a fresh module starts empty)', async () => {
+    mod.setSessionToken('token-1');
+    expect(mod.getSessionToken()).toBe('token-1');
+
     await loadModule();
 
-    expect(mod.getSessionToken()).toBe('stored-token');
+    expect(mod.getSessionToken()).toBeNull();
+    expect(mod.loadSessionToken()).toBeNull();
   });
 
-  it('clears memory and storage on sign-out', () => {
-    mod.setSessionToken('token-1', { persist: true });
+  it('clears the token on sign-out', () => {
+    mod.setSessionToken('token-1');
     mod.clearSessionToken();
 
     expect(mod.getSessionToken()).toBeNull();
-    expect(window.localStorage.getItem('va.session-token')).toBeNull();
   });
 
-  it('can drop this tab\'s copy without deleting the stored token other tabs share', () => {
-    mod.setSessionToken('token-1', { persist: true });
+  it('drops this tab\'s copy without touching anything else', () => {
+    mod.setSessionToken('token-1');
     mod.forgetSessionToken();
 
     expect(mod.getSessionToken()).toBeNull();
-    expect(window.localStorage.getItem('va.session-token')).toBe('token-1');
+    expect(window.localStorage.length).toBe(0);
   });
 
-  it('adopts a renewed token from a response header, keeping it persisted', async () => {
-    mod.setSessionToken('token-1', { persist: true });
-    fetchMock.mockResolvedValue(
-      new Response('{}', { status: 200, headers: { 'x-session-token': 'token-2' } })
-    );
-
-    await window.fetch('/api/auth/session');
-
-    expect(mod.getSessionToken()).toBe('token-2');
-    expect(window.localStorage.getItem('va.session-token')).toBe('token-2');
-  });
-
-  it('does not start persisting a renewed token the app had not persisted', async () => {
+  it('adopts a renewed token from a response header, in memory', async () => {
     mod.setSessionToken('token-1');
     fetchMock.mockResolvedValue(
       new Response('{}', { status: 200, headers: { 'x-session-token': 'token-2' } })
@@ -156,6 +151,6 @@ describe('keeping the token', () => {
     await window.fetch('/api/auth/session');
 
     expect(mod.getSessionToken()).toBe('token-2');
-    expect(window.localStorage.getItem('va.session-token')).toBeNull();
+    expect(window.localStorage.length).toBe(0);
   });
 });

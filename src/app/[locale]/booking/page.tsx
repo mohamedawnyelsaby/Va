@@ -19,7 +19,7 @@ interface Words {
   back: string; secure: string; titleA: string; titleB: string; summary: string;
   checkIn: string; checkOut: string; duration: string; guests: string; rooms: string; roomType: string;
   service: string; total: string; bookingId: string; preparing: string; errorTitle: string;
-  backToHotels: string; missing: string; failed: string;
+  backToHotels: string; backToBookings: string; missing: string; failed: string;
   nights: (n: number) => string; guestsN: (n: number) => string; roomsN: (n: number) => string;
 }
 
@@ -27,42 +27,42 @@ const WORDS: Record<string, Words> = {
   en: { back: 'Back to Hotel', secure: 'Secure Checkout', titleA: 'Complete Your', titleB: 'Booking', summary: 'Booking Summary',
     checkIn: 'Check-in', checkOut: 'Check-out', duration: 'Duration', guests: 'Guests', rooms: 'Rooms', roomType: 'Room Type',
     service: 'Service fee', total: 'Total', bookingId: 'Booking ID', preparing: 'Preparing Your Booking', errorTitle: 'Booking Error',
-    backToHotels: 'Back to Hotels', missing: 'Missing or invalid booking details. Please go back and choose your dates.', failed: 'Failed to initialize booking',
+    backToHotels: 'Back to Hotels', backToBookings: 'Back to My Bookings', missing: 'Missing or invalid booking details. Please go back and choose your dates.', failed: 'Failed to initialize booking',
     nights: (n) => `${n} night${n !== 1 ? 's' : ''}`, guestsN: (n) => `${n} guest${n !== 1 ? 's' : ''}`, roomsN: (n) => `${n} room${n !== 1 ? 's' : ''}` },
   ar: { back: 'العودة إلى الفندق', secure: 'دفع آمن', titleA: 'أكمل', titleB: 'حجزك', summary: 'ملخص الحجز',
     checkIn: 'الوصول', checkOut: 'المغادرة', duration: 'المدة', guests: 'الضيوف', rooms: 'الغرف', roomType: 'نوع الغرفة',
     service: 'رسوم الخدمة', total: 'الإجمالي', bookingId: 'رقم الحجز', preparing: 'جارٍ تجهيز حجزك', errorTitle: 'خطأ في الحجز',
-    backToHotels: 'العودة إلى الفنادق', missing: 'بيانات الحجز ناقصة أو غير صحيحة. ارجع واختر التواريخ.', failed: 'تعذر تجهيز الحجز',
+    backToHotels: 'العودة إلى الفنادق', backToBookings: 'العودة إلى حجوزاتي', missing: 'بيانات الحجز ناقصة أو غير صحيحة. ارجع واختر التواريخ.', failed: 'تعذر تجهيز الحجز',
     nights: (n) => `${n} ليلة`, guestsN: (n) => `${n} ضيف`, roomsN: (n) => `${n} غرفة` },
   fr: { back: 'Retour à l’hôtel', secure: 'Paiement sécurisé', titleA: 'Finalisez votre', titleB: 'réservation', summary: 'Récapitulatif',
     checkIn: 'Arrivée', checkOut: 'Départ', duration: 'Durée', guests: 'Voyageurs', rooms: 'Chambres', roomType: 'Type de chambre',
     service: 'Frais de service', total: 'Total', bookingId: 'N° de réservation', preparing: 'Préparation de votre réservation', errorTitle: 'Erreur de réservation',
-    backToHotels: 'Retour aux hôtels', missing: 'Informations de réservation manquantes ou invalides. Revenez en arrière et choisissez vos dates.', failed: 'Impossible de préparer la réservation',
+    backToHotels: 'Retour aux hôtels', backToBookings: 'Back to My Bookings', missing: 'Informations de réservation manquantes ou invalides. Revenez en arrière et choisissez vos dates.', failed: 'Impossible de préparer la réservation',
     nights: (n) => `${n} nuit${n > 1 ? 's' : ''}`, guestsN: (n) => `${n} voyageur${n > 1 ? 's' : ''}`, roomsN: (n) => `${n} chambre${n > 1 ? 's' : ''}` },
   es: { back: 'Volver al hotel', secure: 'Pago seguro', titleA: 'Completa tu', titleB: 'reserva', summary: 'Resumen de la reserva',
     checkIn: 'Entrada', checkOut: 'Salida', duration: 'Duración', guests: 'Huéspedes', rooms: 'Habitaciones', roomType: 'Tipo de habitación',
     service: 'Tarifa de servicio', total: 'Total', bookingId: 'ID de reserva', preparing: 'Preparando tu reserva', errorTitle: 'Error de reserva',
-    backToHotels: 'Volver a hoteles', missing: 'Faltan datos de la reserva o no son válidos. Vuelve y elige tus fechas.', failed: 'No se pudo preparar la reserva',
+    backToHotels: 'Volver a hoteles', backToBookings: 'Back to My Bookings', missing: 'Faltan datos de la reserva o no son válidos. Vuelve y elige tus fechas.', failed: 'No se pudo preparar la reserva',
     nights: (n) => `${n} noche${n !== 1 ? 's' : ''}`, guestsN: (n) => `${n} huésped${n !== 1 ? 'es' : ''}`, roomsN: (n) => `${n} habitación${n !== 1 ? 'es' : ''}` },
   de: { back: 'Zurück zum Hotel', secure: 'Sichere Zahlung', titleA: 'Schließe deine', titleB: 'Buchung ab', summary: 'Buchungsübersicht',
     checkIn: 'Anreise', checkOut: 'Abreise', duration: 'Dauer', guests: 'Gäste', rooms: 'Zimmer', roomType: 'Zimmertyp',
     service: 'Servicegebühr', total: 'Gesamt', bookingId: 'Buchungs-ID', preparing: 'Buchung wird vorbereitet', errorTitle: 'Buchungsfehler',
-    backToHotels: 'Zurück zu den Hotels', missing: 'Buchungsdaten fehlen oder sind ungültig. Gehe zurück und wähle deine Reisedaten.', failed: 'Buchung konnte nicht vorbereitet werden',
+    backToHotels: 'Zurück zu den Hotels', backToBookings: 'Back to My Bookings', missing: 'Buchungsdaten fehlen oder sind ungültig. Gehe zurück und wähle deine Reisedaten.', failed: 'Buchung konnte nicht vorbereitet werden',
     nights: (n) => `${n} ${n === 1 ? 'Nacht' : 'Nächte'}`, guestsN: (n) => `${n} ${n === 1 ? 'Gast' : 'Gäste'}`, roomsN: (n) => `${n} Zimmer` },
   ru: { back: 'Назад к отелю', secure: 'Безопасная оплата', titleA: 'Завершите', titleB: 'бронирование', summary: 'Детали бронирования',
     checkIn: 'Заезд', checkOut: 'Выезд', duration: 'Срок', guests: 'Гости', rooms: 'Номера', roomType: 'Тип номера',
     service: 'Сервисный сбор', total: 'Итого', bookingId: '№ бронирования', preparing: 'Готовим ваше бронирование', errorTitle: 'Ошибка бронирования',
-    backToHotels: 'К отелям', missing: 'Данные бронирования отсутствуют или неверны. Вернитесь и выберите даты.', failed: 'Не удалось подготовить бронирование',
+    backToHotels: 'К отелям', backToBookings: 'Back to My Bookings', missing: 'Данные бронирования отсутствуют или неверны. Вернитесь и выберите даты.', failed: 'Не удалось подготовить бронирование',
     nights: (n) => `${n} ноч.`, guestsN: (n) => `${n} гост.`, roomsN: (n) => `${n} ном.` },
   zh: { back: '返回酒店', secure: '安全结账', titleA: '完成您的', titleB: '预订', summary: '预订摘要',
     checkIn: '入住', checkOut: '退房', duration: '时长', guests: '客人', rooms: '客房', roomType: '房型',
     service: '服务费', total: '总计', bookingId: '预订编号', preparing: '正在准备您的预订', errorTitle: '预订错误',
-    backToHotels: '返回酒店列表', missing: '预订信息缺失或无效，请返回并选择日期。', failed: '无法准备预订',
+    backToHotels: '返回酒店列表', backToBookings: 'Back to My Bookings', missing: '预订信息缺失或无效，请返回并选择日期。', failed: '无法准备预订',
     nights: (n) => `${n} 晚`, guestsN: (n) => `${n} 位客人`, roomsN: (n) => `${n} 间客房` },
   ja: { back: 'ホテルに戻る', secure: '安全なお支払い', titleA: 'ご予約を', titleB: '完了する', summary: '予約内容',
     checkIn: 'チェックイン', checkOut: 'チェックアウト', duration: '宿泊数', guests: 'ゲスト', rooms: '客室', roomType: '客室タイプ',
     service: 'サービス料', total: '合計', bookingId: '予約ID', preparing: 'ご予約を準備中', errorTitle: '予約エラー',
-    backToHotels: 'ホテル一覧へ', missing: '予約情報が不足しているか無効です。戻って日付を選択してください。', failed: '予約を準備できませんでした',
+    backToHotels: 'ホテル一覧へ', backToBookings: 'Back to My Bookings', missing: '予約情報が不足しているか無効です。戻って日付を選択してください。', failed: '予約を準備できませんでした',
     nights: (n) => `${n}泊`, guestsN: (n) => `${n}名`, roomsN: (n) => `${n}室` },
 };
 
@@ -74,7 +74,7 @@ function fmtDate(iso: string, locale: string): string {
 
 function Spinner({ label }: { label: string }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: '40px', height: '40px', border: '1px solid var(--vg-gold-border)', borderTop: '1px solid var(--vg-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.2rem' }} />
         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.6rem', letterSpacing: '0.2em', color: 'var(--vg-text-3)', textTransform: 'uppercase' }}>{label}</div>
@@ -203,7 +203,23 @@ export default function BookingPage() {
     );
   }
 
-  if (!booking || !hotel) { return null; }
+  // FE-18: this used to `return null`, so a booking that failed to load left a
+  // blank page with no way out. The same error card the failure path uses, with
+  // a route back to the bookings list, is the honest answer.
+  if (!booking || !hotel) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', paddingTop: '80px' }}>
+        <div style={{ background: 'var(--vg-bg-card)', border: '1px solid rgba(239,68,68,0.3)', padding: 'clamp(1.5rem,5vw,2.5rem)', maxWidth: '420px', width: '100%', textAlign: 'center' }}>
+          <div style={{ width: '48px', height: '48px', border: '1px solid rgba(239,68,68,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: 'var(--red)' }}>
+            <AlertCircle size={22} />
+          </div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 300, color: 'var(--vg-text)', marginBottom: '0.75rem' }}>{w.errorTitle}</div>
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: '0.84rem', color: 'var(--vg-text-2)', marginBottom: '2rem', lineHeight: 1.7 }}>{w.missing}</p>
+          <button onClick={() => router.push(`/${locale}/bookings`)} className="vg-btn-primary" style={{ width: '100%', justifyContent: 'center', minHeight: '48px' }}>{w.backToBookings}</button>
+        </div>
+      </div>
+    );
+  }
 
   // Lines shown to the visitor; the fee is whatever the server added on top of the room cost.
   const nights = booking.nights ?? 0;
@@ -213,7 +229,7 @@ export default function BookingPage() {
   const feePct = subtotal > 0 ? Math.round((fee / subtotal) * 100) : 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: '0.4rem clamp(1rem,7vw,5rem)' }}>

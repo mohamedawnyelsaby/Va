@@ -22,7 +22,7 @@ export default async function CookiesPage({ params }: { params: Promise<{ locale
   const copy = legalCopy(locale).cookies;
 
   return (
-    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
       <div style={{ maxWidth: '760px', margin: '0 auto', padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem)' }}>
         <div className="vg-overline" style={{ marginBottom: '1.2rem' }}>{copy.overline}</div>
         <h1 className="vg-display" style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', marginBottom: '2.5rem' }}>

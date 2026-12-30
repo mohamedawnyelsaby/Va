@@ -130,7 +130,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
       <div className={styles.pageHeader}>
         <div>
           <p className="text-label muted">{isAr ? 'اكتشف' : 'Discover'}</p>
-          <h1 className={`text-h1 ${styles.pageTitle}`}>
+          <h1 className={styles.pageTitle}>
             {isAr ? 'الفنادق' : 'Hotels'}
           </h1>
         </div>
@@ -275,7 +275,7 @@ export default function HotelsPage({ params }: { params: Promise<{ locale: strin
                     </span>
                     <span className="text-small muted"> / {isAr ? 'ليلة' : 'night'}</span>
                   </div>
-                  <span className={`btn btn-primary ${styles.bookBtn}`}>
+                  <span className={`vg-btn-primary ${styles.bookBtn}`}>
                     {isAr ? 'عرض التفاصيل' : 'View Details'}
                   </span>
                 </div>

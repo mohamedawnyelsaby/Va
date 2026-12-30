@@ -91,6 +91,14 @@ export async function transitionPayment(
 
   for (const f of from) {assertTransition(f, to);}
 
+  // The audit row has to say where the payment actually came from. With more
+  // than one allowed starting status the guard alone cannot answer that, so
+  // read the row in this same transaction before the update (PAY-13).
+  const previousStatus =
+    from.length === 1
+      ? from[0]
+      : ((await tx.payment.findUnique({ where: { id: paymentId }, select: { status: true } }))?.status ?? null);
+
   const res = await tx.payment.updateMany({
     where: { id: paymentId, status: { in: [...from] } },
     data: { ...(data ?? {}), status: to },
@@ -100,7 +108,7 @@ export async function transitionPayment(
   await tx.paymentEvent.create({
     data: {
       paymentId,
-      fromStatus: from.length === 1 ? from[0] : null,
+      fromStatus: previousStatus,
       toStatus: to,
       actor,
       reason: reason ?? null,

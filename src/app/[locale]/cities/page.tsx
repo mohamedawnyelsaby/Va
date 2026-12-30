@@ -47,7 +47,7 @@ export default function CitiesPage() {
   }, []);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: 'clamp(3rem,6vw,5rem) clamp(1.5rem,7vw,5rem)', position: 'relative', overflow: 'hidden' }}>
@@ -85,7 +85,7 @@ export default function CitiesPage() {
               const hotelCount = city._count?.hotels ?? 0;
               const cityPhoto = city.thumbnail?.trim() || city.images?.[0]?.trim() || null;
               return (
-                <Link key={city.id} href={`/${locale}/hotels?city=${city.name}`}
+                <Link key={city.id} href={`/${locale}/hotels?city=${encodeURIComponent(city.name)}`}
                   style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
                   className="vg-hotel-card">
                   <div style={{ position: 'relative', height: cityPhoto ? '220px' : 'auto', overflow: 'hidden' }}>

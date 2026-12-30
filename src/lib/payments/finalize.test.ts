@@ -6,10 +6,11 @@ const tx = vi.hoisted(() => ({
   paymentEvent: { create: vi.fn() },
   booking: { update: vi.fn() },
   user: { update: vi.fn() },
+  $executeRaw: vi.fn(),
 }));
 
 vi.mock('@/lib/db', () => ({
-  prisma: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
 }));
 
 import { finalizePayment } from '@/lib/payments/finalize';
@@ -29,6 +30,7 @@ beforeEach(() => {
   tx.payment.findFirst.mockResolvedValue(null);
   tx.payment.findUnique.mockResolvedValue(payment);
   tx.payment.updateMany.mockResolvedValue({ count: 1 });
+  tx.$executeRaw.mockResolvedValue(1);
 });
 
 describe('finalizePayment', () => {
@@ -40,10 +42,9 @@ describe('finalizePayment', () => {
       where: { id: 'b1' },
       data: { status: 'confirmed', paymentStatus: 'paid' },
     });
-    expect(tx.user.update).toHaveBeenCalledWith({
-      where: { id: 'u1' },
-      data: { piBalance: { increment: 0 } },
-    });
+    // Cashback is off, so there is nothing to credit and the balance is not
+    // touched at all (PAY-12).
+    expect(tx.user.update).not.toHaveBeenCalled();
   });
 
   it('is a no-op for the loser of a race (status already moved): no cashback, no booking change', async () => {
@@ -100,13 +101,15 @@ describe('finalizePayment', () => {
 
   it('records the (zero) cashback and source in the payment metadata', async () => {
     await finalizePayment({ ...params, source: 'webhook' });
-    const call = tx.payment.update.mock.calls[0][0];
-    expect(call.data.metadata).toMatchObject({
-      memo: 'm',
+    // The metadata write is the atomic merge (PAY-14), so the payload is the
+    // JSON parameter of that statement, not a spread of the row's metadata.
+    const payload = JSON.parse((tx.$executeRaw.mock.calls[0] as unknown[])[1] as string);
+    expect(payload).toMatchObject({
       txid: 'tx_abc',
       cashback: 0,
       completedVia: 'webhook',
       requestId: 'req_1',
     });
+    expect(payload).not.toHaveProperty('memo');
   });
 });

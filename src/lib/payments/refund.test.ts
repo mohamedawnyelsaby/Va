@@ -9,16 +9,24 @@ const m = vi.hoisted(() => ({
   auditCreate: vi.fn(),
   bookingUpdateMany: vi.fn(),
   sendA2U: vi.fn(),
+  userFindUnique: vi.fn(),
+  userUpdate: vi.fn(),
+  executeRaw: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/db', () => {
   const tx = {
-    payment: { updateMany: m.updateMany },
+    payment: { updateMany: m.updateMany, findUnique: m.findUnique },
     paymentEvent: { create: m.eventCreate },
     booking: { updateMany: m.bookingUpdateMany },
+    // The cashback reversal happens here now (PAY-15).
+    user: { findUnique: m.userFindUnique, update: m.userUpdate },
+    $executeRaw: m.executeRaw,
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       payment: { findUnique: m.findUnique, findFirst: m.findFirst, updateMany: m.updateMany },
@@ -52,6 +60,9 @@ beforeEach(() => {
   m.updateMany.mockResolvedValue({ count: 1 });
   m.findFirst.mockResolvedValue(null);
   m.findUnique.mockResolvedValue(eligible);
+  m.userFindUnique.mockResolvedValue({ piBalance: 0 });
+  m.userUpdate.mockResolvedValue({});
+  m.executeRaw.mockResolvedValue(1);
   process.env.REFUNDS_AUTO_SEND = 'true';
 });
 afterEach(() => Reflect.deleteProperty(process.env, 'REFUNDS_AUTO_SEND'));
@@ -122,7 +133,10 @@ describe('processRefund', () => {
     await expect(processRefund({ paymentId: 'p1', adminId: 'a1' })).rejects.toMatchObject({ status: 502 });
     const releases = m.updateMany.mock.calls.filter((c) => c[0].data?.refundProcessingAt === null);
     expect(releases).toHaveLength(0);
-    expect(m.eventCreate.mock.calls[0][0].data.metadata).toMatchObject({ txid: 'chain-tx' });
+    // The claim event now precedes this one (PAY-4), so locate the on-chain
+    // event by what it says rather than by position; the assertion is the same.
+    const sentEvent = m.eventCreate.mock.calls.find((c) => c[0].data.reason?.includes('SENT ON-CHAIN'));
+    expect(sentEvent?.[0].data.metadata).toMatchObject({ txid: 'chain-tx' });
   });
 
   it('keeps the claim when the send resolved but the local close failed (no second send)', async () => {
@@ -176,7 +190,7 @@ describe('processRefund', () => {
 
 describe('markRefundedManually', () => {
   it('records a manual refund with the support txid', async () => {
-    const out = await markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' });
+    const out = await markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' });
     expect(out.status).toBe('refunded');
     expect(m.eventCreate).toHaveBeenCalled();
   });
@@ -184,22 +198,22 @@ describe('markRefundedManually', () => {
   it('rejects a txid already used for another refund', async () => {
     m.findFirst.mockResolvedValue({ id: 'other' });
     await expect(
-      markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' })
+      markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' })
     ).rejects.toMatchObject({ status: 409 });
   });
 
   it('rejects a payment that was never requested or is not completed', async () => {
     m.findUnique.mockResolvedValue({ ...eligible, refundRequestedAt: null });
     await expect(
-      markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' })
+      markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' })
     ).rejects.toMatchObject({ status: 409 });
     m.findUnique.mockResolvedValue({ ...eligible, status: 'failed' });
     await expect(
-      markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' })
+      markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' })
     ).rejects.toMatchObject({ status: 409 });
   });
 
   it('rejects a malformed txid', async () => {
-    await expect(markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'x' })).rejects.toMatchObject({ status: 400 });
+    await expect(markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'x' })).rejects.toMatchObject({ status: 400 });
   });
 });

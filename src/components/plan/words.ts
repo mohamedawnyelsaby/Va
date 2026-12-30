@@ -89,6 +89,8 @@ export interface PlanWords {
   shareOn: string;
   shareOff: string;
   copyLink: string;
+  /** What the read-only share field is called, for a screen reader. */
+  shareLinkLabel: string;
   backToTrips: string;
   deleteTrip: string;
   confirmDelete: string;
@@ -197,6 +199,7 @@ const en: PlanWords = {
   shareOn: 'Anyone with the link can read this plan.',
   shareOff: 'Only you can see this plan.',
   copyLink: 'Copy link',
+  shareLinkLabel: 'Share link',
   backToTrips: 'All trips',
   deleteTrip: 'Delete this trip',
   confirmDelete: 'Delete this trip? It leaves your list. Nothing else changes.',
@@ -225,7 +228,7 @@ const ar: PlanWords = {
   dayCount: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`),
   travellers: 'المسافرون',
   budget: 'الميزانية',
-  budgetPlaceholder: '٩٠٠',
+  budgetPlaceholder: '900',
   unit: 'العملة',
   pace: 'الوتيرة',
   paceRelaxed: 'هادئة',
@@ -244,7 +247,7 @@ const ar: PlanWords = {
   },
   build: 'ابنِ خطتي',
   building: 'نبني خطتك',
-  buildingHint: 'عادةً يستغرق هذا نحو ٢٠ ثانية. يمكنك ترك الشاشة مفتوحة.',
+  buildingHint: 'عادةً يستغرق هذا نحو 20 ثانية. يمكنك ترك الشاشة مفتوحة.',
   formNote: 'لوجي تخطّط من معرفتها. مستويات الأسعار تقديرية، ولا شيء محجوز هنا.',
   yourTrips: 'رحلاتك',
   emptyList: 'لا شيء محفوظ بعد. أول خطة لك ستظهر هنا.',
@@ -255,9 +258,9 @@ const ar: PlanWords = {
   copyBrief: 'انسخ التفاصيل',
   copied: 'تم النسخ',
   timeout: 'توقفنا عن الانتظار. تفاصيل رحلتك محفوظة على هذه الشاشة. جرّب مرة أخرى.',
-  slow: 'لا نزال نعمل. عادةً يستغرق هذا نحو ٢٠ ثانية.',
+  slow: 'لا نزال نعمل. عادةً يستغرق هذا نحو 20 ثانية.',
   malformed: 'أعاد المخطّط شيئاً لم نستطع قراءته، فلم يُحفظ شيء. جرّب مرة أخرى أو غيّر تفصيلاً واحداً.',
-  rateLimited: 'بنيت ٥ خطط اليوم. الخطة التالية تُفتح في',
+  rateLimited: 'بنيت 5 خطط اليوم. الخطة التالية تُفتح في',
   budgetSpent: 'استهلك التطبيق ميزانية الذكاء الاصطناعي لهذا اليوم. تتجدد في',
   invalidBrief: 'راجع التواريخ والوجهة، ثم جرّب مرة أخرى.',
   tripTooLong: (max) => `الحد الأقصى للرحلة ${max} يومًا. قلّل المدة أو قسّم الرحلة إلى خطتين.`,
@@ -304,6 +307,7 @@ const ar: PlanWords = {
   shareOn: 'أي شخص لديه الرابط يمكنه قراءة هذه الخطة.',
   shareOff: 'أنت فقط ترى هذه الخطة.',
   copyLink: 'انسخ الرابط',
+  shareLinkLabel: 'رابط المشاركة',
   backToTrips: 'كل الرحلات',
   deleteTrip: 'احذف هذه الرحلة',
   confirmDelete: 'تحذف هذه الرحلة؟ ستخرج من قائمتك، ولا يتغيّر شيء آخر.',

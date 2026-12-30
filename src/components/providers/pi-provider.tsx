@@ -115,7 +115,6 @@ interface PiContextType {
   authenticate: (scopes?: string[]) => Promise<PiUser>;
   logout: () => void;
   createPayment: (data: PiPaymentData, callbacks: PiPaymentCallbacks) => Promise<void>;
-  getPaymentStatus: (paymentId: string) => Promise<unknown>;
   
   // Utils
   share: (title: string, message: string) => void;
@@ -274,6 +273,40 @@ function emitPiStage(stage: string) {
   }
 }
 
+/**
+ * PI-2: is the hotel catalogue open?
+ *
+ * The middleware gate and the provenance filter decide it, and the home page
+ * reads the same answer off GET /api/hotels (`pagination.limit === 0` while the
+ * gate is closed). Cached for the page life: it changes with a deploy, not
+ * within a visit. A failed check answers false, which asks for the smaller
+ * consent - the safe direction if the flag is unknown.
+ */
+// null until the answer is known; the sign-in path reads it synchronously, so
+// an unknown flag asks for the smaller consent rather than delaying sign-in.
+let catalogueOpen: boolean | null = null;
+let catalogueProbe: Promise<boolean> | null = null;
+
+export function isCatalogueOpen(): Promise<boolean> {
+  if (!catalogueProbe) {
+    catalogueProbe = fetch('/api/hotels?limit=1', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { pagination?: { limit?: number } } | null) => (body?.pagination?.limit ?? 0) !== 0)
+      .catch(() => false)
+      .then((open) => {
+        catalogueOpen = open;
+        return open;
+      });
+  }
+  return catalogueProbe;
+}
+
+/** Test seam: forget the cached answer. */
+export function resetCatalogueOpenCache(): void {
+  catalogueProbe = null;
+  catalogueOpen = null;
+}
+
 export function PiProvider({ children }: { children: ReactNode }) {
   // State
   const [sdkStatus, setSdkStatus] = useState<PiSDKStatus>('initializing');
@@ -301,8 +334,14 @@ export function PiProvider({ children }: { children: ReactNode }) {
    * the session another tab is holding, and deleting the shared key would sign
    * that tab out with no credential to fall back on.
    */
-  const clearSession = useCallback((options: { forgetStoredToken?: boolean } = {}) => {
-    if (options.forgetStoredToken) {
+  const clearSession = useCallback(
+    (options: { forgetStoredToken?: boolean; keepToken?: boolean } = {}) => {
+    if (options.keepToken) {
+      // Nothing happens to the session token. A failed sign-in attempt says
+      // nothing about the session this tab already holds, and since AUTH-2 the
+      // in-memory token is the whole credential - dropping it here would end a
+      // live session because someone cancelled a Pi prompt.
+    } else if (options.forgetStoredToken) {
       clearSessionToken();
     } else {
       forgetSessionToken();
@@ -315,7 +354,9 @@ export function PiProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       logger.error('❌ Session clear failed:', error);
     }
-  }, []);
+    },
+    []
+  );
 
   const saveSession = useCallback((userData: PiUser) => {
     try {
@@ -621,7 +662,13 @@ export function PiProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const authenticate = useCallback(async (scopes: string[] = ['username', 'payments', 'wallet_address']): Promise<PiUser> => {
+  useEffect(() => {
+    // PI-2: learn the catalogue flag once per page, so authenticate() can read
+    // it without a network wait in the sign-in path.
+    void isCatalogueOpen();
+  }, []);
+
+  const authenticate = useCallback(async (scopes?: string[]): Promise<PiUser> => {
     // Check rate limit
     if (!securityManager.current.checkRateLimit()) {
       throw new PiSignInError('PiServerError');
@@ -639,9 +686,16 @@ export function PiProvider({ children }: { children: ReactNode }) {
     try {
       logger.log('🔐 Authenticating with Pi Network...');
       
+      // PI-2: while the catalogue is closed the app cannot take a payment - the
+      // middleware refuses a booking and lists no hotel - so it must not ask for
+      // payment permission. The flag is the same one the home page reads, read
+      // synchronously here: sign-in never waits on it, and an unknown flag asks
+      // for the smaller consent.
+      const requestedScopes = scopes ?? (catalogueOpen === true ? ['username', 'payments'] : ['username']);
+
       // Validate scopes
-      const validScopes = ['username', 'payments', 'wallet_address'];
-      const sanitizedScopes = scopes.filter(scope => validScopes.includes(scope));
+      const validScopes = ['username', 'payments'];
+      const sanitizedScopes = requestedScopes.filter(scope => validScopes.includes(scope));
       
       if (sanitizedScopes.length === 0) {
         throw new Error('Invalid authentication scopes');
@@ -703,7 +757,8 @@ export function PiProvider({ children }: { children: ReactNode }) {
 
     } catch (error) {
       logger.error('❌ Authentication failed:', error);
-      clearSession();
+      // The session this tab holds is not what failed.
+      clearSession({ keepToken: true });
       throw error instanceof PiSignInError ? error : new PiSignInError(sdkAuthFailure(error));
     }
   }, [sdkStatus, saveSession, clearSession, handleIncompletePayment]);
@@ -915,32 +970,6 @@ export function PiProvider({ children }: { children: ReactNode }) {
     }
   }, [sdkStatus, isAuthenticated, user]);
 
-  // Get payment status from server
-  const getPaymentStatus = useCallback(async (paymentId: string): Promise<unknown> => {
-    if (!paymentId || typeof paymentId !== 'string') {
-      throw new Error('Invalid payment ID');
-    }
-
-    try {
-      const response = await fetch(`/api/payments/pi/${encodeURIComponent(paymentId)}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: Failed to fetch payment status`);
-      }
-      
-      return await response.json();
-      
-    } catch (error) {
-      logger.error('❌ Failed to get payment status:', error);
-      throw error;
-    }
-  }, []);
-
   // ============================================
   // Utility Functions
   // ============================================
@@ -994,7 +1023,6 @@ export function PiProvider({ children }: { children: ReactNode }) {
     authenticate,
     logout,
     createPayment,
-    getPaymentStatus,
     
     // Utils
     share,

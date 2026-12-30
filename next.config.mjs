@@ -39,7 +39,10 @@ for (const [key, value] of Object.entries(process.env)) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
-    NEXT_PUBLIC_PI_RATES: JSON.stringify(piRates),
+    // PI-8: a Docker build passes the rates as a build arg (the builder stage has
+    // no PI_PER_* vars of its own); every other build keeps computing them from
+    // the environment exactly as before.
+    NEXT_PUBLIC_PI_RATES: process.env.NEXT_PUBLIC_PI_RATES || JSON.stringify(piRates),
   },
 
   reactStrictMode: true,
@@ -98,6 +101,24 @@ const nextConfig = {
             value: 'max-age=63072000',
           },
         ],
+      },
+      // PI-1: a crawler-facing file must not be cached by the CDN, or the host
+      // serves a stale copy of itself - the sitemap advertising URLs that have
+      // moved, the robots file naming the wrong sitemap host. `must-revalidate`
+      // keeps the edge honest; the pages themselves keep their own ISR settings.
+      {
+        source: '/sitemap.xml',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/robots.txt',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
+      },
+      // Locale HTML: a short edge cache that revalidates in the background, so a
+      // deploy is visible within a minute without giving up the CDN.
+      {
+        source: '/:locale(en|ar)/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=300' }],
       },
     ];
   },

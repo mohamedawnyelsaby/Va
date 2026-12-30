@@ -10,7 +10,7 @@
 // When one of them is translated, it gets its own block here and nothing else
 // changes.
 
-import type { HotelDetailCopy, PaymentFlowCopy, ReviewModalCopy, ReviewsCopy } from '../translations';
+import type { HotelDetailCopy, NavCopy, PaymentFlowCopy, ReviewModalCopy, ReviewsCopy } from '../translations';
 
 const hotelDetailEn: HotelDetailCopy = {
   loading: 'Loading Hotel',
@@ -217,6 +217,7 @@ const reviewModalEn: ReviewModalCopy = {
   rating: 'Rating',
   titleOptional: 'Title (optional)',
   titlePlaceholder: 'Summarize your experience',
+  titleHint: 'At least 3 characters',
   comment: 'Your Review',
   commentPlaceholder: 'Share your experience in detail...',
   charsTemplate: '{count} / 2000 chars (min 10)',
@@ -236,6 +237,7 @@ const reviewModalAr: ReviewModalCopy = {
   rating: 'التقييم',
   titleOptional: 'العنوان (اختياري)',
   titlePlaceholder: 'لخّص تجربتك في سطر',
+  titleHint: '3 أحرف على الأقل',
   comment: 'تقييمك',
   commentPlaceholder: 'شاركنا تفاصيل تجربتك…',
   charsTemplate: '{count} / 2000 حرفاً (10 على الأقل)',
@@ -251,8 +253,12 @@ const reviewModalAr: ReviewModalCopy = {
 };
 
 /** Everything the six untranslated locales render: the English copy. */
+const navEn: NavCopy = { breadcrumb: 'Breadcrumb', home: 'Home' };
+const navAr: NavCopy = { breadcrumb: 'مسار التنقل', home: 'الرئيسية' };
+
 export const detailEn = {
   hotelDetail: hotelDetailEn,
+  breadcrumbNav: navEn,
   paymentFlow: paymentFlowEn,
   reviews: reviewsEn,
   reviewModal: reviewModalEn,
@@ -260,6 +266,7 @@ export const detailEn = {
 
 export const detailAr = {
   hotelDetail: hotelDetailAr,
+  breadcrumbNav: navAr,
   paymentFlow: paymentFlowAr,
   reviews: reviewsAr,
   reviewModal: reviewModalAr,

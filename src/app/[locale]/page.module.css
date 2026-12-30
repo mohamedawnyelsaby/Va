@@ -28,7 +28,7 @@
 .heroGrid { position: absolute; inset: 0; opacity: .04; background-image: linear-gradient(var(--t) 1px, transparent 1px), linear-gradient(90deg, var(--t) 1px, transparent 1px); background-size: 48px 48px; }
 .heroContent { position: relative; z-index: 2; max-width: 600px; width: 100%; margin: 0 auto; }
 .htag { display: inline-flex; align-items: center; gap: 7px; background: var(--gdim); border: 1px solid var(--gglow); color: var(--g); border-radius: 99px; padding: 6px 14px; font-size: .72rem; font-weight: 700; margin-bottom: 18px; }
-.heroTitle { font-family: var(--font-ar); font-weight: 900; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.15; margin-bottom: .9rem; }
+.heroTitle { font-family: var(--font-ar); font-weight: 600; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.15; margin-bottom: .9rem; }
 [dir="ltr"] .heroTitle { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2.4rem, 7vw, 4.2rem); }
 /* Arabic only: Cairo's own line box is ~1.87em, so the 1.15 above made the h1 box
    shorter than its text (42px box vs 54px of text at 390, 68 vs 86 at 1280) and the
@@ -53,7 +53,7 @@
 .soonBadge { font-size: .52rem; background: var(--s3); color: var(--tm); padding: 1px 6px; border-radius: 99px; margin-inline-start: 2px; font-weight: 700; }
 .sbody { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
 .sfield { display: flex; align-items: center; gap: 9px; background: var(--s2); border: 1px solid transparent; border-radius: var(--rM); padding: 11px 14px; transition: .18s; cursor: pointer; }
-.sfield:focus-within { border-color: var(--gglow); }
+.sfield:focus-within { border-color: var(--gglow); outline: 2px solid var(--g); outline-offset: 2px; }
 .sfieldLbl { font-size: .58rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tm); }
 .sfield input { background: none; border: none; outline: none; width: 100%; font-size: .86rem; color: var(--t); font-family: inherit; padding: 2px 0; }
 .sgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -71,7 +71,7 @@
 .fdeal { background: rgba(255,255,255,.04); border: 1px solid rgba(201,162,39,.14); border-radius: var(--rM); padding: 9px 13px; flex-shrink: 0; cursor: pointer; transition: .2s; min-width: 140px; }
 .fdeal:hover { border-color: var(--gglow); transform: translateY(-2px); }
 .fdest { font-size: .76rem; font-weight: 700; color: #F5EFE0; }
-.foff { display: inline-block; background: rgba(239,68,68,.16); color: #ef4444; border-radius: 99px; font-size: .57rem; font-weight: 700; padding: 2px 7px; margin: 3px 0; }
+.foff { display: inline-block; background: rgba(239,68,68,.16); color: var(--red); border-radius: 99px; font-size: .57rem; font-weight: 700; padding: 2px 7px; margin: 3px 0; }
 .fprice { font-size: .95rem; font-weight: 700; color: #F0C84A; }
 .forig { font-size: .6rem; color: #A8A296; text-decoration: line-through; margin-inline-start: 3px; }
 

@@ -9,7 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPiUser } from '@/lib/pi-network/platform-api';
 import { piVerificationFailure, PiSignInError } from '@/lib/pi-network/sign-in-failure';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import crypto from 'crypto';
 import { Prisma } from '@prisma/client';
 import { captureException, captureMessage } from '@/lib/monitoring/sentry';
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
       });
 
       return updatedUser;
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     // Cache the verified token
     rememberVerifiedToken(accessToken, piUser.uid, piUser.username);

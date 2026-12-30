@@ -9,7 +9,8 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { translations, type Locale } from '@/lib/i18n/translations';
 
-const LOCALES: Locale[] = ['en', 'ar', 'fr', 'es', 'de', 'zh', 'ja', 'ru'];
+// FE-25: only en and ar are routed and bundled now.
+const LOCALES: Locale[] = ['en', 'ar'];
 
 const ACCOUNT_KEYS = [
   'signInTitle', 'signInDesc', 'signInCta',

@@ -8,10 +8,32 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # PI-13: the deploy itself is checked, not only the code. Vercel's Git
+  # integration fires deployment_status, and the daily run catches a host that
+  # went stale without a deploy.
+  deployment_status:
+  schedule:
+    - cron: '17 5 * * *'
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    # A throwaway Postgres for the database tests. It lives for this job only and
+    # its URL is a literal, so no credential is involved.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,6 +43,38 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
+
+      # The schema the database tests run against. `db push` only ever talks to
+      # the service container above; tests/db/helpers.ts refuses any other host.
+      # A high or critical advisory on a runtime dependency fails the build; a
+      # dev-only one is only a note (SEC-L1).
+      - name: Run dependency audit
+        run: node scripts/audit-gate.mjs
+
+      # The schema the database tests run against, applied the way a deploy
+      # applies it: `prisma migrate deploy`, then the partial index a migration
+      # cannot carry. `db push` was used here first and never exercised either
+      # of those, and it failed on the first real run because schema.prisma
+      # declares `directUrl = env("DIRECT_URL")` and the job set only
+      # DATABASE_URL. Both variables are set now, and the migration itself is
+      # what runs, so the baseline is tested rather than bypassed.
+      - name: Apply schema to the CI database
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Apply the one-active-payment index
+        run: node scripts/sync-db.mjs --index-only
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Run database tests
+        run: npm run test:db
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
       
       - name: Run linter
         run: npm run lint
@@ -54,3 +108,172 @@ jobs:
           PI_API_KEY: 'ci-build-placeholder'
           PI_SECRET_KEY: 'ci-build-placeholder'
           NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
+
+  e2e:
+    # The browser harness. It runs after the unit and database jobs and is a
+    # required check: no continue-on-error, so the first harness test has to be
+    # green before a PR is opened.
+    runs-on: ubuntu-latest
+    needs: test
+    # Two legs, because the catalogue flag is two products. The closed leg is the
+    # default a real deployment ships with and proves the gate itself: a hotel
+    # detail URL answers 404 and /api/hotels answers an empty list. The open leg
+    # sets CATALOG_OPEN and runs the measurements that need a detail page. Neither
+    # leg proves the other, so neither is skipped.
+    strategy:
+      fail-fast: false
+      matrix:
+        catalogue: [closed, open]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The same pair the test job runs, for the same reason: `db push` cannot
+      # read this schema at all (`directUrl = env("DIRECT_URL")`), and it also
+      # builds a database that never saw the migrations - no baseline, no
+      # row-level security, no dropped column - so the harness would test a
+      # database the database tests never proved. This step was the last `db
+      # push` in the file; the test job's copy of it was fixed first and this one
+      # was left behind, which is why the first green test job still had a red
+      # e2e job.
+      - name: Apply schema to the CI database
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Apply the one-active-payment index
+        run: node scripts/sync-db.mjs --index-only
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
+          NEXTAUTH_URL: 'http://localhost:3100'
+          ENCRYPTION_KEY: 'ci-build-placeholder-not-a-real-secret'
+          PI_API_KEY: 'ci-build-placeholder'
+          PI_SECRET_KEY: 'ci-build-placeholder'
+          NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
+
+      - name: Run the browser harness
+        run: npm run test:e2e
+        env:
+          # `open` is the only value the middleware reads as open; every other
+          # value, including unset, is the closed catalogue the product defaults to.
+          CATALOG_OPEN: ${{ matrix.catalogue == 'open' && 'true' || 'false' }}
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
+          NEXTAUTH_URL: 'http://localhost:3100'
+          ENCRYPTION_KEY: 'ci-build-placeholder-not-a-real-secret'
+          PI_API_KEY: 'ci-build-placeholder'
+          PI_SECRET_KEY: 'ci-build-placeholder'
+          NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
+
+      # C2 asks for screenshots of the reload with the session accepted and with
+      # it refused. They are written to the test's output directory, so the run
+      # carries the evidence rather than a description of it.
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-${{ matrix.catalogue }}
+          path: test-results/**/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  # PI-13: the smoke test runs against a real deployment, never against the code.
+  # It needs no credential - every URL it reads is public - and it skips cleanly
+  # when SMOKE_BASE_URL is not set, so a repository without the variable is not
+  # red for a check it cannot run.
+  # B3: a runbook nobody ran is a document, not a procedure. This job builds a
+  # throwaway database the way the deploy will find it (schema applied, no
+  # _prisma_migrations history), then runs every SQL block in
+  # docs/DEPLOY-RUNBOOK.md, in order, and prints each step's output - the
+  # preflight count, the drop, both verification queries and the rollback.
+  rehearsal:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The old way: the schema applied with no migration history, and the column
+      # the previous build wrote put back by hand, because schema.prisma no
+      # longer declares it. This is the state the deploy finds: the column
+      # exists, nothing records that a migration created it.
+      - name: Build the database the old way
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          npx prisma db push --skip-generate
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c 'ALTER TABLE "User" ADD COLUMN "piAccessToken" TEXT;'
+
+      - name: Rehearse the deploy runbook
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: node scripts/rehearse-runbook.mjs
+
+  smoke:
+    if: >-
+      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success') ||
+      github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - name: Smoke the deployment
+        run: |
+          if [ -z "${{ vars.SMOKE_BASE_URL }}" ]; then
+            echo "smoke skipped: SMOKE_BASE_URL is not set"
+            exit 0
+          fi
+          node scripts/smoke.mjs --base "${{ vars.SMOKE_BASE_URL }}"

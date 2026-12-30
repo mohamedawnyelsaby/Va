@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { safeError } from '@/lib/log-redact';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth/session';
+import { SESSION_TOKEN_TTL_SECONDS } from '@/lib/auth/session-token';
 import { redactChanges, redactJsonValue } from '@/lib/privacy/pi-identity-redaction';
 import { z } from 'zod';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/i18n/locales';
@@ -60,6 +61,19 @@ const updateProfileSchema = z.object({
 // Deleting an account cascades to bookings and payments, so it must be an
 // explicit, deliberate request.
 const deleteSchema = z.object({ confirm: z.literal('DELETE') });
+
+// AUTH-6: deleting an account is irreversible, so a live session is not enough
+// - the person has to have signed in recently. The session carries no issued-at
+// of its own, but it carries `expires`, and a header session's expiry is
+// exactly one token lifetime (SESSION_TOKEN_TTL_SECONDS) after it was minted,
+// so the mint time is derived rather than added as a new claim.
+//
+// A cookie session's `expires` is NextAuth's own rolling 30-day window, so the
+// derived age comes out negative and the check passes: cookie users are not
+// asked to sign in again. That is deliberate, not an oversight - deriving an
+// age from a 30-day expiry would refuse every cookie user - and it is recorded
+// as gap auth6.cookieSessions.
+const DELETE_REAUTH_WINDOW_MS = 5 * 60 * 1000;
 
 // The fields the settings page (and the dashboard) read back. Kept in one place
 // so GET and PATCH can never return different shapes for the same account.
@@ -155,7 +169,7 @@ export async function PATCH(request: NextRequest) {
     return response;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     console.error('Update user error:', safeError(error));
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
@@ -170,11 +184,44 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // AUTH-6 (1): a stale session cannot delete the account. The flag tells the
+    // settings page to send the person through sign-in and back, which is a
+    // sign-in, not a support ticket.
+    const issuedAtMs = new Date(session.expires).getTime() - SESSION_TOKEN_TTL_SECONDS * 1000;
+    const sessionAgeMs = Date.now() - issuedAtMs;
+    if (Number.isFinite(sessionAgeMs) && sessionAgeMs > DELETE_REAUTH_WINDOW_MS) {
+      return NextResponse.json(
+        { error: 'Sign in again to delete your account', reauth: true },
+        { status: 401 }
+      );
+    }
+
     const confirmation = deleteSchema.safeParse(await request.json().catch(() => null));
     if (!confirmation.success) {
       return NextResponse.json(
         { error: 'Confirmation required: send { "confirm": "DELETE" }' },
         { status: 400 }
+      );
+    }
+
+    // AUTH-6 (2): a booking that is still live is an obligation to a supplier
+    // and to the traveller. The cascade would take it with the account, so the
+    // delete waits until every booking is finished or cancelled.
+    const liveBookings = await prisma.booking.count({
+      where: {
+        userId: session.user.id,
+        status: { in: ['confirmed', 'refund_requested'] },
+      },
+    });
+    if (liveBookings > 0) {
+      return NextResponse.json(
+        {
+          error:
+            `This account has ${liveBookings} active booking${liveBookings === 1 ? '' : 's'}. ` +
+            'Finish or cancel them before deleting the account.',
+          liveBookings,
+        },
+        { status: 409 }
       );
     }
 

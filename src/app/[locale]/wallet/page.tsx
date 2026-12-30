@@ -20,7 +20,7 @@ export default function WalletPage() {
   const tr = t(locale);
   const w = tr.pages.wallet;
   const acct = tr.account;
-  const { isAvailable, isAuthenticated, user, authenticate, paymentHistory, activePayment } = usePi();
+  const { isAvailable, isAuthenticated, user, authenticate, paymentHistory, activePayment, sdkStatus } = usePi();
   const [loading, setLoading] = useState(false);
 
   const statusLabels: Record<string, string> = {
@@ -33,14 +33,28 @@ export default function WalletPage() {
 
   const handleLogin = async () => {
     setLoading(true);
-    try { await authenticate(['username', 'payments', 'wallet_address']); }
+    try { await authenticate(); }
     catch {
       // ignore auth errors here; loading state is cleared in `finally`
     } finally { setLoading(false); }
   };
 
+  // FE-16: while the SDK is still initialising, `isAvailable` is false for a
+  // reason that has nothing to do with the browser. The wallet said "Pi Browser
+  // required" during that window, so a person in Pi Browser was told to open Pi
+  // Browser. Neutral state first, the required copy only once the SDK has
+  // actually answered unavailable - the same order the sign-in page uses.
+  if (sdkStatus === 'initializing') {return (
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '3rem 2.5rem', maxWidth: '380px', width: '100%', textAlign: 'center' }}>
+        <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '2rem', color: 'var(--vg-gold)', marginBottom: '1.2rem', lineHeight: 1 }}>π</div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 300, color: 'var(--vg-text)' }}>{w.connecting}</div>
+      </div>
+    </div>
+  );}
+
   if (!isAvailable) {return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '3rem 2.5rem', maxWidth: '380px', width: '100%', textAlign: 'center' }}>
         <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginBottom: '2rem', opacity: 0.6 }} />
         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '2rem', color: 'var(--vg-gold)', marginBottom: '1.2rem', lineHeight: 1 }}>π</div>
@@ -54,7 +68,7 @@ export default function WalletPage() {
   );}
 
   if (!isAuthenticated) {return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ background: 'var(--vg-bg-card)', border: '1px solid var(--vg-gold-border)', padding: '3rem 2.5rem', maxWidth: '380px', width: '100%', textAlign: 'center' }}>
         <div style={{ height: '2px', background: 'linear-gradient(to right, var(--vg-gold), var(--vg-gold-2))', marginBottom: '2rem' }} />
         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '2.5rem', color: 'var(--vg-gold)', marginBottom: '1.2rem', lineHeight: 1 }}>π</div>
@@ -83,7 +97,7 @@ export default function WalletPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: `clamp(2.5rem,5vw,4rem) ${VG.section.x}`, position: 'relative', overflow: 'hidden' }}>
@@ -149,7 +163,7 @@ export default function WalletPage() {
                       </div>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
+                  <div style={{ textAlign: 'end' }}>
                     <div className="vg-stat-num" style={{ fontSize: '1rem' }}>π {formatNumber(p.amount, locale)}</div>
                     <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.1em', textTransform: 'uppercase', color: p.status === 'completed' ? 'var(--green)' : p.status === 'cancelled' ? 'var(--red)' : 'var(--vg-gold)', marginTop: '0.15rem' }}>
                       {statusLabels[p.status] || p.status}

@@ -75,6 +75,16 @@ describe('a2u refuses to run when misconfigured (before any network call)', () =
 // look the same. The caller must keep its refund claim in that case, so this
 // module must never report "nothing was transferred" and must never cancel the
 // Pi payment on the assumption that nothing moved.
+// The send now takes a database advisory lock, so the Prisma client has to be
+// constructible and its transaction has to run the body: a literal pass-through
+// with no connection behind it.
+const db = vi.hoisted(() => ({ executeRaw: vi.fn() }));
+vi.mock('@/lib/db', () => ({
+  prisma: {
+    $transaction: (fn: (tx: unknown) => unknown) => fn({ $executeRaw: db.executeRaw }),
+  },
+}));
+
 const net = vi.hoisted(() => ({
   post: vi.fn(),
   submit: vi.fn(),
@@ -98,7 +108,9 @@ vi.mock('@stellar/stellar-sdk', () => {
   class TransactionBuilder {
     addOperation() {return this;}
     addMemo() {return this;}
-    build() {return { sign: () => undefined };}
+    build() {return {
+  TX_MAX_WAIT_MS: 10_000,
+  TX_TIMEOUT_MS: 15_000, sign: () => undefined };}
   }
   return {
     Horizon: { Server },

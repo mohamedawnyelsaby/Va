@@ -336,8 +336,17 @@ export default function SettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirm: 'DELETE' }),
       });
-      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      const data = (await res.json().catch(() => null)) as
+        | { error?: string; reauth?: boolean }
+        | null;
       if (!res.ok) {
+        // AUTH-6: the server wants a fresh sign-in before it deletes the
+        // account. Send them through sign-in and back here, where the delete is
+        // theirs to repeat on a session that is new enough.
+        if (data?.reauth) {
+          router.push(`/${locale}/auth/signin?callbackUrl=/${locale}/settings`);
+          return;
+        }
         setDeleteError(data?.error ?? c.deleteFailed);
         setDeleting(false);
         return;
@@ -400,7 +409,7 @@ export default function SettingsPage() {
   const balance = typeof account.piBalance === 'number' ? account.piBalance : 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: `clamp(2rem,5vw,3rem) ${VG.section.x}` }}>
         <div className="vg-overline" style={{ marginBottom: '0.9rem' }}>{c.overline}</div>
         <h1 className="vg-display" style={{ fontSize: 'clamp(1.8rem,5vw,3rem)', margin: 0 }}>
@@ -517,10 +526,14 @@ export default function SettingsPage() {
                     {shorten(walletId)}
                   </dd>
                 </div>
-                <div>
-                  <dt style={fieldLabel}>{c.walletBalance}</dt>
-                  <dd className="vg-stat-num" style={{ margin: 0, fontSize: '1.3rem' }}>π {balance}</dd>
-                </div>
+                {/* Shown only when there is something to show: the balance is a
+                    credit nothing can spend yet, and cashback is off (PAY-12). */}
+                {balance > 0 && (
+                  <div>
+                    <dt style={fieldLabel}>{c.walletBalance}</dt>
+                    <dd className="vg-stat-num" style={{ margin: 0, fontSize: '1.3rem' }}>π {balance}</dd>
+                  </div>
+                )}
               </dl>
               <p style={hint}>{c.walletNote}</p>
             </>

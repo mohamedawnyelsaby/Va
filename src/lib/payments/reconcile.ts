@@ -17,7 +17,7 @@
 // be money that moved is left untouched and flagged for a human instead.
 
 import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { captureException } from '@/lib/monitoring/sentry';
 import { cancelPayment, completePayment, getPayment } from '@/lib/pi-network/platform-api';
@@ -25,6 +25,8 @@ import type { PiPayment } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
 import { transitionPayment } from '@/lib/payments/state-machine';
 import { paymentStuckSince } from '@/lib/payments/stuck-clock';
+import { runAfterResponse } from '@/lib/after-response';
+import { sendBookingCancellation } from '@/lib/email/notifications';
 
 const AMOUNT_TOLERANCE = 1e-6;
 
@@ -74,15 +76,11 @@ export async function flagPaymentForReview(paymentId: string, reason: string): P
     const meta = (row.metadata ?? {}) as Record<string, unknown>;
     const previous = meta.needsReview as { since?: string } | undefined;
     const now = new Date().toISOString();
-    await prisma.payment.update({
-      where: { id: paymentId },
-      data: {
-        metadata: {
-          ...meta,
-          needsReview: { reason, since: previous?.since ?? now, lastCheckedAt: now },
-        } as Prisma.InputJsonValue,
-      },
-    });
+    // Atomic merge: the marker must survive a finalize that writes the same
+    // column at the same moment (PAY-14).
+    await prisma.$executeRaw`UPDATE "Payment" SET metadata = COALESCE(metadata, '{}'::jsonb) || ${JSON.stringify({
+      needsReview: { reason, since: previous?.since ?? now, lastCheckedAt: now },
+    })}::jsonb WHERE id = ${paymentId}`;
   } catch (err) {
     // The marker is a safety net, never a reason to fail a reconcile pass.
     logger.warn('[reconcile] could not record the review marker:', err instanceof Error ? err.message : err);
@@ -158,6 +156,14 @@ export async function reconcilePiPayment(params: {
     // user, so an open one left behind blocks the user's next payment (this is
     // the shape /approve leaves when its own write lost the race). A payment
     // carrying a transaction is never touched: that may be money that moved.
+    // A transaction on a payment we already cancelled is money that moved
+    // against a released booking. Nothing here may act on it, and nothing else
+    // will ever see it either: the sweep returns the same answer every day. A
+    // human is told, once per pass, and decides.
+    if (hasAnyTransaction) {
+      await flagPaymentForReview(payment.id, REVIEW_REASON.transactionUnverified);
+      return { resolved: payment.status, paymentId: payment.id };
+    }
     if (
       payment.piPaymentId === piPaymentId &&
       !piPayment.status?.developer_completed &&
@@ -174,9 +180,17 @@ export async function reconcilePiPayment(params: {
     return { resolved: payment.status, paymentId: payment.id };
   }
 
-  // Pi says it was cancelled: mirror that locally and stop.
+  // Pi says it was cancelled: mirror that locally and stop - unless a
+  // transaction exists on the payment. A cancelled A2U send that went through
+  // anyway is reported cancelled by Pi and still carries a txid, and mirroring
+  // that answer releases a booking somebody paid for. An unverified transaction
+  // is money that may have moved, so neither is cancelled: a human is told.
   if (piPayment.status?.cancelled || piPayment.status?.user_cancelled) {
-    await prisma.$transaction((tx: Prisma.TransactionClient) =>
+    if (hasAnyTransaction) {
+      await flagPaymentForReview(payment.id, REVIEW_REASON.transactionUnverified);
+      return { resolved: 'pending_transaction', paymentId: payment.id };
+    }
+    const cancelled = await prisma.$transaction((tx: Prisma.TransactionClient) =>
       transitionPayment(tx, {
         paymentId: payment.id,
         from: ['pending', 'created', 'approved'],
@@ -184,8 +198,11 @@ export async function reconcilePiPayment(params: {
         actor: 'reconcile',
         reason: 'Pi reports the payment was cancelled',
       })
-    );
-    if (payment.bookingId) {
+    , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
+    // Only release the room when the row actually moved. A transition that
+    // returned false means it was already in another state, and cancelling the
+    // booking on top of that would release a room for a payment still in flight.
+    if (cancelled && payment.bookingId) {
       await prisma.booking.updateMany({
         where: { id: payment.bookingId, paymentStatus: { not: 'paid' } },
         data: { status: 'cancelled', paymentStatus: 'failed' },
@@ -215,6 +232,12 @@ export async function reconcilePiPayment(params: {
         ...ctx,
         problems,
       });
+      // A refusal is not an outcome a machine can finish: money may have moved
+      // and Pi's own view has to stay as it is until a human looks. Without this
+      // marker the only trace was the Sentry event above, so the payment looked
+      // untouched in the database and the same pass refused it again every day.
+      // Nothing is cancelled here, deliberately (PAY-1).
+      await flagPaymentForReview(payment.id, problems.join('; '));
       return { resolved: 'refused', paymentId: payment.id, problems };
     }
 
@@ -228,7 +251,7 @@ export async function reconcilePiPayment(params: {
         paymentId: payment.id,
         txid,
         requestId: `${source}-${piPaymentId}`,
-        allowedFrom: ['pending', 'approved'],
+        allowedFrom: ['pending', 'created', 'approved'],
         source,
       });
       return {
@@ -249,6 +272,13 @@ export async function reconcilePiPayment(params: {
   // Not yet approved on Pi and no transaction: Pi never saw money move, so
   // it is safe to cancel and let the user try again cleanly.
   if (!piPayment.status?.developer_approved) {
+    // A transaction on a payment Pi never approved is still money that may have
+    // moved: an A2U send can land before the approval flag is read. Nothing is
+    // cancelled on either side when one exists.
+    if (hasAnyTransaction) {
+      await flagPaymentForReview(payment.id, REVIEW_REASON.transactionUnverified);
+      return { resolved: 'pending_transaction', paymentId: payment.id };
+    }
     try {
       await cancelPayment(piPaymentId);
     } catch (err) {
@@ -262,7 +292,7 @@ export async function reconcilePiPayment(params: {
         actor: 'reconcile',
         reason: 'Never approved on Pi and no transaction: cancelled so the user can retry',
       })
-    );
+    , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
     return { resolved: 'cancelled_unapproved', paymentId: payment.id };
   }
 
@@ -276,7 +306,11 @@ export async function reconcilePiPayment(params: {
     return { resolved: 'pending_transaction', paymentId: payment.id };
   }
 
-  if (hasAnyTransaction || payment.status !== 'approved') {
+  // Our own row may still say pending or created: the write that records Pi's
+  // approval can lose a race, and the payment is approved on Pi either way. With
+  // no transaction at all, all three are the same situation (D3).
+  const closableStale = ['approved', 'pending', 'created'].includes(payment.status);
+  if (hasAnyTransaction || !closableStale) {
     // Money may have moved (an unverified transaction), or Pi approved a
     // payment our record never moved: nothing destructive, and a human has to
     // look. The cron keeps selecting it, and the marker moves updatedAt, which
@@ -304,12 +338,12 @@ export async function reconcilePiPayment(params: {
   const cancelled = await prisma.$transaction((tx: Prisma.TransactionClient) =>
     transitionPayment(tx, {
       paymentId: payment.id,
-      from: ['approved'],
+      from: ['approved', 'pending', 'created'],
       to: 'cancelled',
       actor: 'reconcile',
       reason: 'Approved on Pi with no transaction for an hour: closed so the booking and the Pi account are freed',
     })
-  );
+  , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
   if (!cancelled) {
     // Something else moved the row between the read and the cancel; the next
     // pass sees the real state.
@@ -320,6 +354,24 @@ export async function reconcilePiPayment(params: {
       where: { id: payment.bookingId, paymentStatus: { not: 'paid' } },
       data: { status: 'cancelled', paymentStatus: 'failed' },
     });
+
+    // The sweep has just released a booking nobody paid for. Until now it did
+    // that silently and the person found it gone; tell them why (PAY-5).
+    const released = await prisma.booking.findUnique({
+      where: { id: payment.bookingId },
+      select: { bookingCode: true, user: { select: { email: true, name: true } } },
+    });
+    if (released?.user?.email) {
+      const { bookingCode, user } = released;
+      runAfterResponse('reconcile stale booking notice', () =>
+        sendBookingCancellation(
+          user.email,
+          bookingCode,
+          user.name ?? 'Traveller',
+          'Your payment was never completed, so the booking was released.'
+        )
+      );
+    }
   }
   return { resolved: 'cancelled_stale', paymentId: payment.id };
 }

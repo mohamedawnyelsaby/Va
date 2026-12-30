@@ -46,7 +46,17 @@ import { spawnSync } from 'node:child_process';
 
 const isVercelProduction = process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'production';
 
-if (!isVercelProduction) {
+// `--index-only` is the deploy path (npm run db:deploy). It runs the one step a
+// migration cannot carry - the partial unique index - and nothing else, so it
+// is safe outside Vercel and safe on a database that is already up to date. The
+// Vercel guard below exists to stop a *build* from touching a schema it does
+// not own; it must not stop an operator from applying the index, which is what
+// the guard was previously doing: db:deploy called this script and the script
+// exited before the index step, so the index was never applied anywhere except
+// a Vercel production build.
+const indexOnly = process.argv.includes('--index-only');
+
+if (!isVercelProduction && !indexOnly) {
   console.log('[sync-db] skipped (not a Vercel production build)');
   process.exit(0);
 }
@@ -83,34 +93,38 @@ function giveUp(message, code) {
 // Every branch below is decided BEFORE anything touches a database, so a
 // preview, a local build, or a project that is not in the list never spawns a
 // single prisma command.
-const listedProjects = (process.env.SYNC_DB_PROJECT ?? '')
+const listedProjects = indexOnly ? [] : (process.env.SYNC_DB_PROJECT ?? '')
   .split(',')
   .map((id) => id.trim())
   .filter(Boolean);
 const thisProjectId = (process.env.VERCEL_PROJECT_ID ?? '').trim();
 
-if (listedProjects.length === 0) {
+if (!indexOnly && listedProjects.length === 0) {
   failBuild(
     'SYNC_DB_PROJECT is not set, or lists no project ids, in a Vercel production build. ' +
       'Set it to a comma-separated list of the Vercel Project IDs allowed to sync a schema, ' +
       'for example prj_aaaaaaaa,prj_bbbbbbbb. Refusing to guess which database this build owns.'
   );
 }
-if (!thisProjectId) {
+if (!indexOnly && !thisProjectId) {
   failBuild(
     'VERCEL_PROJECT_ID is not set, so this build cannot be matched against SYNC_DB_PROJECT. ' +
       'Failing instead of pushing a schema the build may not own.'
   );
 }
-if (!listedProjects.includes(thisProjectId)) {
+if (!indexOnly && !listedProjects.includes(thisProjectId)) {
   console.log(
     `[sync-db] skipped: this Vercel project is not one of the ${listedProjects.length} project(s) in SYNC_DB_PROJECT. Nothing was pushed.`
   );
   process.exit(0);
 }
-console.log(
-  `[sync-db] project gate passed: this project is one of ${listedProjects.length} listed, and syncs its own database.`
-);
+if (indexOnly) {
+  console.log('[sync-db] index-only run: no schema is pushed, so the project gate does not apply.');
+} else {
+  console.log(
+    `[sync-db] project gate passed: this project is one of ${listedProjects.length} listed, and syncs its own database.`
+  );
+}
 
 if (!process.env.DATABASE_URL) {
   failBuild('DATABASE_URL is not set — cannot sync the schema.');
@@ -129,21 +143,14 @@ console.log(
   `[sync-db] DIRECT_URL: ${process.env.DIRECT_URL ? 'configured' : 'not set (falls back to DATABASE_URL)'}`
 );
 
-console.log('[sync-db] syncing database schema (prisma db push, no data-loss flag)...');
-const result = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate'], { stdio: 'inherit', env });
-
-if (result.status !== 0) {
-  giveUp('schema sync failed.', result.status ?? 1);
-} else {
-  console.log('[sync-db] schema is in sync.');
-}
-
-// `db push` knows nothing about the partial unique index that stops a booking
-// from having two active payments (Prisma cannot declare partial indexes), and
-// may drop it. Put it back. Idempotent, and ALWAYS fatal on failure: without
-// it a booking can collect two active payments, and no schema sync is
-// "successful" if it leaves that window open. SYNC_DB_STRICT=0 does not skip
-// it — the one-active-payment rule is the reason this step exists.
+// Schema changes go through prisma/migrations now, and the baseline was
+// generated from schema.prisma (DATA-3). What a migration cannot carry is the
+// partial unique index that stops a booking from having two active payments:
+// Prisma cannot declare partial indexes, so it is applied and verified here.
+// Idempotent, and ALWAYS fatal on failure: without it a booking can collect two
+// active payments, and no deploy is "successful" if it leaves that window open.
+// SYNC_DB_STRICT=0 does not skip it — the one-active-payment rule is the reason
+// this script exists.
 // The only way this index can fail to be created is duplicate rows: it is
 // UNIQUE over "bookingId" for the four active statuses, so two active payments
 // on one booking is the one data state that blocks it. That state is a real

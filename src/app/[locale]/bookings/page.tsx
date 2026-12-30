@@ -55,7 +55,7 @@ function PaginationBar({
   }
 
   const btnStyle = (active: boolean): React.CSSProperties => ({
-    width: '38px', height: '38px',
+    width: '44px', height: '44px',
     background: active ? 'var(--vg-gold)' : 'none',
     border: `1px solid ${active ? 'var(--vg-gold)' : 'var(--vg-border)'}`,
     color: active ? 'var(--vg-bg)' : 'var(--vg-text-2)',
@@ -73,7 +73,7 @@ function PaginationBar({
         disabled={currentPage === 1}
         style={{ ...btnStyle(false), width: 'auto', padding: '0 0.9rem', opacity: currentPage === 1 ? 0.4 : 1 }}
       >
-        <ChevronLeft size={14} />
+        <ChevronLeft size={14} className="vg-arrow" />
       </button>
 
       {pages.map((p, i) =>
@@ -87,7 +87,7 @@ function PaginationBar({
         disabled={currentPage === totalPages}
         style={{ ...btnStyle(false), width: 'auto', padding: '0 0.9rem', opacity: currentPage === totalPages ? 0.4 : 1 }}
       >
-        <ChevronRight size={14} />
+        <ChevronRight size={14} className="vg-arrow" />
       </button>
     </div>
   );
@@ -95,9 +95,9 @@ function PaginationBar({
 
 const STATUS_ICONS: Record<string, { color: string; bg: string; Icon: LucideIcon }> = {
   confirmed:         { color: 'var(--green)', bg: 'rgba(16,185,129,0.08)',  Icon: CheckCircle },
-  pending:           { color: '#C9A227', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
+  pending:           { color: 'var(--g)', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
   cancelled:         { color: 'var(--red)', bg: 'rgba(239,68,68,0.08)',  Icon: AlertCircle },
-  refund_requested:  { color: '#C9A227', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
+  refund_requested:  { color: 'var(--g)', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
 };
 
 interface Booking {
@@ -191,7 +191,7 @@ export default function BookingsPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{
@@ -281,7 +281,7 @@ export default function BookingsPage() {
                         </span>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ textAlign: 'end', flexShrink: 0 }}>
                       <div className="vg-stat-num" style={{ fontSize: '1.1rem' }}>{formatCurrency(b.totalPrice, b.currency)}</div>
                       {b.itemType && (
                         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.tight, textTransform: 'uppercase', color: 'var(--vg-text-3)', marginTop: '0.2rem' }}>

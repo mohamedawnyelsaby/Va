@@ -75,11 +75,11 @@ afterAll(() => {
 });
 
 describe('scripts/sync-db.mjs — the project gate', () => {
-  it('pushes the schema when this project is in SYNC_DB_PROJECT', () => {
+  it('applies the payment index when this project is in SYNC_DB_PROJECT', () => {
     const res = run();
 
     expect(res.status).toBe(0);
-    expect(spawned()).toContain('prisma db push --skip-generate');
+    expect(spawned()).toContain('005_reapply_payment_index.sql');
     expect(res.stdout).toContain('project gate passed');
   });
 
@@ -87,7 +87,7 @@ describe('scripts/sync-db.mjs — the project gate', () => {
     const res = run({ SYNC_DB_PROJECT: ` ${TESTNET} , , ${VA} ,` });
 
     expect(res.status).toBe(0);
-    expect(spawned()).toContain('prisma db push --skip-generate');
+    expect(spawned()).toContain('005_reapply_payment_index.sql');
   });
 
   it('does not touch the database from a project that is not in the list', () => {
@@ -180,5 +180,39 @@ describe('scripts/sync-db.mjs — the payment index step', () => {
 
     expect(res.status).toBe(0);
     expect(res.stdout).toContain('payment index is in place');
+  });
+});
+
+describe('the build does not push the schema', () => {
+  it('the build does not push the schema', () => {
+    const pkg = JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+
+    // A build that pushes the schema is a build that can change production on a
+    // deploy nobody reviewed. Schema changes go through migrations (DATA-3).
+    //
+    // Assertion moved: this used to read `not.toContain('sync-db')`, which was
+    // the only way to say "the build does not push a schema" while the script
+    // still pushed one. The script no longer runs `prisma db push` at all - it
+    // applies and verifies the partial index a migration cannot carry - so the
+    // thing to forbid is the schema push itself, and the thing to require is
+    // that the build applies the index. The old form was satisfied by never
+    // running the script, which is how the index came to be applied nowhere.
+    const sync = readFileSync(path.join(process.cwd(), 'scripts/sync-db.mjs'), 'utf8');
+    expect(sync).not.toMatch(/'db',\s*'push'/);
+    expect(pkg.scripts.build).toContain('prisma generate');
+    expect(pkg.scripts.build).toContain('next build');
+    expect(pkg.scripts.build).toContain('node scripts/sync-db.mjs');
+    // The deploy applies the migrations and then the partial index a migration
+    // cannot carry; chained, so a failed index step fails the deploy. The
+    // index-only run is what makes that step run outside a Vercel build.
+    expect(pkg.scripts['db:deploy']).toBe('prisma migrate deploy && node scripts/sync-db.mjs --index-only');
+
+    // And the script itself no longer pushes anything: it verifies the partial
+    // index that prisma cannot declare, and that is all it does.
+    const script = readFileSync(path.join(process.cwd(), 'scripts', 'sync-db.mjs'), 'utf8');
+    expect(script).not.toMatch(/['"]db['"]\s*,\s*['"]push['"]/);
+    expect(script).toContain('005_reapply_payment_index.sql');
   });
 });

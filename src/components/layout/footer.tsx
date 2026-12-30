@@ -8,7 +8,10 @@ import { isProtectedPage } from '@/lib/security/api-policy';
 const LINK_SLUGS = {
   Explore:  [['hotels','hotels'],['ai','ai']],
   Account:  [['dashboard','dashboard'],['bookings','bookings'],['favorites','favorites'],['wallet','wallet'],['profile','profile']],
-  Company:  [['about','about'],['blog','blog'],['careers','careers'],['press','press'],['contact','contact']],
+  // FE-23: blog, careers and press were removed from the footer. The pages stay
+  // (the URLs still resolve) but the footer stops promising a blog that only
+  // says "Coming Soon" and two pages nobody keeps current.
+  Company:  [['about','about'],['contact','contact']],
   Legal:    [['privacy','privacy'],['terms','terms'],['cookies','cookies'],['trust','trust'],['help','help']],
 };
 

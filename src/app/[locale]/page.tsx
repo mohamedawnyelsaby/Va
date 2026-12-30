@@ -76,9 +76,9 @@ interface SearchWords {
   plan?: string;
 }
 const SEARCH_WORDS: Record<string, SearchWords> = {
-  en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy. Hotel bookings are not open yet.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
+  en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
     plan: 'Plan this trip' },
-  ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy. حجوزات الفنادق غير متاحة حالياً.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
+  ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
     plan: 'خطط هذه الرحلة' },
   fr: { chip: 'Paiement en Pi', h1a: 'Où partir', h1b: 'ensuite ?', sub: 'Cherchez un hôtel et payez en Pi — dans votre langue.', checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
   },
@@ -335,7 +335,17 @@ export default function HomePage({ params }: Props) {
           const img = hotel.thumbnail || hotel.images?.[0];
           return (
             <div key={hotel.id} className={styles.hc}>
-              <Link href={`/${locale}/hotels/${hotel.id}`} className={styles.hcImgWrap} style={{ display: 'block', background: 'var(--s2)' }}>
+              <Link
+                href={`/${locale}/hotels/${hotel.id}`}
+                className={styles.hcImgWrap}
+                // The link's name is the hotel it opens. Without this the card's
+                // image link had no name at all whenever the hotel had no
+                // picture - the <Image alt> was the only text in it, and a row
+                // with no thumbnail renders an empty anchor (axe `link-name`,
+                // serious, on the home page: run 52857420618).
+                aria-label={hotel.name}
+                style={{ display: 'block', background: 'var(--s2)' }}
+              >
                 {img && <Image className={styles.hcImg} src={img} alt={hotel.name} fill sizes="290px" loading="lazy" />}
               </Link>
               <div className={styles.hbody}>

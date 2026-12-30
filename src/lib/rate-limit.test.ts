@@ -6,47 +6,45 @@ const req = (headers: Record<string, string> = {}) =>
   new Request('http://localhost/api/x', { method: 'POST', headers });
 
 describe('getClientId', () => {
-  it('prefers platform-set headers over a spoofable x-forwarded-for', () => {
-    expect(
-      getClientId(req({ 'x-vercel-forwarded-for': '1.1.1.1', 'x-forwarded-for': '6.6.6.6' }))
-    ).toBe('1.1.1.1');
-    expect(getClientId(req({ 'x-real-ip': '2.2.2.2', 'x-forwarded-for': '6.6.6.6' }))).toBe(
-      '2.2.2.2'
-    );
-  });
-
-  it('falls back to the first x-forwarded-for entry, then "unknown"', () => {
-    expect(getClientId(req({ 'x-forwarded-for': '3.3.3.3, 10.0.0.1' }))).toBe('3.3.3.3');
+  // The contract changed in SEC-M4: the platform headers are only trusted on the
+  // platform, and off it the LAST x-forwarded-for hop wins, because that is the
+  // one our proxy appended. The first entry and x-real-ip are the client's to
+  // invent, so neither is used.
+  it('takes the last x-forwarded-for hop off the platform, and ignores x-real-ip', () => {
+    expect(getClientId(req({ 'x-forwarded-for': '3.3.3.3, 10.0.0.1' }))).toBe('10.0.0.1');
+    expect(getClientId(req({ 'x-real-ip': '2.2.2.2', 'x-forwarded-for': '6.6.6.6' }))).toBe('6.6.6.6');
     expect(getClientId(req())).toBe('unknown');
   });
 });
 
 describe('checkRateLimit (in-memory fallback)', () => {
   it('allows up to the limit, then answers 429 with Retry-After', async () => {
-    const r = req({ 'x-real-ip': '9.9.9.1' });
+    // 'login' was deleted in SEC-M1 (no call site); 'ai' is a live tier with the
+    // same 10-per-minute shape, so this case still exercises the window.
+    const r = req({ 'x-forwarded-for': '9.9.9.1' });
     for (let i = 0; i < 10; i++) {
-      expect(await checkRateLimit(r, 'login')).toBeNull();
+      expect(await checkRateLimit(r, 'ai')).toBeNull();
     }
-    const blocked = await checkRateLimit(r, 'login');
+    const blocked = await checkRateLimit(r, 'ai');
     expect(blocked?.status).toBe(429);
     expect(Number(blocked?.headers.get('Retry-After'))).toBeGreaterThan(0);
   });
 
   it('limits per custom key, independent of the IP (distributed attack on one account)', async () => {
     const key = 'email:victim-a@example.com';
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
       // every request from a different IP
-      expect(await checkRateLimit(req({ 'x-real-ip': `7.7.7.${i}` }), 'loginEmail', key)).toBeNull();
+      expect(await checkRateLimit(req({ 'x-forwarded-for': `7.7.7.${i}` }), 'payment', key)).toBeNull();
     }
-    const blocked = await checkRateLimit(req({ 'x-real-ip': '7.7.7.200' }), 'loginEmail', key);
+    const blocked = await checkRateLimit(req({ 'x-forwarded-for': '7.7.7.200' }), 'payment', key);
     expect(blocked?.status).toBe(429);
   });
 
   it('does not let one account\'s attempts block another account', async () => {
     for (let i = 0; i < 10; i++) {
-      await checkRateLimit(req(), 'loginEmail', 'email:b@example.com');
+      await checkRateLimit(req(), 'payment', 'email:b@example.com');
     }
-    expect(await checkRateLimit(req(), 'loginEmail', 'email:c@example.com')).toBeNull();
+    expect(await checkRateLimit(req(), 'payment', 'email:c@example.com')).toBeNull();
   });
 });
 
@@ -75,9 +73,9 @@ describe('checkRateLimit — what the 429 line may say', () => {
 
   it('never logs the client IP it is limiting', async () => {
     const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const r = req({ 'x-real-ip': '192.0.2.12' });
+    const r = req({ 'x-forwarded-for': '192.0.2.12' });
     for (let i = 0; i <= 10; i++) {
-      await checkRateLimit(r, 'login');
+      await checkRateLimit(r, 'ai');
     }
     const out = read(spy as unknown as { mock: { calls: unknown[][] } });
     spy.mockRestore();

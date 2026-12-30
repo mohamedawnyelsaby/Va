@@ -18,7 +18,9 @@ import { safeError } from '@/lib/log-redact';
 // the distinction is made by which PI_API_KEY/PI_SECRET_KEY you use (tied
 // to how the app is registered in the Pi Developer Portal), not by URL.
 // Confirmed against https://github.com/pi-apps/pi-platform-docs.
-const PI_API_URL = 'https://api.minepi.com';
+// PI-11: the base comes from the environment, and the default is exactly the
+// literal this file used before, so an unset variable behaves as it always did.
+const PI_API_URL = process.env.NEXT_PUBLIC_PI_NETWORK_API_URL || 'https://api.minepi.com';
 
 const PI_API_KEY = process.env.PI_API_KEY;
 const PI_SECRET = process.env.PI_SECRET_KEY;
@@ -412,53 +414,6 @@ export async function getIncompletePayment(
   } catch (error) {
     logger.error('Failed to get incomplete payment:', safeError(error));
     return null;
-  }
-}
-
-// ============================================
-// A2U PAYMENTS (APP TO USER)
-// ============================================
-
-/**
- * Create App-to-User payment
- * Used for refunds or rewards
- */
-export async function createA2UPayment(
-  userId: string,
-  amount: number,
-  memo: string,
-  metadata: Record<string, unknown> = {}
-): Promise<string> {
-  logger.log('💸 Creating A2U payment');
-  logger.log(`💰 Amount: ${amount} Pi`);
-  
-  if (!PI_API_KEY) {
-    throw new Error('PI_API_KEY not configured');
-  }
-  
-  try {
-    const response = await makeRequest<{ identifier: string }>({
-      method: 'POST',
-      url: `${PI_API_URL}/v2/payments`,
-      headers: {
-        'Authorization': `Key ${PI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      data: {
-        payment: {
-          amount,
-          memo,
-          metadata,
-          uid: userId,
-        },
-      },
-    });
-    
-    logger.log(`✅ A2U payment created: ${response.identifier}`);
-    return response.identifier;
-  } catch (error) {
-    logger.error('❌ Failed to create A2U payment:', safeError(error));
-    throw new Error('Failed to create App-to-User payment');
   }
 }
 

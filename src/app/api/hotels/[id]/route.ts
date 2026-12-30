@@ -82,7 +82,7 @@ export async function PATCH(
     return NextResponse.json(hotel);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message, field: error.errors[0].path.join('.') }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0].message, field: error.issues[0].path.join('.') }, { status: 400 });
     }
     console.error('Update hotel error:', safeError(error));
     return NextResponse.json({ error: 'Failed to update hotel' }, { status: 500 });

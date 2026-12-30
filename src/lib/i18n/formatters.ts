@@ -214,6 +214,23 @@ export function formatCurrency(
   return pi === null ? 'π —' : `π ${formatNumber(pi, locale, { maximumFractionDigits: 2 })}`;
 }
 
+/**
+ * The exact Pi amount, to the Pi the server charges: `π 1382.30`.
+ *
+ * FE-17: the payment screen printed the raw number, so a charge of
+ * 1382.3040000000001 appeared with every digit of its floating-point tail.
+ * Two decimals and a thousands separator, in Latin digits - the amount is a
+ * number the person is about to approve, not prose, so it does not follow the
+ * page's numeral system.
+ */
+export function formatPiExact(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {return 'π —';}
+  return `π ${new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)}`;
+}
+
 /** 1234.5 → "1,234.5" / "١٬٢٣٤٫٥" (Western digits: "1,234.5"). */
 export function formatNumber(
   number: number,

@@ -118,7 +118,7 @@ export default function DashboardPage() {
   }, [status, attempt]);
 
   const pageShell = (body: React.ReactNode, header: React.ReactNode) => (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
       {header}
       <div style={{ padding: `2.5rem ${VG.section.x}`, maxWidth: '1400px', margin: '0 auto' }}>{body}</div>
     </div>
@@ -166,7 +166,7 @@ export default function DashboardPage() {
 
   if (state === 'loading') {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ width: '40px', height: '40px', border: '1px solid var(--vg-gold-border)', borderTop: '1px solid var(--vg-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }} />
           <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.wide, color: 'var(--vg-text-3)', textTransform: 'uppercase' }}>{d.loading}</div>
@@ -273,7 +273,7 @@ export default function DashboardPage() {
                         </div>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
+                    <div style={{ textAlign: 'end' }}>
                       <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.tiny, color: 'var(--vg-gold)' }}>
                         {formatCurrency(booking.totalPrice, booking.currency)}
                       </div>
@@ -302,7 +302,7 @@ export default function DashboardPage() {
                     <Icon size={12} />
                   </div>
                   <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.body, color: 'var(--vg-text-2)' }}>{label}</span>
-                  <ArrowRight size={12} style={{ marginLeft: 'auto', color: 'var(--vg-text-3)' }} />
+                  <ArrowRight size={12} style={{ marginInlineStart: 'auto', color: 'var(--vg-text-3)' }} />
                 </div>
               </Link>
             ))}

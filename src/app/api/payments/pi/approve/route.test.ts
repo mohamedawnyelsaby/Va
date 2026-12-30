@@ -10,7 +10,9 @@ const m = vi.hoisted(() => ({
   getPayment: vi.fn(),
   approvePayment: vi.fn(),
   tx: {
-    payment: { updateMany: vi.fn() },
+    // transitionPayment reads the row's status in the same transaction when
+    // more than one starting status is allowed (PAY-13), so the fake answers it.
+    payment: { updateMany: vi.fn(), findUnique: vi.fn() },
     paymentEvent: { create: vi.fn() },
     booking: { updateMany: vi.fn() },
   },
@@ -24,7 +26,7 @@ vi.mock('@/lib/pi-network/platform-api', () => ({
   approvePayment: m.approvePayment,
 }));
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     payment: {
       findUnique: m.findPayment,
@@ -72,6 +74,7 @@ beforeEach(() => {
   });
   m.approvePayment.mockResolvedValue(undefined);
   m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
+  m.tx.payment.findUnique.mockResolvedValue({ status: 'pending' });
   m.tx.booking.updateMany.mockResolvedValue({ count: 1 });
 });
 

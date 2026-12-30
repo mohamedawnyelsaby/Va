@@ -22,13 +22,12 @@ export type RateLimitTier =
   | 'ai'
   | 'plan'
   | 'search'
-  | 'login'
-  | 'loginEmail'
   | 'csp'
   | 'publicRead';
 
 // tier -> [max requests, window in seconds]
-const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
+/** Exported so a test can prove every tier is actually used (SEC-M1). */
+export const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
   auth: [10, 60],
   // Pi sign-in verification: many Pi Browser users share mobile-carrier IPs,
   // so this is higher than the password-flow `auth` tier.
@@ -47,11 +46,6 @@ const TIER_CONFIG: Record<RateLimitTier, [number, number]> = {
   // daily cap in src/lib/plan/quota.ts.
   plan: [8, 3600],
   search: [30, 60],
-  // Password sign-in. `login` is per client IP; `loginEmail` is per target
-  // account (15 min window) so a distributed attack on ONE account is
-  // throttled even when every request comes from a different IP.
-  login: [10, 60],
-  loginEmail: [10, 900],
   // CSP violation reports. A page can emit one report per blocked resource, so
   // this is generous for a real visitor and still caps a page that loops.
   csp: [120, 60],
@@ -132,9 +126,15 @@ function memoryLimit(identifier: string, max: number, windowSec: number) {
  */
 export function getClientId(request: Request): string {
   const h = request.headers;
-  const platformIp = h.get('x-vercel-forwarded-for') || h.get('x-real-ip');
+  // Only the platform's own headers are trustworthy, and only on the platform:
+  // off Vercel, x-real-ip is whatever the client sent. Off Vercel the last hop
+  // of x-forwarded-for is used, because that is the entry our own proxy
+  // appended; the first entry is the client's to invent (SEC-M4).
+  const onVercel = Boolean(process.env.VERCEL);
+  const platformIp = onVercel ? h.get('x-vercel-forwarded-for') || h.get('x-real-ip') : null;
   if (platformIp) {return platformIp.split(',')[0].trim() || 'unknown';}
-  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const chain = h.get('x-forwarded-for')?.split(',').map((part) => part.trim()).filter(Boolean) ?? [];
+  return chain[chain.length - 1] || 'unknown';
 }
 
 /**

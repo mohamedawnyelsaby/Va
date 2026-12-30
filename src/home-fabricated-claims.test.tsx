@@ -213,7 +213,8 @@ const REMOVED_PROMISES: string[] = [
   '连接Pi钱包以查看余额并在每次预订中赚取返现。',
 ];
 
-const LOCALES: Locale[] = ['en', 'ar', 'fr', 'es', 'de', 'zh', 'ja', 'ru'];
+// FE-25: only en and ar are routed and bundled now.
+const LOCALES: Locale[] = ['en', 'ar'];
 
 describe('no locale object still carries an AI card that refuses', () => {
   it('drops the card copy and its section heading from all eight locales', () => {

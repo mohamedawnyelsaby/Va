@@ -1,19 +1,18 @@
 // src/app/sitemap.ts
 import { MetadataRoute } from 'next';
+import { headers } from 'next/headers';
+import { baseUrlFrom } from '@/lib/seo/base-url';
 import { HIDDEN_SLUGS } from '@/lib/features';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 
-// FIX: BASE_URL was hardcoded to a Vercel preview URL
-// ('https://va-pied.vercel.app'), so every sitemap entry pointed at that
-// preview deployment regardless of the actual production domain. It now
-// reads from NEXTAUTH_URL — the env var this project already uses
-// elsewhere for the canonical site URL — falling back to the old preview
-// URL only if NEXTAUTH_URL isn't set.
-const BASE_URL = process.env.NEXTAUTH_URL || 'https://va-pied.vercel.app';
+// PI-6: the base URL is derived per request (src/lib/seo/base-url.ts). It used
+// to fall back to the testnet deployment's host, so a mainnet sitemap pointed
+// every entry at the other network whenever NEXTAUTH_URL was missing.
 // Keep in sync with the supported locales in src/middleware.ts.
 const LOCALES = SUPPORTED_LOCALES as readonly string[];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const BASE_URL = baseUrlFrom(await headers());
   const sitemap: MetadataRoute.Sitemap = [];
 
   // Static pages. Only a URL that really answers 200 belongs in here: '/faq'

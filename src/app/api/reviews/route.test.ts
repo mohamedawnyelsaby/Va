@@ -1,15 +1,19 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 
 const m = vi.hoisted(() => ({
   getServerSession: vi.fn(),
   hotelFindUnique: vi.fn(),
   reviewFindFirst: vi.fn(),
+  reviewFindMany: vi.fn(),
+  reviewCount: vi.fn(),
   bookingFindFirst: vi.fn(),
   tx: {
     review: { create: vi.fn(), aggregate: vi.fn() },
     hotel: { update: vi.fn() },
+    // The rating is recomputed and stored in one statement now (DATA-12).
+    $executeRawUnsafe: vi.fn(),
   },
 }));
 
@@ -18,17 +22,17 @@ vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     hotel: { findUnique: m.hotelFindUnique },
-    review: { findFirst: m.reviewFindFirst },
+    review: { findFirst: m.reviewFindFirst, findMany: m.reviewFindMany, count: m.reviewCount },
     booking: { findFirst: m.bookingFindFirst },
   },
 }));
 
-import { POST } from '@/app/api/reviews/route';
+import { GET, POST } from '@/app/api/reviews/route';
 
-const review = () =>
+const review = (over: Record<string, unknown> = {}) =>
   POST(
     new Request('http://localhost/api/reviews', {
       method: 'POST',
@@ -38,6 +42,7 @@ const review = () =>
         rating: 5,
         title: 'Great stay',
         comment: 'Really enjoyed the whole stay here, would come back.',
+        ...over,
       }),
     }) as unknown as NextRequest
   );
@@ -50,6 +55,9 @@ beforeEach(() => {
   m.bookingFindFirst.mockResolvedValue(null);
   m.tx.review.create.mockImplementation(async ({ data }: { data: object }) => ({ id: 'r1', ...data }));
   m.tx.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: { rating: 1 } });
+  m.tx.$executeRawUnsafe.mockResolvedValue(1);
+  m.reviewFindMany.mockResolvedValue([]);
+  m.reviewCount.mockResolvedValue(0);
 });
 
 describe('POST /api/reviews — verified flag', () => {
@@ -80,5 +88,33 @@ describe('POST /api/reviews — verified flag', () => {
     m.getServerSession.mockResolvedValue(null);
     expect((await review()).status).toBe(401);
     expect(m.tx.review.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('the rating table comes from a literal map, never from the request', () => {
+  it('rejects an itemType that is not one of the three', async () => {
+    const res = await review({ itemType: 'hotel"; DROP TABLE "Hotel"; --' });
+
+    expect(res.status).toBe(400);
+    expect(m.tx.$executeRawUnsafe).not.toHaveBeenCalled();
+  });
+});
+
+describe('the public review list', () => {
+  it('does not return reviewer user ids', async () => {
+    m.reviewFindMany.mockResolvedValue([
+      { id: 'r1', rating: 5, user: { id: 'u_secret', name: 'A Guest', image: null } },
+    ]);
+
+    const res = await GET(
+      new NextRequest('http://localhost/api/reviews?itemId=h1&itemType=hotel')
+    );
+
+    expect(res.status).toBe(200);
+    // The mock returns whatever the route asks for, so the assertion is on the
+    // select the route sends: a user id must not be among the columns read.
+    const select = m.reviewFindMany.mock.calls[0][0].include.user.select;
+    expect(select).not.toHaveProperty('id');
+    expect(select).toEqual({ name: true, image: true });
   });
 });

@@ -17,7 +17,7 @@ import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { runAfterResponse } from '@/lib/after-response';
 import { z } from 'zod';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { parsePagination, checkInIsTooOld } from '@/lib/api-utils';
@@ -26,19 +26,14 @@ import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { sendRefundRequestEmail } from '@/lib/email/notifications';
 import { transitionPayment } from '@/lib/payments/state-machine';
-import {
-  computeHotelTotal,
-  countNights,
-  resolveNightlyPrice,
-  roundPi,
-  toPiAmount,
-} from '@/lib/pricing';
+import { cancelPayment, getPayment } from '@/lib/pi-network/platform-api';
+import { computeHotelTotal, countNights, resolveNightlyPrice, toPiAmount } from '@/lib/pricing';
+import { PENDING_HOLD_MS } from '@/lib/bookings/hold';
 import { isRealListing } from '@/lib/catalog';
 
 const MAX_STAY_NIGHTS = 60;
 const REUSE_WINDOW_MS = 30 * 60 * 1000;
 // How long an unpaid pending booking keeps its rooms reserved.
-const PENDING_HOLD_MS = 60 * 60 * 1000;
 // Max simultaneous unpaid (pending) bookings per user.
 const MAX_OPEN_HOLDS_PER_USER = 10;
 
@@ -307,7 +302,7 @@ export async function POST(request: NextRequest) {
             throw new SoldOutError(Math.max(0, hotelRoomTotal - alreadyBooked));
           }
           return tx.booking.create({ data: bookingData });
-        });
+        }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
       } catch (err) {
         if (err instanceof SoldOutError) {
           return NextResponse.json(
@@ -328,7 +323,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.errors[0].message, field: error.errors[0].path.join('.') },
+        { error: error.issues[0].message, field: error.issues[0].path.join('.') },
         { status: 400 }
       );
     }
@@ -341,6 +336,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Bookings in this currency are temporarily unavailable. Please try again later.' },
         { status: 503 }
+      );
+    }
+    // Two transactions can race for the last room. The loser's transaction is
+    // aborted by Postgres or times out, and that is a "try again", not a server
+    // error: a 500 tells the person the app is broken when the room was simply
+    // taken. P2024 is the pool never giving us a connection at all, which is a
+    // moment's wait, not a broken booking (DATA-6).
+    const prismaCode = (error as { code?: unknown } | null)?.code;
+    if (prismaCode === 'P2028' || prismaCode === 'P2034') {
+      return NextResponse.json(
+        { error: 'That room was taken while you were booking. Try again.' },
+        { status: 409 }
+      );
+    }
+    if (prismaCode === 'P2024') {
+      return NextResponse.json(
+        { error: 'The booking service is busy. Please try again in a moment.' },
+        { status: 503, headers: { 'Retry-After': '2' } }
       );
     }
     console.error('Create booking error:', safeError(error));
@@ -367,6 +380,49 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    // Case 1: still pending and unpaid - but Pi may still hold a payment open
+    // for it, and Pi allows one open payment per user, so cancelling only our
+    // side leaves the person unable to pay for anything else. Ask Pi first.
+    // A transaction on that payment, an unreachable Pi, or a refused cancel are
+    // all refusals: nothing changes and the person is told (A6).
+    const caseOne = booking.status === 'pending' && booking.paymentStatus === 'unpaid';
+    const openOnPi = caseOne
+      ? await prisma.payment.findFirst({
+          where: { bookingId, status: 'pending', piPaymentId: { not: null } },
+          select: { id: true, piPaymentId: true },
+        })
+      : null;
+    if (openOnPi?.piPaymentId) {
+      let onPi: Awaited<ReturnType<typeof getPayment>>;
+      try {
+        onPi = await getPayment(openOnPi.piPaymentId);
+      } catch (err) {
+        logger.warn('[bookings PATCH] could not reach Pi to check the open payment:', err instanceof Error ? err.message : err);
+        return NextResponse.json(
+          { error: 'We could not reach Pi to close the payment. Nothing was cancelled - try again shortly.' },
+          { status: 409 }
+        );
+      }
+      if (onPi.transaction?.txid || onPi.status?.transaction_verified) {
+        return NextResponse.json(
+          {
+            error:
+              'A payment for this booking may have gone through, so it cannot be cancelled here. Contact support.',
+          },
+          { status: 409 }
+        );
+      }
+      try {
+        await cancelPayment(openOnPi.piPaymentId);
+      } catch (err) {
+        logger.warn('[bookings PATCH] Pi refused the cancel:', err instanceof Error ? err.message : err);
+        return NextResponse.json(
+          { error: 'Pi did not confirm the cancel. Nothing was cancelled - try again shortly.' },
+          { status: 409 }
+        );
+      }
+    }
+
     // Case 1: still pending and unpaid — cancel outright, no money ever moved.
     const cancelled = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const res = await tx.booking.updateMany({
@@ -389,7 +445,7 @@ export async function PATCH(request: NextRequest) {
         });
       }
       return tx.booking.findUnique({ where: { id: bookingId } });
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     if (cancelled) {
       return NextResponse.json(cancelled);
@@ -453,33 +509,110 @@ export async function PATCH(request: NextRequest) {
           });
         }
       }
-      const meta = (completed?.metadata ?? {}) as { cashback?: unknown };
-      const cashback = Number(meta.cashback);
-      if (completed && Number.isFinite(cashback) && cashback > 0) {
-        const owner = await tx.user.findUnique({
-          where: { id: completed.userId },
-          select: { piBalance: true },
-        });
-        const reversed = roundPi(Math.min(cashback, owner?.piBalance ?? 0));
-        if (reversed > 0) {
-          await tx.user.update({
-            where: { id: completed.userId },
-            data: { piBalance: { decrement: reversed } },
-          });
-        }
-        await tx.payment.update({
-          where: { id: completed.id },
-          data: {
-            metadata: {
-              ...(completed.metadata as object),
-              cashbackReversed: reversed,
-              cashbackReversedAt: new Date().toISOString(),
-            },
-          },
-        });
-      }
+      // The cashback is not taken here. A request can be refused or never
+      // processed, and the credit would be gone anyway; it is reversed when the
+      // refund is actually recorded, in markRefunded (PAY-15).
       return true;
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
+
+    // Case 3: still pending, but Pi approved the payment and it is processing.
+    // The sweep would release this booking within the hour, and until then the
+    // person was told they could not cancel it at all. They can now, but only
+    // after Pi is asked: a payment that already carries a transaction is money
+    // that moved, and an unreachable Pi is not "nothing happened", so both are
+    // refusals and neither cancels anything (PAY-5).
+    if (booking.status === 'pending' && booking.paymentStatus === 'processing') {
+      const payment = await prisma.payment.findFirst({
+        where: { bookingId, status: { in: ['pending', 'approved'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, piPaymentId: true },
+      });
+
+      // Nothing about Pi's state is known without the payment row, and a cancel
+      // that guesses is a cancel that leaves a payment open on Pi - which blocks
+      // the traveller's next attempt. Refuse instead.
+      if (!payment?.piPaymentId) {
+        logger.warn('[bookings PATCH] cancel refused: no open payment row for booking', bookingId);
+        return NextResponse.json(
+          {
+            error:
+              'We could not find the open payment for this booking, so nothing was cancelled. Contact support.',
+          },
+          { status: 409 }
+        );
+      }
+
+      {
+        let piPayment: Awaited<ReturnType<typeof getPayment>>;
+        try {
+          piPayment = await getPayment(payment.piPaymentId);
+        } catch (err) {
+          logger.warn('[bookings PATCH] cancel refused: Pi could not be asked', safeError(err));
+          return NextResponse.json(
+            {
+              error:
+                'We could not confirm with Pi that nothing has moved, so nothing was cancelled. Try again in a moment.',
+            },
+            { status: 409 }
+          );
+        }
+        const carriesTransaction =
+          Boolean(piPayment.transaction?.txid) ||
+          piPayment.transaction?.verified === true ||
+          Boolean(piPayment.status?.transaction_verified);
+        if (carriesTransaction) {
+          return NextResponse.json(
+            {
+              error:
+                'This payment already carries a transaction, so it cannot be cancelled here. Contact support.',
+            },
+            { status: 409 }
+          );
+        }
+
+        // Close it on Pi BEFORE our own rows move. Leaving it open there is what
+        // blocked the traveller's next payment: Pi allows one open payment per
+        // user. A failed cancel is a refusal, never a silent half-cancel.
+        try {
+          await cancelPayment(payment.piPaymentId);
+        } catch (err) {
+          logger.warn('[bookings PATCH] cancel refused: Pi refused the cancel', safeError(err));
+          return NextResponse.json(
+            {
+              error:
+                'Pi did not confirm the cancellation, so nothing was cancelled. Try again in a moment.',
+            },
+            { status: 409 }
+          );
+        }
+      }
+
+      const released = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        if (payment) {
+          const moved = await transitionPayment(tx, {
+            paymentId: payment.id,
+            from: ['pending', 'approved'],
+            to: 'cancelled',
+            actor: `user:${userId}`,
+            reason: 'Booking cancelled by the user while the payment was processing',
+          });
+          if (!moved) {return false;}
+        }
+        const res = await tx.booking.updateMany({
+          where: { id: bookingId, userId, status: 'pending', paymentStatus: 'processing' },
+          data: { status: 'cancelled', paymentStatus: 'failed' },
+        });
+        return res.count > 0;
+      }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
+
+      if (!released) {
+        return NextResponse.json(
+          { error: 'This booking can no longer be cancelled or refunded.' },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ status: 'cancelled' });
+    }
 
     if (!refundRequested) {
       return NextResponse.json(
@@ -510,6 +643,20 @@ export async function PATCH(request: NextRequest) {
       );
     } else if (!adminEmail) {
       logger.warn('[bookings PATCH] ADMIN_EMAIL not configured — refund request for booking', bookingId, 'was not emailed to anyone.');
+      // Nobody was emailed, so the request is recorded where an admin can find
+      // it instead of living only in a log line (PAY-17).
+      try {
+        await prisma.auditLog.create({
+          data: {
+            action: 'refund_request_no_admin_email',
+            entityType: 'payment',
+            entityId: payment?.id ?? bookingId,
+            changes: JSON.stringify({ bookingId }),
+          },
+        });
+      } catch (err) {
+        logger.warn('[bookings PATCH] could not record the refund request without ADMIN_EMAIL:', safeError(err));
+      }
     }
 
     return NextResponse.json({
@@ -519,7 +666,7 @@ export async function PATCH(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
     logger.error('Cancel/refund booking error:', safeError(error));
     captureException(error instanceof Error ? error : new Error(String(error)), { context: 'bookings PATCH' });

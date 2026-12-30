@@ -28,7 +28,7 @@ vi.mock('@/lib/pi-network/verified-token-cache', () => ({
 }));
 vi.mock('@/lib/auth/session', () => ({ issueSessionTokenForUser: m.issueSessionTokenForUser }));
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     securityLog: { create: m.securityLogCreate },
     user: { findUnique: m.userFindUnique },
     $transaction: vi.fn(),

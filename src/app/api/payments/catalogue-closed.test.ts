@@ -21,7 +21,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     booking: { findUnique: m.bookingFindUnique, updateMany: vi.fn() },
     payment: { findUnique: m.paymentFindUnique, findFirst: m.paymentFindFirst, updateMany: m.paymentUpdateMany, create: m.createPayment },
     user: { findUnique: m.userFindUnique },

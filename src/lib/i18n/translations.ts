@@ -4,14 +4,12 @@ import type { PiSignInFailure } from '@/lib/pi-network/sign-in-failure';
 
 import { en } from './locales/en';
 import { ar } from './locales/ar';
-import { fr } from './locales/fr';
-import { es } from './locales/es';
-import { de } from './locales/de';
-import { zh } from './locales/zh';
-import { ja } from './locales/ja';
-import { ru } from './locales/ru';
 
-export type Locale = 'en' | 'ar' | 'fr' | 'es' | 'de' | 'zh' | 'ja' | 'ru';
+// FE-25: only the routed locales are bundled. fr/es/de/zh/ja/ru had entries in
+// this map and no route: middleware.ts retires them to /en, and every one of
+// their strings was the English block. Their files stay for now (FE-25's group
+// deletions touch them); nothing imports them.
+export type Locale = 'en' | 'ar';
 
 /**
  * One titled block on a legal page. `body` may carry the token `{email}`,
@@ -138,6 +136,12 @@ export interface CountForms {
  * aria-labels and the props it passes to the review components. Written out in
  * both languages the app serves.
  */
+/** The breadcrumb's own words (FE-12): a nav label and the visible "Home". */
+export interface NavCopy {
+  breadcrumb: string;
+  home: string;
+}
+
 export interface HotelDetailCopy {
   loading: string;
   notFoundTitle: string;
@@ -246,6 +250,7 @@ export interface ReviewModalCopy {
   rating: string;
   titleOptional: string;
   titlePlaceholder: string;
+  titleHint: string;
   comment: string;
   commentPlaceholder: string;
   charsTemplate: string;
@@ -294,66 +299,6 @@ export interface Translations {
     saved: string;
     me: string;
   };
-  // Hero
-  hero: {
-    tag: string;
-    heading1: string;
-    heading2: string;
-    heading3: string;
-    subheading: string;
-    searchPlaceholder: {
-      hotels: string;
-      attractions: string;
-      restaurants: string;
-      ai: string;
-    };
-    search: string;
-    stats: {
-      countries: string;
-      properties: string;
-      travelers: string;
-      payments: string;
-    };
-  };
-  // Features
-  features: {
-    sectionTag: string;
-    sectionTitle1: string;
-    sectionTitle2: string;
-    items: Array<{ title: string; desc: string }>;
-  };
-  // Popular Destinations
-  destinations: {
-    sectionTag: string;
-    sectionTitle1: string;
-    sectionTitle2: string;
-    viewAll: string;
-  };
-  // How It Works
-  howItWorks: {
-    sectionTag: string;
-    sectionTitle1: string;
-    sectionTitle2: string;
-    steps: Array<{ num: string; title: string; desc: string }>;
-    stats: {
-      bookingTime: string;
-      bookingTimeLabel: string;
-      hiddenFees: string;
-      hiddenFeesLabel: string;
-      support: string;
-      supportLabel: string;
-    };
-  };
-  // Pi Integration
-  piIntegration: {
-    sectionTag: string;
-    sectionTitle: string;
-    subheading: string;
-    pillars: Array<{ title: string; desc: string }>;
-    steps: string[];
-    connectBtn: string;
-    stats: Array<{ suffix: string; label: string }>;
-  };
   // Footer
   footer: {
     description: string;
@@ -365,12 +310,6 @@ export interface Translations {
     };
     companyLinks: string[];
     legalLinks: string[];
-    newsletter: {
-      tag: string;
-      desc: string;
-      placeholder: string;
-      btn: string;
-    };
     copyright: string;
     poweredBy: string;
     piNotice: string;
@@ -423,6 +362,8 @@ export interface Translations {
     menuBookings: string;
     menuPayments: string;
     menuSettings: string;
+    /** Admin-only entry. Optional: only en and ar carry it today. */
+    menuAdminRefunds?: string;
     menuSaved: string;
     guestName: string;
     welcomeBack: string;
@@ -440,46 +381,6 @@ export interface Translations {
     detailUnavailable: string;
   };
   // Phase 2 Features (AI Packing List, Destination Compare, Group Trip, Price Calendar)
-  phase2: {
-    packTitle: string;
-    packSub: string;
-    packDestPlaceholder: string;
-    days: string;
-    packGenerate: string;
-    packGenerating: string;
-    packReadyTemplate: string;
-    packError: string;
-    packStyles: string[];
-    cmpTitle: string;
-    cmpSub: string;
-    cmpNow: string;
-    cmpAnalyzing: string;
-    cmpWinnerTemplate: string;
-    cmpCriteria: string;
-    cmpPrice: string;
-    cmpWeather: string;
-    cmpFood: string;
-    cmpBeaches: string;
-    cmpCulture: string;
-    cmpSafety: string;
-    groupTitle: string;
-    groupSub: string;
-    memberName: string;
-    add: string;
-    destination: string;
-    planGroupTrip: string;
-    groupPlanning: string;
-    perPerson: string;
-    defaultMembers: string[];
-    calTitle: string;
-    calSub: string;
-    openCalendar: string;
-    cheap: string;
-    mid: string;
-    high: string;
-    weekdayAbbrev: string[];
-    monthNames: string[];
-  };
   // Search page
   search: {
     overline: string;
@@ -524,10 +425,6 @@ export interface Translations {
   };
   // Pages
   pages: {
-    about: { title: string; subtitle: string };
-    hotels: { title: string; subtitle: string; searchPlaceholder: string };
-    attractions: { title: string; subtitle: string; searchPlaceholder: string };
-    restaurants: { title: string; subtitle: string; searchPlaceholder: string };
     bookings: {
       title: string;
       empty: string;
@@ -607,12 +504,15 @@ export interface Translations {
   // Hotel detail, payment flow, reviews and the review modal. Written in both
   // languages; the other six locales reuse the English block.
   hotelDetail: HotelDetailCopy;
+  // FE-12: the breadcrumb's own words. Named breadcrumbNav, not nav - `nav` is
+  // already the navigation labels (hotels, dashboard, ...).
+  breadcrumbNav: NavCopy;
   paymentFlow: PaymentFlowCopy;
   reviews: ReviewsCopy;
   reviewModal: ReviewModalCopy;
 }
 
-export const translations: Record<Locale, Translations> = { en, ar, fr, es, de, zh, ja, ru };
+export const translations: Record<Locale, Translations> = { en, ar };
 
 export function useTranslations(locale: string): Translations {
   return translations[(locale as Locale)] || translations.en;

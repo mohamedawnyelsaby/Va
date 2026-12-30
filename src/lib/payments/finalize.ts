@@ -8,7 +8,7 @@
 // and cashback is only credited by the caller whose update actually matched.
 
 import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { CASHBACK_RATE, roundPi } from '@/lib/pricing';
 import { transitionPayment, type PaymentStatus } from '@/lib/payments/state-machine';
 
@@ -79,19 +79,15 @@ export async function finalizePayment(params: {
 
     const cashback = roundPi(payment.amount * CASHBACK_RATE);
 
-    await tx.payment.update({
-      where: { id: paymentId },
-      data: {
-        metadata: {
-          ...((payment.metadata as object) || {}),
-          completedAt: new Date().toISOString(),
-          txid,
-          cashback,
-          requestId,
-          completedVia: source,
-        },
-      },
-    });
+    // Atomic merge, never read-spread-write: a review marker written by a
+    // concurrent reconcile pass has to survive this completion (PAY-14).
+    await tx.$executeRaw`UPDATE "Payment" SET metadata = COALESCE(metadata, '{}'::jsonb) || ${JSON.stringify({
+      completedAt: new Date().toISOString(),
+      txid,
+      cashback,
+      requestId,
+      completedVia: source,
+    })}::jsonb WHERE id = ${paymentId}`;
 
     if (payment.bookingId) {
       await tx.booking.update({
@@ -100,11 +96,16 @@ export async function finalizePayment(params: {
       });
     }
 
-    await tx.user.update({
-      where: { id: payment.userId },
-      data: { piBalance: { increment: cashback } },
-    });
+    // The wallet balance is a credit nothing can spend yet, and cashback is
+    // switched off, so there is nothing to credit. Writing an increment of 0 on
+    // every completed payment is a promise the app cannot keep (PAY-12).
+    if (cashback > 0) {
+      await tx.user.update({
+        where: { id: payment.userId },
+        data: { piBalance: { increment: cashback } },
+      });
+    }
 
     return { finalized: true, cashback };
-  });
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 }

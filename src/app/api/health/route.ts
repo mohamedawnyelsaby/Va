@@ -14,6 +14,7 @@
 // repo is open source). Rate limited because it runs several queries.
 
 import { NextRequest, NextResponse } from 'next/server';
+import { networkForHost } from '@/lib/pi-network/host-network';
 import { prisma } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -29,32 +30,46 @@ interface PrismaLikeError {
   meta?: { column?: unknown; table?: unknown };
 }
 
-async function probe(read: () => Promise<unknown>): Promise<string> {
+// A probe that hangs holds the whole check open: Railway and the uptime monitors
+// time out with no answer at all, which reads as "the service is down" when the
+// truth may be one slow table. Every probe is bounded, and a bound that trips is
+// reported by name (DATA-15).
+const PROBE_TIMEOUT_MS = 2_000;
+// A flapping 503 is worse than a slightly stale one: a healthy answer is reused
+// for this long, and any non-healthy answer clears it so the next request really
+// probes again.
+const HEALTH_MEMO_MS = 10_000;
+let lastHealthy: { at: number; body: unknown } | null = null;
+
+function describeProbeError(error: unknown): string {
+  const e = (typeof error === 'object' && error !== null ? error : {}) as PrismaLikeError;
+  const code = typeof e.code === 'string' ? e.code : typeof e.errorCode === 'string' ? e.errorCode : null;
+  if (!code) {return 'ERROR';}
+  const where = typeof e.meta?.column === 'string' ? e.meta.column : typeof e.meta?.table === 'string' ? e.meta.table : '';
+  return where ? `${code} ${where}` : code;
+}
+
+async function probe(read: () => Promise<unknown>, ms = PROBE_TIMEOUT_MS): Promise<string> {
   try {
-    await read();
-    return 'ok';
-  } catch (error) {
-    const e = (typeof error === 'object' && error !== null ? error : {}) as PrismaLikeError;
-    const code = typeof e.code === 'string' ? e.code : typeof e.errorCode === 'string' ? e.errorCode : null;
-    if (!code) {return 'ERROR';}
-    const where = typeof e.meta?.column === 'string' ? e.meta.column : typeof e.meta?.table === 'string' ? e.meta.table : '';
-    return where ? `${code} ${where}` : code;
+    return await Promise.race([
+      read().then(() => 'ok').catch(describeProbeError),
+      new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), ms)),
+    ]);
+  } catch {
+    return 'ERROR';
   }
 }
 
-// Which Pi network each public hostname is registered for in the Pi Developer
-// Portal (see the validation keys in middleware.ts). A deployment can only serve
-// ONE network: the server talks to Pi with a single PI_API_KEY, and that key
-// belongs to either the Testnet app or the Mainnet app.
-const HOST_NETWORK: Record<string, 'testnet' | 'mainnet'> = {
-  'va-pied.vercel.app': 'testnet',
-  'va-mainnet.vercel.app': 'mainnet',
-};
+// Which Pi network each public hostname is registered for (PI-7: the decision
+// lives in src/lib/pi-network/host-network.ts, shared with the middleware and
+// deployment.ts). A deployment can only serve ONE network: the server talks to Pi
+// with a single PI_API_KEY, and that key belongs to either the Testnet app or the
+// Mainnet app.
 
 /** GET /api/health?pi=1 : Pi configuration check. Never returns secret values. */
 function piConfigReport(host: string) {
   const clientIsSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === 'true';
-  const hostExpects = HOST_NETWORK[host.toLowerCase()] ?? null;
+  const hostExpects = networkForHost(host);
   const clientMatchesHost = hostExpects ? (hostExpects === 'testnet') === clientIsSandbox : null;
   // PI_SANDBOX (server: A2U network, dev route) and NEXT_PUBLIC_PI_SANDBOX
   // (browser SDK) are independent variables that must always agree.
@@ -95,6 +110,13 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if (lastHealthy && Date.now() - lastHealthy.at < HEALTH_MEMO_MS) {
+    return NextResponse.json(lastHealthy.body, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
   // The default health check checks the schema too: a database that answers but
   // is missing tables or columns is not healthy, and this is what Railway and
   // the uptime monitors read. ?probe=1 adds the per-table detail to the body.
@@ -127,12 +149,18 @@ export async function GET(request: NextRequest) {
 
     const probes = { connection, hotel, city, attraction, restaurant, user, userColumns, booking, favorite, payment, paymentEvent, trip, review, preference, securityLog, auditLog };
     const allOk = Object.values(probes).every((v) => v === 'ok');
-    return NextResponse.json(
-      wantsProbe
-        ? { status: allOk ? 'healthy' : 'degraded', timestamp, probe: probes }
-        : { status: allOk ? 'healthy' : 'degraded', timestamp },
-      { status: allOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }
-    );
+    // A probe that ran out of time is named: "degraded" alone sends whoever is on
+    // call looking at everything, and this says which table to look at.
+    const timedOut = Object.entries(probes).filter(([, value]) => value === 'timeout').map(([name]) => name);
+    const body = wantsProbe
+      ? { status: allOk ? 'healthy' : 'degraded', timestamp, timedOut, probe: probes }
+      : { status: allOk ? 'healthy' : 'degraded', timestamp, timedOut };
+    if (allOk) {
+      lastHealthy = { at: Date.now(), body };
+    } else {
+      lastHealthy = null;
+    }
+    return NextResponse.json(body, { status: allOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
   }
 
 }

@@ -14,7 +14,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/db', () => ({
-  prisma: { favorite: { findMany: m.findMany, count: m.count } },
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { favorite: { findMany: m.findMany, count: m.count } },
 }));
 vi.mock('@/lib/auth/guards', () => ({ requireUser: async () => ({ userId: 'u1' }) }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: async () => null }));

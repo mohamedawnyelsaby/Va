@@ -1,10 +1,14 @@
 import { MetadataRoute } from 'next';
+import { headers } from 'next/headers';
+import { baseUrlFrom } from '@/lib/seo/base-url';
 
 // robots.txt used to point crawlers at https://vatravel.com (not this site) and
 // list three sitemap files this app does not serve. Only /sitemap.xml exists.
-const BASE_URL = (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://va-pied.vercel.app').replace(/\/$/, '');
+// PI-6: the base URL is derived per request; it used to fall back to the testnet
+// deployment's host, which advertised the other network's sitemap.
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const BASE_URL = baseUrlFrom(await headers());
   return {
     rules: [
       {

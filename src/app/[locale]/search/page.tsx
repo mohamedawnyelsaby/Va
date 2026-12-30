@@ -1,7 +1,7 @@
 'use client';
 // PATH: src/app/[locale]/search/page.tsx
 import { useEffect, useRef, useState, Suspense } from 'react';
-import { useSearchParams, useParams } from 'next/navigation';
+import { useSearchParams, useParams, useRouter } from 'next/navigation';
 import { Search, Hotel, MapPin, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { ListingMedia } from '@/components/ui/ListingMedia';
@@ -11,6 +11,14 @@ import { t } from '@/lib/i18n/translations';
 import { arabicResultUnit } from '@/lib/i18n/formatters';
 
 const isAr = (locale: string) => locale === 'ar';
+
+// FE-11: the search field carried a placeholder and no name, so a screen reader
+// announced an unnamed text box. Same shape as the navbar's A11Y map: the two
+// locales the app serves, English for anything else.
+const A11Y: Record<string, { searchInput: string }> = {
+  en: { searchInput: 'Search hotels and cities' },
+  ar: { searchInput: 'ابحث عن الفنادق والمدن' },
+};
 
 interface SearchResultItem {
   id: string;
@@ -96,7 +104,7 @@ function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: 
           </div>
         )}
       </div>
-      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+      <div style={{ textAlign: 'end', flexShrink: 0 }}>
         {item.pricePerNight && (
           <div>
             <div className="vg-stat-num" style={{ fontSize: '0.9rem' }}>{formatCurrency(item.pricePerNight, item.currency)}</div>
@@ -116,7 +124,7 @@ function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: 
 
 function CityCard({ city, locale }: { city: SearchCityItem; locale: string }) {
   return (
-    <Link href={`/${locale}/hotels?city=${city.name}`} style={{ textDecoration: 'none', display: 'flex', gap: '1.1rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '1.1rem', transition: 'border-color 0.2s' }}
+    <Link href={`/${locale}/hotels?city=${encodeURIComponent(city.name)}`} style={{ textDecoration: 'none', display: 'flex', gap: '1.1rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '1.1rem', transition: 'border-color 0.2s' }}
       onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-gold-border)'}
       onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-border)'}>
       <div style={{ width: '80px', height: '80px', flexShrink: 0, overflow: 'hidden', position: 'relative' }}>
@@ -142,6 +150,7 @@ function CityCard({ city, locale }: { city: SearchCityItem; locale: string }) {
 }
 
 function SearchContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams();
   const locale = (params.locale as string) || 'en';
@@ -187,9 +196,13 @@ function SearchContent() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const url = new URL(window.location.href);
-    url.searchParams.set('q', localQuery);
-    window.history.pushState({}, '', url.toString());
+    // FE-14: the URL changes through the router, not behind its back. A
+    // pushState leaves Next's own state (and the Back button) disagreeing with
+    // the address bar: Back returned to the previous query without re-running
+    // the search, and a reload lost it. `replace` keeps the history clean - a
+    // search is a refinement of the same page, not a new one - and `scroll:
+    // false` keeps the results where the visitor was reading them.
+    router.replace(`/${locale}/search?q=${encodeURIComponent(localQuery)}`, { scroll: false });
     setCurrentQuery(localQuery);
     doSearch(localQuery);
   };
@@ -209,7 +222,7 @@ function SearchContent() {
   ];
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div dir={ar ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Search header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: 'clamp(2.5rem,5vw,4rem) clamp(1.5rem,7vw,5rem)' }}>
@@ -225,6 +238,7 @@ function SearchContent() {
               value={localQuery}
               onChange={e => setLocalQuery(e.target.value)}
               placeholder={sr.placeholder}
+              aria-label={A11Y[locale]?.searchInput ?? A11Y.en.searchInput}
               style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text)' }}
             />
             {localQuery && (
@@ -333,7 +347,7 @@ function SearchContent() {
 export default function SearchPage() {
   return (
     <Suspense fallback={
-      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
         <div style={{ width: '36px', height: '36px', border: '1px solid var(--vg-gold-border)', borderTop: '1px solid var(--vg-gold)', borderRadius: '50%', animation: 'spin 0.9s linear infinite' }} />
         <style>{'@keyframes spin{to{transform:rotate(360deg)}}'}</style>
       </div>

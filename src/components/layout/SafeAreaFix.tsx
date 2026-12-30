@@ -7,6 +7,8 @@
 //
 // Tuning without a redeploy: open any page once with ?safeb=<px> (e.g. ?safeb=64).
 // The value is remembered on that device. ?safeb=0 switches the fallback off.
+// ?safeb=reset forgets the stored value entirely (FE-32): before it, a device
+// that had once been tuned kept that value for good with no visible way back.
 import { useEffect } from 'react';
 
 const DEFAULT_PX = 48; // height of the standard 3-button Android navigation bar
@@ -29,7 +31,18 @@ export default function SafeAreaFix() {
 
     try {
       const q = new URLSearchParams(window.location.search).get('safeb');
-      if (valid(q)) { localStorage.setItem('va_safe_b', String(Math.min(120, Number(q)))); }
+      if (q === 'reset') {
+        // One console line, so whoever asked for the reset can see it happened.
+        const previous = localStorage.getItem('va_safe_b');
+        localStorage.removeItem('va_safe_b');
+        console.info(
+          previous === null
+            ? '[safe-area] reset: nothing was stored'
+            : `[safe-area] reset: cleared va_safe_b (was ${previous}px)`
+        );
+      } else if (valid(q)) {
+        localStorage.setItem('va_safe_b', String(Math.min(120, Number(q))));
+      }
       const saved = localStorage.getItem('va_safe_b');
       if (valid(saved)) { apply(Math.min(120, Number(saved))); return; }
     } catch { /* storage blocked: fall through to auto-detect */ }

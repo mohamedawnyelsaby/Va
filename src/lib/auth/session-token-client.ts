@@ -3,10 +3,13 @@
 // Browser side of the header session (see src/lib/auth/session-token.ts).
 //
 // Two jobs:
-//  1) Hold the token. It starts in memory only: a browser that keeps the
-//     NextAuth cookie needs no JS-readable credential at all, so the token is
-//     written to localStorage only after the server confirms the cookie was
-//     not kept (via: 'bearer' on /api/auth/session).
+//  1) Hold the token, in memory and nowhere else (AUTH-2). A browser that keeps
+//     the NextAuth cookie needs no JS-readable credential at all, and one that
+//     does not keep it still gets no stored copy: anything in localStorage is
+//     readable by any script that runs on this origin, which is exactly what an
+//     injected script is looking for. The cost is that a bearer session does
+//     not survive a reload - the person signs in again - and that trade is
+//     deliberate.
 //  2) Attach it to our own requests. Rather than editing every fetch() in the
 //     app - and missing one - a single wrapper adds the header to same-origin
 //     requests that can carry a session: /api/* and page/RSC navigations. That
@@ -17,7 +20,6 @@
 // The wrapper is installed on import (browser only) so it is in place before
 // any component effect runs.
 
-const STORAGE_KEY = 'va.session-token';
 const RENEWED_HEADER = 'x-session-token';
 
 let memoryToken: string | null = null;
@@ -28,78 +30,49 @@ export function getSessionToken(): string | null {
   return memoryToken;
 }
 
-/** Hold a token in memory. `persist` also writes it to localStorage. */
+/**
+ * Hold a token in memory for this page life.
+ *
+ * `options.persist` is accepted and ignored: the token is never written to
+ * storage (AUTH-2). The parameter stays so every call site keeps its shape.
+ */
 export function setSessionToken(token: string | null, options: { persist?: boolean } = {}): void {
+  void options;
   memoryToken = token || null;
-  try {
-    if (!memoryToken) {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } else if (options.persist) {
-      window.localStorage.setItem(STORAGE_KEY, memoryToken);
-    }
-  } catch {
-    // Private mode / storage disabled: the in-memory token still works for
-    // this page, the user just signs in again after a reload.
-  }
 }
 
 /**
- * Write the in-memory token to localStorage. Called once the server has told
- * us the cookie was not kept, so only a browser that needs it keeps one.
+ * Was: write the in-memory token to localStorage. Now a no-op that reports
+ * whether this page still holds a token, kept so the sign-in flow that calls
+ * it does not change shape.
  */
 export function persistSessionToken(): boolean {
-  if (!memoryToken) {return false;}
-  try {
-    window.localStorage.setItem(STORAGE_KEY, memoryToken);
-    return true;
-  } catch {
-    return false;
-  }
+  return memoryToken !== null;
 }
 
-/** Load a token left by an earlier visit. Returns it, or null. */
+/**
+ * Was: load a token left by an earlier visit. Nothing is left behind any more,
+ * so this reports the in-memory token, which is null on a fresh page.
+ */
 export function loadSessionToken(): string | null {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored) {memoryToken = stored;}
-  } catch {
-    // Ignore: nothing stored that we can read.
-  }
   return memoryToken;
 }
 
 /**
- * Drop this tab's copy of the token, leaving localStorage alone.
+ * Drop this tab's copy of the token.
  *
- * The stored token is shared by every tab of this origin, so it is not this
- * tab's to delete just because this tab no longer needs it: a cookie sign-in
- * that succeeded here, or a sign-in attempt that failed here, says nothing
- * about the session a bearer tab is holding. Use clearSessionToken() when the
- * token itself is being ended.
+ * Kept separate from clearSessionToken() because the two have different call
+ * sites (a cookie sign-in that succeeded in this tab, or a sign-in attempt that
+ * failed here, says nothing about the session another tab is holding), even
+ * though both now only touch memory.
  */
 export function forgetSessionToken(): void {
   memoryToken = null;
 }
 
-/**
- * Drop the token everywhere: an explicit sign-out, or a session the server has
- * told us is invalid. This is the only path that removes the stored key.
- */
+/** Drop the token: an explicit sign-out, or a session the server says is invalid. */
 export function clearSessionToken(): void {
   memoryToken = null;
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Nothing to clear.
-  }
-}
-
-function wasPersisted(): boolean {
-  try {
-    return Boolean(window.localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return false;
-  }
 }
 
 function isApiRequestOnThisOrigin(input: RequestInfo | URL): boolean {
@@ -129,15 +102,7 @@ function isApiRequestOnThisOrigin(input: RequestInfo | URL): boolean {
 function adoptRenewedToken(response: Response): void {
   const renewed = response?.headers?.get(RENEWED_HEADER);
   if (!renewed) {return;}
-  const keep = wasPersisted();
   memoryToken = renewed;
-  if (keep) {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, renewed);
-    } catch {
-      // Keep it in memory for this page.
-    }
-  }
 }
 
 /**
@@ -179,6 +144,5 @@ export function installSessionTokenFetch(): void {
 }
 
 if (typeof window !== 'undefined') {
-  loadSessionToken();
   installSessionTokenFetch();
 }

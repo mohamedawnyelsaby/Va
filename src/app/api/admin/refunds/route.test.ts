@@ -18,7 +18,9 @@ const m = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   userUpdate: vi.fn(),
   auditCreate: vi.fn(),
+  executeRaw: vi.fn(),
   bookingUpdateMany: vi.fn(),
+  paymentFindMany: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -36,8 +38,12 @@ vi.mock('@/lib/db', () => {
     paymentEvent: { create: m.eventCreate },
     booking: { updateMany: m.bookingUpdateMany },
     user: { findUnique: m.userFindUnique, update: m.userUpdate },
+    // markRefunded reverses the cashback with one atomic merge (PAY-15).
+    $executeRaw: m.executeRaw,
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       booking: { findUnique: m.bookingFindUnique, updateMany: m.bookingUpdateMany },
@@ -46,6 +52,7 @@ vi.mock('@/lib/db', () => {
         findUnique: m.paymentFindUnique,
         updateMany: m.paymentUpdateMany,
         create: m.paymentCreate,
+        findMany: m.paymentFindMany,
       },
       paymentEvent: { create: m.eventCreate },
       user: { findUnique: m.userFindUnique, update: m.userUpdate },
@@ -63,9 +70,10 @@ vi.mock('@/lib/pi-network/a2u', async () => {
   return { sendA2UPayment: vi.fn(), A2UPostSubmitError };
 });
 
-import type { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
+import { Prisma } from '@prisma/client';
 
-import { POST } from '@/app/api/admin/refunds/route';
+import { GET, POST } from '@/app/api/admin/refunds/route';
 
 const post = (body: unknown) =>
   POST(
@@ -141,11 +149,10 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
     expect(audit.entityId).toBe('p1');
     expect(audit.action).toMatch(/refund/i);
 
-    // The 2% cashback credited on payment is reversed, as on the user path,
-    // so an admin refund cannot leave the user with cashback on refunded money.
-    expect(m.userUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ piBalance: { decrement: 0.2 } }) })
-    );
+    // The cashback is NOT reversed here. It is reversed when the refund is
+    // actually recorded, in markRefunded, exactly as on the user path (PAY-15);
+    // refund.reversal.test.ts asserts the deduction there.
+    expect(m.userUpdate).not.toHaveBeenCalled();
 
     // No second payment row: one active payment per booking is untouched.
     expect(m.paymentCreate).not.toHaveBeenCalled();
@@ -162,6 +169,8 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
       action: 'refund_manual',
       bookingId: 'b1',
       txid: 'refund-tx-123456',
+      // PAY-3: the amount is required and must match the payment.
+      amount: 10,
       reason: 'Stay already begun, guest asked for the money back',
     });
     expect(res.status).toBe(200);
@@ -209,5 +218,71 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
     const res = await post({ action: 'request', bookingId: 'b1', reason: 'anything' });
     expect(res.status).toBe(403);
     expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/admin/refunds — an admin request does not take the cashback', () => {
+  it('leaves the balance alone and writes no cashbackReversed', async () => {
+    // The admin entrance had the same defect as the user one: the reversal ran
+    // at request time, for a refund that may never be sent (PAY-15).
+    m.bookingFindUnique.mockResolvedValue({
+      id: 'b1',
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      startDate: new Date('2026-12-01T00:00:00Z'),
+      endDate: new Date('2026-12-03T00:00:00Z'),
+      itemName: 'Hotel',
+      bookingCode: 'C1',
+      totalPrice: 10,
+      currency: 'USD',
+      userId: 'u1',
+      hotelId: 'h1',
+      rooms: 1,
+      roomType: 'Deluxe',
+      user: { id: 'u1', email: 'a@b.c', name: 'A' },
+      payments: [{ id: 'p1', status: 'completed', amount: 10, currency: 'USD', piTxid: 'tx1', refundRequestedAt: null }],
+    });
+
+    const res = await post({ action: 'request', bookingId: 'b1', reason: 'Guest asked by email' });
+
+    expect(res.status).toBe(200);
+    expect(m.userUpdate).not.toHaveBeenCalled();
+    const marked = m.paymentUpdateMany.mock.calls.some(
+      (c) => (c[0] as { data?: { metadata?: Record<string, unknown> } }).data?.metadata?.cashbackReversed !== undefined
+    );
+    expect(marked).toBe(false);
+  });
+});
+
+describe('GET /api/admin/refunds — the review state', () => {
+  const get = (state: string) =>
+    GET(new NextRequest(`http://localhost/api/admin/refunds?state=${state}`));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.requireAdmin.mockResolvedValue({ userId: 'admin1' });
+  });
+
+  it('state=review lists the payments a human must look at', async () => {
+    // One row with a marker, one whose metadata is null: the second must not
+    // make the query or the route throw.
+    m.paymentFindMany.mockResolvedValue([
+      { id: 'p1', metadata: { needsReview: { reason: 'amount mismatch' } } },
+      { id: 'p2', metadata: null },
+    ]);
+
+    const res = await get('review');
+
+    expect(res.status).toBe(200);
+    const where = m.paymentFindMany.mock.calls[0][0].where;
+    expect(where.metadata.path).toEqual(['needsReview']);
+    expect(where.metadata.not).toEqual(Prisma.DbNull);
+    expect((await res.json()).count).toBe(2);
+  });
+
+  it('still answers 400 for a state it does not know', async () => {
+    const res = await get('nonsense');
+    expect(res.status).toBe(400);
+    expect(m.paymentFindMany).not.toHaveBeenCalled();
   });
 });
