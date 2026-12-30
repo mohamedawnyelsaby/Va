@@ -62,6 +62,32 @@ const PUBLIC_ROUTES = [
   '/search',
 ] as const;
 
+/**
+ * Read the computed font of the first match, looked up at read time.
+ *
+ * Not through a locator handle: after hydration React replaces the node the
+ * server rendered, and getComputedStyle on a node that is no longer in the
+ * document returns the empty string for every property. Number('') is 0, so a
+ * stale node makes a weight assertion read 0 and PASS while proving nothing.
+ * FE-27 flipped on exactly that in run 52851787481: the weight case passed and
+ * the font-family case, which cannot be vacuous, failed with "".
+ */
+async function computedFont(page: Page, selector: string) {
+  await page.waitForFunction(
+    (sel) => {
+      const element = document.querySelector(sel);
+      return Boolean(element && element.isConnected) && document.fonts.status === 'loaded';
+    },
+    selector
+  );
+  return page.evaluate((sel) => {
+    const element = document.querySelector(sel);
+    if (!element) {throw new Error(`no ${sel} on the page`);}
+    const computed = window.getComputedStyle(element);
+    return { weight: computed.fontWeight, family: computed.fontFamily, connected: element.isConnected };
+  }, selector);
+}
+
 async function open(page: Page, path: string, theme?: 'light' | 'dark') {
   await stubPiSdk(page);
   if (theme) {
@@ -183,12 +209,12 @@ test.describe('at 390x844', () => {
     page,
   }) => {
     await open(page, '/ar');
-    const heading = page.locator('h1').first();
-    await expect(heading).toBeVisible();
-    const style = await heading.evaluate((element) => {
-      const computed = window.getComputedStyle(element);
-      return { weight: computed.fontWeight, family: computed.fontFamily };
-    });
+    const style = await computedFont(page, 'h1');
+    // An empty or detached read proves nothing, so it fails here rather than
+    // reading as a weight of 0 and passing.
+    expect(style.connected, 'the h1 the measurement read is no longer in the document').toBe(true);
+    expect(style.family, 'the h1 on /ar has no computed font-family').not.toBe('');
+    expect(style.weight, `h1 weight on /ar is "${style.weight}"`).toMatch(/^\d+$/);
     // Cairo ships 300 to 600. 700 and above is synthesised: uneven joins.
     expect(Number(style.weight), `h1 weight on /ar is ${style.weight}`).toBeLessThanOrEqual(600);
     expect(style.family.toLowerCase()).toContain('cairo');
