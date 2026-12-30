@@ -107,6 +107,21 @@ async function computedFont(page: Page, selector: string) {
   }, selector);
 }
 
+/**
+ * Axe answers "no violations" for a page that rendered nothing, so an empty page
+ * is a vacuous pass: the scan is green because there was nothing to scan. These
+ * two preconditions are what makes an axe case mean something - the page drew a
+ * body worth scanning, and axe itself ran rules and reported passing ones.
+ */
+async function assertDrawn(page: Page, where: string) {
+  const drawn = await page.evaluate(() => document.querySelectorAll('body *').length);
+  expect(drawn, `${where} drew ${drawn} elements: nothing was scanned`).toBeGreaterThan(150);
+}
+
+function assertAxeRan(passes: number, where: string) {
+  expect(passes, `axe reported no passing rule on ${where}: the scan measured nothing`).toBeGreaterThan(0);
+}
+
 async function open(page: Page, path: string, theme?: 'light' | 'dark') {
   await stubPiSdk(page);
   if (theme) {
@@ -392,7 +407,9 @@ test.describe('theme and accessibility', () => {
       );
       expect(applied, 'the stored theme should be applied before the page renders').toBe(theme);
 
+      await assertDrawn(page, `/en in ${theme} mode`);
       const results = await new AxeBuilder({ page }).analyze();
+      assertAxeRan(results.passes.length, `/en in ${theme} mode`);
       const blocking = results.violations
         .filter((v) => v.impact === 'critical' || v.impact === 'serious')
         .flatMap((v) =>
@@ -419,7 +436,15 @@ test.describe('theme and accessibility', () => {
       // Signed out, these redirect to sign-in and the measurement would be of the
       // wrong page. Assert the page is the one asked for.
       expect(page.url(), `${route} redirected to ${page.url()}`).toContain(route);
+      await assertDrawn(page, route);
+      const heading = page.locator('h1').first();
+      await expect(heading, `${route} drew no heading`).toBeVisible();
+      expect(
+        (await heading.innerText()).trim().length,
+        `${route} drew an empty heading`
+      ).toBeGreaterThan(0);
       const results = await new AxeBuilder({ page }).analyze();
+      assertAxeRan(results.passes.length, route);
       for (const violation of results.violations) {
         if (violation.impact !== 'critical' && violation.impact !== 'serious') {continue;}
         for (const node of violation.nodes) {
@@ -438,7 +463,9 @@ test.describe('theme and accessibility', () => {
     // this seed, so the id comes from the seed itself.
     const id = seed().hotelId;
     await open(page, `/ar/hotels/${id}`);
+    await assertDrawn(page, `/ar/hotels/${id}`);
     const results = await new AxeBuilder({ page }).analyze();
+    assertAxeRan(results.passes.length, `/ar/hotels/${id}`);
     const blocking = results.violations
       .filter((v) => v.impact === 'critical' || v.impact === 'serious')
       .flatMap((v) =>
