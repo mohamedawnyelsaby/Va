@@ -158,8 +158,11 @@ export async function GET(request: NextRequest) {
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
+        // The public list shows who wrote a review, not which account wrote it:
+        // a user id is an identifier an attacker can carry to other endpoints
+        // (SEC-L4).
         include: {
-          user: { select: { id: true, name: true, image: true } },
+          user: { select: { name: true, image: true } },
         },
       }),
       prisma.review.count({ where: { itemId, itemType } }),
