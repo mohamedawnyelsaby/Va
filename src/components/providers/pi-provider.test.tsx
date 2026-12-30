@@ -10,7 +10,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from '../../../tests/render';
 import { PiProvider, usePi } from './pi-provider';
-import { setSessionToken } from '@/lib/auth/session-token-client';
+import { getSessionToken, setSessionToken } from '@/lib/auth/session-token-client';
 
 const PI_SDK_SRC = 'https://sdk.minepi.com/pi-sdk.js';
 
@@ -149,10 +149,11 @@ describe('PiProvider survives a slow SDK load', () => {
 });
 
 describe('a failed sign-in attempt', () => {
-  it('leaves the stored session token alone, so a cookie-less tab keeps its session', async () => {
-    // The defect: every failed attempt ran the full session clear, which
-    // removed the shared localStorage token - the only credential a tab
-    // whose browser blocked the NextAuth cookie has.
+  it("leaves this tab's token alone, so a failed attempt does not end a live session", async () => {
+    // The defect: every failed attempt ran the full session clear, which ended
+    // the session a tab was already holding. AUTH-2 removed the stored copy, so
+    // the credential is the in-memory token and the assertion is that a failed
+    // attempt leaves it, and writes nothing to storage.
     const sdk = fakeSdk();
     sdk.authenticate = vi.fn().mockRejectedValue(new Error('user cancelled'));
     setWindowPi(sdk);
@@ -161,7 +162,7 @@ describe('a failed sign-in attempt', () => {
     const mounted = await mount(<PiProvider><AuthProbe /></PiProvider>);
     try {
       await waitFor(() => mounted.text().includes('available'), 2000, 'the SDK to be initialised');
-      setSessionToken('stored-token', { persist: true });
+      setSessionToken('stored-token');
 
       await act(async () => {
         mounted.container.querySelector('button')!.click();
@@ -169,7 +170,8 @@ describe('a failed sign-in attempt', () => {
       await waitFor(() => sdk.authenticate.mock.calls.length === 1, 2000, 'the attempt to run');
       await act(async () => { await sleep(50); });
 
-      expect(window.localStorage.getItem('va.session-token')).toBe('stored-token');
+      expect(getSessionToken()).toBe('stored-token');
+      expect(window.localStorage.getItem('va.session-token')).toBeNull();
     } finally {
       mounted.unmount();
     }

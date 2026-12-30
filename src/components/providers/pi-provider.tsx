@@ -301,8 +301,14 @@ export function PiProvider({ children }: { children: ReactNode }) {
    * the session another tab is holding, and deleting the shared key would sign
    * that tab out with no credential to fall back on.
    */
-  const clearSession = useCallback((options: { forgetStoredToken?: boolean } = {}) => {
-    if (options.forgetStoredToken) {
+  const clearSession = useCallback(
+    (options: { forgetStoredToken?: boolean; keepToken?: boolean } = {}) => {
+    if (options.keepToken) {
+      // Nothing happens to the session token. A failed sign-in attempt says
+      // nothing about the session this tab already holds, and since AUTH-2 the
+      // in-memory token is the whole credential - dropping it here would end a
+      // live session because someone cancelled a Pi prompt.
+    } else if (options.forgetStoredToken) {
       clearSessionToken();
     } else {
       forgetSessionToken();
@@ -315,7 +321,9 @@ export function PiProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       logger.error('❌ Session clear failed:', error);
     }
-  }, []);
+    },
+    []
+  );
 
   const saveSession = useCallback((userData: PiUser) => {
     try {
@@ -703,7 +711,8 @@ export function PiProvider({ children }: { children: ReactNode }) {
 
     } catch (error) {
       logger.error('❌ Authentication failed:', error);
-      clearSession();
+      // The session this tab holds is not what failed.
+      clearSession({ keepToken: true });
       throw error instanceof PiSignInError ? error : new PiSignInError(sdkAuthFailure(error));
     }
   }, [sdkStatus, saveSession, clearSession, handleIncompletePayment]);

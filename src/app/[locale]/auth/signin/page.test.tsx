@@ -33,7 +33,7 @@ vi.mock('@/lib/auth/session-refresh', () => ({
 vi.mock('@/components/providers/pi-provider', () => ({ usePi: mocks.usePi }));
 
 import SignInPage from './page';
-import { clearSessionToken, setSessionToken } from '@/lib/auth/session-token-client';
+import { clearSessionToken, getSessionToken, setSessionToken } from '@/lib/auth/session-token-client';
 
 let page: Mounted | null = null;
 
@@ -116,8 +116,10 @@ describe('sign-in when the browser refuses the session cookie', () => {
 
     await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/en/dashboard'));
 
-    // The token survives a reload in this browser: it is the only session it has.
-    expect(window.localStorage.getItem('va.session-token')).toBe('signed-session-token');
+    // AUTH-2: the token is held for this page and written nowhere, so a reload
+    // needs the cookie; if the browser refuses it, the person signs in again.
+    expect(getSessionToken()).toBe('signed-session-token');
+    expect(window.localStorage.getItem('va.session-token')).toBeNull();
     expect(page.container.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -134,17 +136,19 @@ describe('sign-in when the browser refuses the session cookie', () => {
     signInButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/en/dashboard'));
+    expect(getSessionToken()).toBeNull();
     expect(window.localStorage.getItem('va.session-token')).toBeNull();
   });
 
-  it('leaves the stored token alone when the cookie was kept', async () => {
-    // The defect: this branch cleared the shared localStorage key, so a cookie
-    // sign-in in one tab deleted the only credential a bearer tab had. The
-    // stored token is not this tab's to delete: it never needed one.
+  it('writes no token to storage when the cookie was kept', async () => {
+    // The defect this replaces: this branch cleared a shared localStorage key,
+    // so a cookie sign-in in one tab deleted the only credential a bearer tab
+    // had. AUTH-2 removed the storage entirely, so there is nothing to leave
+    // alone - the assertion is that neither branch writes one.
     const { signIn } = await import('next-auth/react');
     vi.mocked(signIn).mockResolvedValue({ ok: true, error: undefined, status: 200, url: null } as never);
     mocks.usePi.mockReturnValue(piState({ authenticate: vi.fn().mockResolvedValue(piUser) }));
-    setSessionToken('token-from-another-tab', { persist: true });
+    setSessionToken('token-from-another-tab');
     respondTo({ user: { id: 'u1' } });
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign, search: '' });
@@ -153,7 +157,8 @@ describe('sign-in when the browser refuses the session cookie', () => {
     signInButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/en/dashboard'));
-    expect(window.localStorage.getItem('va.session-token')).toBe('token-from-another-tab');
+    expect(window.localStorage.getItem('va.session-token')).toBeNull();
+    expect(getSessionToken()).toBeNull();
   });
 
   it('still reports a failure when no session exists at all', async () => {
@@ -234,8 +239,9 @@ describe('session state after a bearer sign-in', () => {
 
     await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/en/dashboard'));
     expect(order).toEqual(['getSession', 'refresh', 'replace']);
-    // The credential stays: it is the only session this browser has.
-    expect(window.localStorage.getItem('va.session-token')).toBe('signed-session-token');
+    // The credential stays for this page life, and nowhere else.
+    expect(getSessionToken()).toBe('signed-session-token');
+    expect(window.localStorage.getItem('va.session-token')).toBeNull();
   });
 
   it('stays on the page and says so when the server does not accept the new token', async () => {
