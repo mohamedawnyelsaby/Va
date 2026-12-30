@@ -29,7 +29,7 @@ export function Breadcrumb({ locale, items }: BreadcrumbProps) {
 
       {items.map((item, i) => (
         <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <ChevronRight size={10} color="var(--vg-text-3)" />
+          <ChevronRight size={10} color="var(--vg-text-3)" className="vg-arrow" />
           {item.href ? (
             <Link href={item.href} style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-text-3)', textDecoration: 'none', transition: 'color 0.2s' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'var(--vg-gold)')}

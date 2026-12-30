@@ -332,7 +332,7 @@ export default function HotelDetailPage() {
     </div>
   );}
   if (!hotel) {return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', color: 'var(--vg-text-3)', marginBottom: '1rem' }}>{c.notFoundTitle}</div>
         <Link href={`/${locale}/hotels`} className="vg-btn-outline" style={{ textDecoration: 'none' }}>← {c.backToHotels}</Link>
@@ -350,7 +350,7 @@ export default function HotelDetailPage() {
   const onMediaGold  = hasPhotos ? '#F5C84C' : 'var(--vg-gold)';
 
   return (
-    <div className="hotel-detail-page" style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div className="hotel-detail-page" style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {lightbox.open && (
         <ImageLightbox images={images} initialIndex={lightbox.index} alt={hotel.name} locale={locale} onClose={lightbox.close} />
@@ -542,7 +542,7 @@ export default function HotelDetailPage() {
 
               <div style={{ marginBottom: '1.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--vg-border)' }}>
                 <span className="vg-stat-num" style={{ fontSize: '2rem' }}>{formatCurrency(pricePerNight, hotel.currency)}</span>
-                <span style={{ ...monoLabel, marginLeft: '0.5rem', color: 'var(--vg-text-3)' }}>/ NIGHT</span>
+                <span style={{ ...monoLabel, marginInlineStart: '0.5rem', color: 'var(--vg-text-3)' }}>/ NIGHT</span>
               </div>
 
               {/* Check-in */}

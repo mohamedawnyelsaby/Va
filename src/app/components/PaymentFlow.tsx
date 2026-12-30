@@ -167,7 +167,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
         ].filter((r): r is { label: string; value: string } => Boolean(r)).map((row) => (
           <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--vg-border)' }}>
             <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-3)' }}>{row.label}</span>
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', maxWidth: '55%', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.value}</span>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: VG.font.small, color: 'var(--vg-text-2)', maxWidth: '55%', textAlign: 'end', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.value}</span>
           </div>
         ))}
 

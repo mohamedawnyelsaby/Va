@@ -73,7 +73,7 @@ function PaginationBar({
         disabled={currentPage === 1}
         style={{ ...btnStyle(false), width: 'auto', padding: '0 0.9rem', opacity: currentPage === 1 ? 0.4 : 1 }}
       >
-        <ChevronLeft size={14} />
+        <ChevronLeft size={14} className="vg-arrow" />
       </button>
 
       {pages.map((p, i) =>
@@ -87,7 +87,7 @@ function PaginationBar({
         disabled={currentPage === totalPages}
         style={{ ...btnStyle(false), width: 'auto', padding: '0 0.9rem', opacity: currentPage === totalPages ? 0.4 : 1 }}
       >
-        <ChevronRight size={14} />
+        <ChevronRight size={14} className="vg-arrow" />
       </button>
     </div>
   );
@@ -191,7 +191,7 @@ export default function BookingsPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{
@@ -281,7 +281,7 @@ export default function BookingsPage() {
                         </span>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ textAlign: 'end', flexShrink: 0 }}>
                       <div className="vg-stat-num" style={{ fontSize: '1.1rem' }}>{formatCurrency(b.totalPrice, b.currency)}</div>
                       {b.itemType && (
                         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: VG.tracking.tight, textTransform: 'uppercase', color: 'var(--vg-text-3)', marginTop: '0.2rem' }}>

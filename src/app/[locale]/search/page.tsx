@@ -104,7 +104,7 @@ function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: 
           </div>
         )}
       </div>
-      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+      <div style={{ textAlign: 'end', flexShrink: 0 }}>
         {item.pricePerNight && (
           <div>
             <div className="vg-stat-num" style={{ fontSize: '0.9rem' }}>{formatCurrency(item.pricePerNight, item.currency)}</div>
@@ -222,7 +222,7 @@ function SearchContent() {
   ];
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div dir={ar ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Search header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: 'clamp(2.5rem,5vw,4rem) clamp(1.5rem,7vw,5rem)' }}>
@@ -347,7 +347,7 @@ function SearchContent() {
 export default function SearchPage() {
   return (
     <Suspense fallback={
-      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
         <div style={{ width: '36px', height: '36px', border: '1px solid var(--vg-gold-border)', borderTop: '1px solid var(--vg-gold)', borderRadius: '50%', animation: 'spin 0.9s linear infinite' }} />
         <style>{'@keyframes spin{to{transform:rotate(360deg)}}'}</style>
       </div>
