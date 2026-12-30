@@ -4,6 +4,26 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { SUPPORT_EMAIL } from '@/lib/contact';
+import { headers } from 'next/headers';
+import { baseUrlFrom } from '@/lib/seo/base-url';
+
+/**
+ * The canonical base for a link inside an email (beyond the prescription, found
+ * while doing PI-6). Both email buttons hardcoded `https://va-pied.vercel.app`,
+ * the testnet deployment, so a real person's email pointed them at the other
+ * network. It reads the same helper the site's own canonical URLs use.
+ *
+ * Returns null when there is neither a configured URL nor a request host, and
+ * the templates then leave the button out: an email with no link is better than
+ * one that sends someone to a host this deployment does not serve.
+ */
+async function emailBaseUrl(): Promise<string | null> {
+  try {
+    return baseUrlFrom(await headers());
+  } catch {
+    return null;
+  }
+}
 
 /** Escapes text before it is placed inside an HTML email (names, hotel names, ids are user-controlled). */
 function escapeHtml(value: unknown): string {
@@ -104,6 +124,7 @@ async function sendEmail(
 export async function sendBookingConfirmation(
   to: string, bookingId: string, hotelName: string, userName: string, checkIn: string, checkOut: string, amount: number
 ): Promise<void> {
+  const base = await emailBaseUrl();
   const html = baseTemplate(`
     <h2>Pi Payment Received</h2>
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
@@ -115,9 +136,9 @@ export async function sendBookingConfirmation(
       <p><strong>Amount:</strong> π ${amount}</p>
       <p><strong>Booking ID:</strong> ${escapeHtml(bookingId)}</p>
     </div>
-    <p style="text-align:center">
-      <a href="https://va-pied.vercel.app/en/dashboard" class="btn">View My Bookings</a>
-    </p>
+    ${base ? `<p style="text-align:center">
+      <a href="${base}/en/dashboard" class="btn">View My Bookings</a>
+    </p>` : ''}
     <p>Thank you for choosing Va Travel! 🌍</p>
   `);
   await sendEmail(to, 'Pi Payment Received — Va Travel', html, 'booking_confirmation');
@@ -139,6 +160,7 @@ export async function sendPaymentConfirmation(
 }
 
 export async function sendWelcomeEmail(to: string, userName: string): Promise<void> {
+  const base = await emailBaseUrl();
   const html = baseTemplate(`
     <h2>Welcome to Va Travel! 🌍</h2>
     <p>Dear <strong>${escapeHtml(userName)}</strong>,</p>
@@ -147,9 +169,9 @@ export async function sendWelcomeEmail(to: string, userName: string): Promise<vo
       <p>Explore destinations and get trip-planning ideas from the AI assistant.</p>
       <p>Hotel reservations and payments are not currently available.</p>
     </div>
-    <p style="text-align:center">
-      <a href="https://va-pied.vercel.app" class="btn">Start Exploring 🚀</a>
-    </p>
+    ${base ? `<p style="text-align:center">
+      <a href="${base}" class="btn">Start Exploring 🚀</a>
+    </p>` : ''}
   `);
   await sendEmail(to, '🌍 Welcome to Va Travel!', html, 'welcome');
 }
