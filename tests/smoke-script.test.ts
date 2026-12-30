@@ -14,10 +14,15 @@ const DEFAULT_TITLE = 'Va Travel — Beyond Every Horizon';
 let server: Server;
 let base = '';
 let mode: 'good' | 'stale' | 'dead-sitemap' | 'sitemap-500' = 'good';
+/** What the script actually asked for. A run that exits 0 without fetching the
+ * sitemap and its URLs has checked nothing, so the "passes" case asserts this. */
+const asked = new Map<string, number>();
+const askedFor = (path: string) => asked.get(path) ?? 0;
 
 function start(): Promise<void> {
   server = createServer((req, res) => {
     const url = req.url ?? '/';
+    asked.set(url, (asked.get(url) ?? 0) + 1);
     if (url === '/api/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 'healthy' }));
@@ -84,8 +89,16 @@ afterAll(() => {
 describe('scripts/smoke.mjs', () => {
   it('passes against a deployment that is telling the truth about itself', async () => {
     mode = 'good';
+    asked.clear();
     const { code } = await runSmoke();
     expect(code).toBe(0);
+    // Exit 0 means nothing on its own: the script also exits 0 when it never
+    // gets as far as the sitemap. Assert it fetched the sitemap and both of the
+    // URLs in it, which is what "passes" is supposed to mean.
+    expect(askedFor('/api/health'), 'the health check never ran').toBeGreaterThan(0);
+    expect(askedFor('/sitemap.xml'), 'the sitemap was never fetched').toBeGreaterThan(0);
+    expect(askedFor('/en/about'), 'the first sitemap URL was never checked').toBeGreaterThan(0);
+    expect(askedFor('/en/missing'), 'the second sitemap URL was never checked').toBeGreaterThan(0);
   }, 30_000);
 
   it('fails on a stale title', async () => {
