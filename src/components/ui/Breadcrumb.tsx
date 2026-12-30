@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { VG } from '@/lib/tokens';
+import { t } from '@/lib/i18n/translations';
 
 interface BreadcrumbItem {
   label: string;
@@ -15,12 +16,15 @@ interface BreadcrumbProps {
 }
 
 export function Breadcrumb({ locale, items }: BreadcrumbProps) {
+  // FE-12: the nav label and the visible word were English on every page,
+  // including the Arabic ones. They come from the copy now.
+  const c = t(locale).breadcrumbNav;
   return (
-    <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+    <nav aria-label={c.breadcrumb} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
       <Link href={`/${locale}`} style={{ fontFamily: 'var(--font-space-mono)', fontSize: VG.font.micro, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--vg-text-3)', textDecoration: 'none', transition: 'color 0.2s' }}
         onMouseEnter={e => (e.currentTarget.style.color = 'var(--vg-gold)')}
         onMouseLeave={e => (e.currentTarget.style.color = 'var(--vg-text-3)')}>
-        Home
+        {c.home}
       </Link>
 
       {items.map((item, i) => (

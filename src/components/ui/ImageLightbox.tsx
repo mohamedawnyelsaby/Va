@@ -97,7 +97,7 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
               onClick={e => { e.stopPropagation(); setCurrent(i); }}
               style={{ width: '48px', height: '36px', position: 'relative', cursor: 'pointer', border: `1px solid ${i === current ? 'var(--vg-gold)' : 'rgba(242,238,230,0.2)'}`, overflow: 'hidden', flexShrink: 0, opacity: i === current ? 1 : 0.5, transition: 'opacity 0.2s, border-color 0.2s' }}
             >
-              <Image src={img} alt={`thumb ${i + 1}`} fill style={{ objectFit: 'cover' }} sizes="48px" />
+              <Image src={img} alt="" fill style={{ objectFit: 'cover' }} sizes="48px" />
             </div>
           ))}
         </div>

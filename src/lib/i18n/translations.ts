@@ -136,6 +136,12 @@ export interface CountForms {
  * aria-labels and the props it passes to the review components. Written out in
  * both languages the app serves.
  */
+/** The breadcrumb's own words (FE-12): a nav label and the visible "Home". */
+export interface NavCopy {
+  breadcrumb: string;
+  home: string;
+}
+
 export interface HotelDetailCopy {
   loading: string;
   notFoundTitle: string;
@@ -498,6 +504,9 @@ export interface Translations {
   // Hotel detail, payment flow, reviews and the review modal. Written in both
   // languages; the other six locales reuse the English block.
   hotelDetail: HotelDetailCopy;
+  // FE-12: the breadcrumb's own words. Named breadcrumbNav, not nav - `nav` is
+  // already the navigation labels (hotels, dashboard, ...).
+  breadcrumbNav: NavCopy;
   paymentFlow: PaymentFlowCopy;
   reviews: ReviewsCopy;
   reviewModal: ReviewModalCopy;
