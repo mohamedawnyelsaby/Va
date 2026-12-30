@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
   finalize: vi.fn(),
   sendCancellation: vi.fn(),
   stuckSince: vi.fn(),
-  tx: { payment: { updateMany: vi.fn() }, paymentEvent: { create: vi.fn() } },
+  tx: { payment: { updateMany: vi.fn(), findUnique: vi.fn() }, paymentEvent: { create: vi.fn() } },
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -59,6 +59,7 @@ beforeEach(() => {
     user: { email: 'guest@example.test', name: 'Guest' },
   });
   m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
+  m.tx.payment.findUnique.mockResolvedValue({ status: 'approved' });
   m.tx.paymentEvent.create.mockResolvedValue({});
   m.stuckSince.mockReturnValue(new Date(Date.now() - 2 * HOUR));
 });

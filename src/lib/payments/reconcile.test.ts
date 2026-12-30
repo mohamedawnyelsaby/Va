@@ -12,7 +12,9 @@ const m = vi.hoisted(() => ({
   getPayment: vi.fn(),
   finalize: vi.fn(),
   tx: {
-    payment: { updateMany: vi.fn() },
+    // transitionPayment reads the row before it writes it when more than one
+    // starting status is allowed (PAY-13), and the stale sweep now allows three.
+    payment: { updateMany: vi.fn(), findUnique: vi.fn() },
     paymentEvent: { create: vi.fn() },
   },
 }));
@@ -106,6 +108,7 @@ beforeEach(() => {
     user: { email: 'guest@example.test', name: 'Guest' },
   });
   m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
+  m.tx.payment.findUnique.mockResolvedValue({ status: 'approved' });
   m.tx.paymentEvent.create.mockResolvedValue({});
 });
 
@@ -170,13 +173,22 @@ describe('reconcilePiPayment — an approved payment with no transaction', () =>
     );
   });
 
-  it('does not cancel a payment our record never moved to approved, but flags it', async () => {
+  it('closes a payment our record never moved to approved too, when Pi approved it and no transaction exists', async () => {
+    // This used to flag and leave it open. That was the unsafe behaviour A4 (D3)
+    // changed: Pi approved the payment, so our own status lagging at pending is
+    // our write losing a race, not evidence that nothing happened. No transaction
+    // means Pi never saw money move, so it is closed like an approved stale row -
+    // otherwise it holds an open payment on Pi and a 'processing' booking forever.
     const result = await run(payment({ status: 'pending' }));
+    expect(result).toEqual({ resolved: 'cancelled_stale', paymentId: 'pay1' });
+    expect(m.cancelPayment).toHaveBeenCalledWith('pi_1');
+  });
+
+  it('still flags a payment whose local status is neither approved, pending nor created', async () => {
+    const result = await run(payment({ status: 'refund_requested' }));
     expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
     expect(m.cancelPayment).not.toHaveBeenCalled();
-    expect(flaggedReason()).toBe(
-      REVIEW_REASON.stillPending
-    );
+    expect(flaggedReason()).toBe(REVIEW_REASON.stillPending);
   });
 });
 
@@ -203,7 +215,9 @@ describe('flagPaymentForReview — metadata merge (PAY-14)', () => {
     m.paymentFindUnique.mockResolvedValue({
       metadata: { memo: 'keep me', needsReview: { reason: 'earlier', since: '2026-12-01T00:00:00.000Z' } },
     });
-    const result = await run(payment({ status: 'pending' }));
+    // A status the sweep only flags (not approved/pending/created): the point of
+    // this case is the metadata merge, not which branch reached it.
+    const result = await run(payment({ status: 'refund_requested' }));
     expect(result).toEqual({ resolved: 'pending_transaction', paymentId: 'pay1' });
 
     expect(m.paymentUpdate).not.toHaveBeenCalled();
