@@ -41,7 +41,9 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {/* Close */}
       <button
         onClick={onClose}
-        style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'none', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.5rem', display: 'flex', zIndex: 1 }}
+        // FE-32: logical sides, so the control mirrors in RTL instead of staying
+        // pinned to the physical right.
+        style={{ position: 'absolute', top: '1.5rem', insetInlineEnd: '1.5rem', background: 'none', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.5rem', display: 'flex', zIndex: 1 }}
       >
         <X size={18} />
       </button>
@@ -55,7 +57,7 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {images.length > 1 && (
         <button
           onClick={e => { e.stopPropagation(); prev(); }}
-          style={{ position: 'absolute', left: '1.5rem', background: 'rgba(3,2,10,0.7)', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.75rem', display: 'flex', zIndex: 1 }}
+          style={{ position: 'absolute', insetInlineStart: '1.5rem', background: 'rgba(3,2,10,0.7)', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.75rem', display: 'flex', zIndex: 1 }}
         >
           <ChevronLeft size={20} />
         </button>
@@ -80,7 +82,7 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {images.length > 1 && (
         <button
           onClick={e => { e.stopPropagation(); next(); }}
-          style={{ position: 'absolute', right: '1.5rem', background: 'rgba(3,2,10,0.7)', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.75rem', display: 'flex', zIndex: 1 }}
+          style={{ position: 'absolute', insetInlineEnd: '1.5rem', background: 'rgba(3,2,10,0.7)', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.75rem', display: 'flex', zIndex: 1 }}
         >
           <ChevronRight size={20} />
         </button>
