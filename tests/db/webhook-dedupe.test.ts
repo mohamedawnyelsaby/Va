@@ -94,10 +94,21 @@ describe('two concurrent deliveries of the same event process once', () => {
   }, 30_000);
 
   it('a delivery for a different payment is not blocked by the first one', async () => {
+    // The second payment needs a booking of its own: one active payment per
+    // booking is a unique index (Payment_one_active_per_booking), so a second
+    // payment on the same booking is a state the database now refuses to hold.
+    // What this case is about is the lock key, so the two payments stay on two
+    // bookings and only the payment identifiers differ.
+    const user = await prisma.user.findFirstOrThrow();
+    const secondBooking = await prisma.booking.create({
+      data: {
+        userId: user.id, itemId: 'h2', itemType: 'hotel', itemName: 'Hotel 2',
+        totalPrice: 1, currency: 'USD', startDate: new Date(), endDate: new Date(),
+      },
+    });
     await prisma.payment.create({
       data: {
-        bookingId: (await prisma.booking.findFirstOrThrow()).id,
-        userId: (await prisma.user.findFirstOrThrow()).id,
+        bookingId: secondBooking.id, userId: user.id,
         amount: 1, currency: 'USD', piPaymentId: 'pi_dedupe_2', status: 'approved', method: 'pi',
       },
     });
