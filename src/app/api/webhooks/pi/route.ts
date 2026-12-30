@@ -81,16 +81,47 @@ export async function POST(request: NextRequest) {
 
     logger.log(`[${requestId}] 📦 Event: ${event} payment=${payment.identifier}`);
 
-    // Duplicate delivery guard (finalizePayment is itself idempotent too).
-    const existingLog = await prisma.auditLog.findFirst({
-      where: {
-        action: 'pi_webhook_processed',
-        entityType: 'payment',
-        entityId: payment.identifier,
-        changes: { contains: `"event":"${event}"` },
-      },
-    });
-    if (existingLog) {
+    // Duplicate delivery guard. Pi can deliver the same event twice, and two
+    // instances can receive both deliveries at the same moment: a read-then-write
+    // lets both see nothing and both process, and a payment is credited twice.
+    // The check runs inside a transaction that first takes an advisory lock keyed
+    // on this payment and this event, so a second delivery of the same event waits
+    // for the first to finish. A delivery for a different payment uses a different
+    // key and is not blocked (DATA-16).
+    const claim = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${payment.identifier}:${event}`}))`;
+
+      const existingLog = await tx.auditLog.findFirst({
+        where: {
+          action: 'pi_webhook_processed',
+          entityType: 'payment',
+          entityId: payment.identifier,
+          changes: { contains: `"event":"${event}"` },
+        },
+      });
+      if (existingLog) {return 'duplicate' as const;}
+
+      // The claim is an insert, so the unique index proposed in
+      // docs/schema-proposal.md makes it atomic on its own once it exists. Until
+      // then the lock above is what serialises, and a killed delivery leaves the
+      // claim behind for a sweep to find.
+      try {
+        await tx.auditLog.create({
+          data: {
+            action: 'pi_webhook_claimed',
+            entityType: 'payment',
+            entityId: `${payment.identifier}:${event}`,
+            changes: JSON.stringify({ event }),
+          },
+        });
+      } catch (err) {
+        if ((err as { code?: unknown }).code === 'P2002') {return 'duplicate' as const;}
+        throw err;
+      }
+      return 'proceed' as const;
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
+
+    if (claim === 'duplicate') {
       return NextResponse.json({ success: true, message: 'Already processed', requestId });
     }
 
