@@ -24,6 +24,7 @@
     "db:deploy": "prisma migrate deploy && node scripts/sync-db.mjs",
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts",
+    "smoke": "node scripts/smoke.mjs",
     "start:test": "next start -p 3100",
     "test:e2e": "playwright test",
     "test:watch": "vitest"

@@ -8,6 +8,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # PI-13: the deploy itself is checked, not only the code. Vercel's Git
+  # integration fires deployment_status, and the daily run catches a host that
+  # went stale without a deploy.
+  deployment_status:
+  schedule:
+    - cron: '17 5 * * *'
 
 jobs:
   test:
@@ -147,3 +153,25 @@ jobs:
           PI_API_KEY: 'ci-build-placeholder'
           PI_SECRET_KEY: 'ci-build-placeholder'
           NEXT_PUBLIC_PI_APP_ID: 'ci-build-placeholder'
+
+  # PI-13: the smoke test runs against a real deployment, never against the code.
+  # It needs no credential - every URL it reads is public - and it skips cleanly
+  # when SMOKE_BASE_URL is not set, so a repository without the variable is not
+  # red for a check it cannot run.
+  smoke:
+    if: >-
+      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success') ||
+      github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - name: Smoke the deployment
+        run: |
+          if [ -z "${{ vars.SMOKE_BASE_URL }}" ]; then
+            echo "smoke skipped: SMOKE_BASE_URL is not set"
+            exit 0
+          fi
+          node scripts/smoke.mjs --base "${{ vars.SMOKE_BASE_URL }}"
