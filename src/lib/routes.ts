@@ -8,7 +8,7 @@
 // directory and fails the moment the two disagree.
 //
 // Keep it to directory names only. A segment whose folder holds no page.tsx of
-// its own (auth, dev, t) is still a real segment: its pages live one level down.
+// its own (auth, t) is still a real segment: its pages live one level down.
 
 export const PAGE_SEGMENTS: readonly string[] = [
   '404',
@@ -27,7 +27,6 @@ export const PAGE_SEGMENTS: readonly string[] = [
   'contact',
   'cookies',
   'dashboard',
-  'dev',
   'favorites',
   'help',
   'hotels',
