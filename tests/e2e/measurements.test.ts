@@ -1,0 +1,270 @@
+// tests/e2e/measurements.test.ts
+//
+// The measurements the treatment rows claimed but could not run, on the routes
+// they belong to, at 390x844 (a phone), in both locales. Each case names the row
+// it measures so a failure says which claim broke.
+//
+// What this file is not: it is not a replacement for the source-level tests those
+// rows already have. Those pin the declaration; these pin what a browser actually
+// does with it. Where a measurement cannot be made in a headless browser, the row
+// is listed as not automated in the report rather than asserted weakly here.
+import { test, expect, type Page } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { SUPPORTED_LOCALES } from '../../src/lib/i18n/locales';
+import { stubPiSdk } from './fixtures/pi-sdk';
+
+const PHONE = { width: 390, height: 844 };
+
+/** Routes that render without a session. Used for the header-clearance sweep. */
+const PUBLIC_ROUTES = [
+  '',
+  '/hotels',
+  '/cities',
+  '/attractions',
+  '/about',
+  '/contact',
+  '/blog',
+  '/careers',
+  '/help',
+  '/ai',
+  '/search',
+] as const;
+
+async function open(page: Page, path: string, theme?: 'light' | 'dark') {
+  await stubPiSdk(page);
+  if (theme) {
+    // The theme is a `data-theme` attribute written from localStorage by
+    // next-themes with enableSystem=false, so emulateMedia alone would not move
+    // it. Setting the stored key before the first paint is what a visitor who
+    // chose light mode has.
+    await page.addInitScript((value) => {
+      window.localStorage.setItem('va-travel-theme', value);
+    }, theme);
+  }
+  const response = await page.goto(path);
+  expect(response?.status(), `GET ${path} should answer 200`).toBe(200);
+}
+
+test.describe('at 390x844', () => {
+  test.use({ viewport: PHONE });
+
+  for (const locale of SUPPORTED_LOCALES) {
+    test(`FE-10: the header controls are at least 44x44 (${locale})`, async ({ page }) => {
+      await open(page, `/${locale}`);
+
+      // The controls FE-10 grew. Each must be a fingertip in the rendered page,
+      // not only in the stylesheet.
+      const selectors = ['.notif-btn', '.tgl', '.hdr .pill'];
+      for (const selector of selectors) {
+        const box = await page.locator(selector).first().boundingBox();
+        expect(box, `${selector} should be rendered on /${locale}`).not.toBeNull();
+        expect(box!.width, `${selector} width on /${locale}`).toBeGreaterThanOrEqual(44);
+        expect(box!.height, `${selector} height on /${locale}`).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test(`FE-19: the first heading clears the fixed header on every public route (${locale})`, async ({
+      page,
+    }) => {
+      const failures: string[] = [];
+      for (const route of PUBLIC_ROUTES) {
+        await open(page, `/${locale}${route}`);
+        const header = page.locator('header.hdr').first();
+        await expect(header).toBeVisible();
+        const headerBox = await header.boundingBox();
+        const heading = page.locator('h1').first();
+        const count = await heading.count();
+        if (count === 0) {
+          failures.push(`${route || '/'}: no h1 to measure`);
+          continue;
+        }
+        const headingBox = await heading.boundingBox();
+        if (!headerBox || !headingBox) {
+          failures.push(`${route || '/'}: no box for header or h1`);
+          continue;
+        }
+        // The heading must start at or below the header's bottom edge. A page
+        // that renders its h1 under the fixed bar hides the first line of text
+        // behind it, which is what FE-19 was about.
+        if (headingBox.y + 1 < headerBox.y + headerBox.height) {
+          failures.push(
+            `${route || '/'}: h1 top ${Math.round(headingBox.y)} is above header bottom ${Math.round(
+              headerBox.y + headerBox.height
+            )}`
+          );
+        }
+      }
+      expect(failures).toEqual([]);
+    });
+
+    test(`FE-30: the home date fields show where focus is (${locale})`, async ({ page }) => {
+      await open(page, `/${locale}`);
+      const date = page.locator('input[type="date"]').first();
+      await expect(date).toHaveCount(1);
+      await date.focus();
+      const ring = await date.evaluate((element) => {
+        const style = window.getComputedStyle(element);
+        return {
+          outlineStyle: style.outlineStyle,
+          outlineWidth: style.outlineWidth,
+          boxShadow: style.boxShadow,
+        };
+      });
+      const hasRing =
+        (ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) > 0) ||
+        (ring.boxShadow !== 'none' && ring.boxShadow !== '');
+      expect(hasRing, `no visible focus indicator on the date field of /${locale}`).toBe(true);
+    });
+  }
+
+  test('FE-27: Arabic headings ask for a weight Cairo ships, and Cairo is the font', async ({
+    page,
+  }) => {
+    await open(page, '/ar');
+    const heading = page.locator('h1').first();
+    await expect(heading).toBeVisible();
+    const style = await heading.evaluate((element) => {
+      const computed = window.getComputedStyle(element);
+      return { weight: computed.fontWeight, family: computed.fontFamily };
+    });
+    // Cairo ships 300 to 600. 700 and above is synthesised: uneven joins.
+    expect(Number(style.weight), `h1 weight on /ar is ${style.weight}`).toBeLessThanOrEqual(600);
+    expect(style.family.toLowerCase()).toContain('cairo');
+  });
+
+  test('FE-21: the Arabic page is right-to-left and its arrows are mirrored', async ({ page }) => {
+    await open(page, '/ar');
+    const direction = await page.evaluate(
+      () => window.getComputedStyle(document.documentElement).direction
+    );
+    expect(direction).toBe('rtl');
+
+    const mirrored = await page.evaluate(() => {
+      const arrows = Array.from(document.querySelectorAll('.vg-arrow'));
+      return arrows.map((arrow) => window.getComputedStyle(arrow).transform);
+    });
+    // Only pages that draw an arrow can prove the mirror; the home page may draw
+    // none, so this asserts the rule where it applies rather than inventing one.
+    for (const transform of mirrored) {
+      expect(transform, 'a .vg-arrow on /ar should be flipped').toContain('-1');
+    }
+
+    await open(page, '/en');
+    const englishDirection = await page.evaluate(
+      () => window.getComputedStyle(document.documentElement).direction
+    );
+    expect(englishDirection).toBe('ltr');
+  });
+
+  test('FE-31: the language switcher names languages, not countries', async ({ page }) => {
+    await open(page, '/en');
+    const trigger = page.locator('.hdr .pill').first();
+    await trigger.click();
+    const options = page.locator('#lang-panel button');
+    await expect(options).toHaveCount(2);
+    const labels = (await options.allInnerTexts()).map((text) => text.trim());
+    expect(labels.sort()).toEqual(['English', 'العربية'].sort());
+    // A country name here was the defect: a Saudi flag for Arabic and a British
+    // one for English labelled a language with a country.
+    for (const label of labels) {
+      expect(label).not.toMatch(/Saudi|British|UK|KSA|United Kingdom/i);
+    }
+  });
+
+  test('FE-11: the header is reachable by keyboard, in order, and every control is named', async ({
+    page,
+  }) => {
+    await open(page, '/en');
+    const reached: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      const info = await page.evaluate(() => {
+        const element = document.activeElement as HTMLElement | null;
+        if (!element || element === document.body) {return null;}
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: element.className,
+          name:
+            element.getAttribute('aria-label') ??
+            (element.innerText || '').trim().slice(0, 40),
+        };
+      });
+      if (info) {
+        reached.push(`${info.tag}.${String(info.className).split(' ')[0]}|${info.name}`);
+      }
+    }
+    expect(reached.length, 'nothing in the header is focusable').toBeGreaterThan(3);
+    // Every stop must carry a name a screen reader can announce: an unnamed
+    // control is the defect FE-11 was about.
+    for (const stop of reached) {
+      const name = stop.split('|')[1] ?? '';
+      expect(name.trim().length, `unnamed focus stop: ${stop}`).toBeGreaterThan(0);
+    }
+    // The bell and the theme switch are in the header and must be reachable.
+    const joined = reached.join(' ');
+    expect(joined).toContain('notif-btn');
+    expect(joined).toContain('tgl');
+  });
+});
+
+test.describe('theme and accessibility', () => {
+  test.use({ viewport: PHONE });
+
+  for (const theme of ['dark', 'light'] as const) {
+    test(`FE-9: axe finds no critical or serious violation in ${theme} mode`, async ({ page }) => {
+      await open(page, '/en', theme);
+      const applied = await page.evaluate(() =>
+        document.documentElement.getAttribute('data-theme')
+      );
+      expect(applied, 'the stored theme should be applied before the page renders').toBe(theme);
+
+      const results = await new AxeBuilder({ page }).analyze();
+      const blocking = results.violations
+        .filter((v) => v.impact === 'critical' || v.impact === 'serious')
+        .flatMap((v) => v.nodes.map((node) => `${v.id} [${v.impact}] ${node.target.join(' ')}`));
+      expect(blocking, `critical or serious violations on /en in ${theme} mode`).toEqual([]);
+    });
+  }
+
+  test('FE-12: the Arabic hotels list has no critical or serious violation', async ({ page }) => {
+    await open(page, '/ar/hotels');
+    const results = await new AxeBuilder({ page }).analyze();
+    const blocking = results.violations
+      .filter((v) => v.impact === 'critical' || v.impact === 'serious')
+      .flatMap((v) => v.nodes.map((node) => `${v.id} [${v.impact}] ${node.target.join(' ')}`));
+    expect(blocking, 'critical or serious violations on /ar/hotels').toEqual([]);
+  });
+});
+
+test.describe('the crawler-facing files and the SDK', () => {
+  test('PI-1: robots.txt and sitemap.xml revalidate instead of sitting in the CDN', async ({
+    request,
+  }) => {
+    for (const path of ['/robots.txt', '/sitemap.xml']) {
+      const response = await request.get(path);
+      expect(response.status(), `${path} should answer 200`).toBe(200);
+      const cacheControl = (response.headers()['cache-control'] ?? '').toLowerCase();
+      expect(cacheControl, `${path} Cache-Control`).toContain('must-revalidate');
+      expect(cacheControl, `${path} must not be cached at the edge`).not.toMatch(/s-maxage=[1-9]/);
+    }
+  });
+
+  test('PI-10: the Pi SDK loads from the head, before any interaction', async ({ page }) => {
+    await open(page, '/en/auth/signin');
+    const inHead = await page.evaluate(() => {
+      const scripts = Array.from(document.head.querySelectorAll('script[src]')) as HTMLScriptElement[];
+      return scripts.some((script) => script.src.includes('sdk.minepi.com/pi-sdk.js'));
+    });
+    expect(inHead, 'the Pi SDK script should be in <head>, not injected on interaction').toBe(true);
+  });
+
+  test('FE-16: a slow SDK shows a connecting state, not "Pi Browser required"', async ({ page }) => {
+    // The SDK request is held for two seconds, then answered with the stub. In
+    // that window the page must say it is connecting: the old page jumped
+    // straight to "Pi Browser required", which was a lie for a second.
+    await stubPiSdk(page, { delayMs: 2000 });
+    await page.goto('/en/auth/signin');
+    const connecting = page.getByText(/connect/i).first();
+    await expect(connecting).toBeVisible({ timeout: 1500 });
+  });
+});
