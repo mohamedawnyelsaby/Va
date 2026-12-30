@@ -306,7 +306,11 @@ export async function reconcilePiPayment(params: {
     return { resolved: 'pending_transaction', paymentId: payment.id };
   }
 
-  if (hasAnyTransaction || payment.status !== 'approved') {
+  // Our own row may still say pending or created: the write that records Pi's
+  // approval can lose a race, and the payment is approved on Pi either way. With
+  // no transaction at all, all three are the same situation (D3).
+  const closableStale = ['approved', 'pending', 'created'].includes(payment.status);
+  if (hasAnyTransaction || !closableStale) {
     // Money may have moved (an unverified transaction), or Pi approved a
     // payment our record never moved: nothing destructive, and a human has to
     // look. The cron keeps selecting it, and the marker moves updatedAt, which
@@ -334,7 +338,7 @@ export async function reconcilePiPayment(params: {
   const cancelled = await prisma.$transaction((tx: Prisma.TransactionClient) =>
     transitionPayment(tx, {
       paymentId: payment.id,
-      from: ['approved'],
+      from: ['approved', 'pending', 'created'],
       to: 'cancelled',
       actor: 'reconcile',
       reason: 'Approved on Pi with no transaction for an hour: closed so the booking and the Pi account are freed',
