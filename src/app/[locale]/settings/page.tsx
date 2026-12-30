@@ -409,7 +409,7 @@ export default function SettingsPage() {
   const balance = typeof account.piBalance === 'number' ? account.piBalance : 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: `clamp(2rem,5vw,3rem) ${VG.section.x}` }}>
         <div className="vg-overline" style={{ marginBottom: '0.9rem' }}>{c.overline}</div>
         <h1 className="vg-display" style={{ fontSize: 'clamp(1.8rem,5vw,3rem)', margin: 0 }}>

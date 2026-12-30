@@ -40,7 +40,7 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
   const copy = COPY[locale] ?? COPY.en;
 
   return (
-    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', padding: '4rem 2rem' }}>
         <div style={{ position: 'relative', display: 'inline-block' }}>
           <div style={{ height: '1px', background: 'linear-gradient(to right, transparent, var(--vg-gold), transparent)', marginBottom: '2rem', opacity: 0.6 }} />

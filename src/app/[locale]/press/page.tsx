@@ -43,7 +43,7 @@ export default async function PressPage({ params }: { params: Promise<{ locale: 
   const copy = COPY[locale] ?? COPY.en;
 
   return (
-    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div dir={localeDirection(locale)} style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{

@@ -74,7 +74,7 @@ function fmtDate(iso: string, locale: string): string {
 
 function Spinner({ label }: { label: string }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', paddingTop: 'var(--navH)' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: '40px', height: '40px', border: '1px solid var(--vg-gold-border)', borderTop: '1px solid var(--vg-gold)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.2rem' }} />
         <div style={{ fontFamily: 'var(--font-space-mono)', fontSize: '0.6rem', letterSpacing: '0.2em', color: 'var(--vg-text-3)', textTransform: 'uppercase' }}>{label}</div>
@@ -229,7 +229,7 @@ export default function BookingPage() {
   const feePct = subtotal > 0 ? Math.round((fee / subtotal) * 100) : 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: 'var(--navH)' }}>
 
       {/* Header */}
       <div style={{ background: 'var(--vg-bg-surface)', borderBottom: '1px solid var(--vg-border)', padding: '0.4rem clamp(1rem,7vw,5rem)' }}>
