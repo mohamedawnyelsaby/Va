@@ -51,15 +51,30 @@ jobs:
       - name: Run dependency audit
         run: node scripts/audit-gate.mjs
 
+      # The schema the database tests run against, applied the way a deploy
+      # applies it: `prisma migrate deploy`, then the partial index a migration
+      # cannot carry. `db push` was used here first and never exercised either
+      # of those, and it failed on the first real run because schema.prisma
+      # declares `directUrl = env("DIRECT_URL")` and the job set only
+      # DATABASE_URL. Both variables are set now, and the migration itself is
+      # what runs, so the baseline is tested rather than bypassed.
       - name: Apply schema to the CI database
-        run: npx prisma db push --skip-generate
+        run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Apply the one-active-payment index
+        run: node scripts/sync-db.mjs --index-only
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
 
       - name: Run database tests
         run: npm run test:db
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
       
       - name: Run linter
         run: npm run lint
