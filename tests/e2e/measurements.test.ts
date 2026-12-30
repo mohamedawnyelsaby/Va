@@ -130,10 +130,20 @@ async function computedFont(page: Page, selector: string) {
  * knows a string that only that page carries, that string must be in the page.
  */
 async function assertDrawn(page: Page, where: string, expected?: string) {
+  // The page's own heading when it has one. Some states have no h1 - the wallet
+  // before Pi answers, for instance - so the main region and its text stand in
+  // for it rather than the case skipping the page.
   const heading = page.locator('h1').first();
-  await expect(heading, `${where} drew no heading`).toBeVisible();
-  const text = (await heading.innerText()).trim();
-  expect(text.length, `${where} drew an empty heading`).toBeGreaterThan(0);
+  if ((await heading.count()) > 0) {
+    await expect(heading, `${where} drew a heading that is not visible`).toBeVisible();
+    const text = (await heading.innerText()).trim();
+    expect(text.length, `${where} drew an empty heading`).toBeGreaterThan(0);
+  } else {
+    const main = page.locator('main').first();
+    await expect(main, `${where} drew neither a heading nor a main region`).toBeVisible();
+    const text = (await main.innerText()).trim();
+    expect(text.length, `${where} drew an empty main region`).toBeGreaterThan(0);
+  }
   if (expected) {
     await expect(page.locator('body'), `${where} does not show "${expected}"`).toContainText(expected);
   }
