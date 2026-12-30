@@ -14,6 +14,7 @@
 // repo is open source). Rate limited because it runs several queries.
 
 import { NextRequest, NextResponse } from 'next/server';
+import { networkForHost } from '@/lib/pi-network/host-network';
 import { prisma } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -59,19 +60,16 @@ async function probe(read: () => Promise<unknown>, ms = PROBE_TIMEOUT_MS): Promi
   }
 }
 
-// Which Pi network each public hostname is registered for in the Pi Developer
-// Portal (see the validation keys in middleware.ts). A deployment can only serve
-// ONE network: the server talks to Pi with a single PI_API_KEY, and that key
-// belongs to either the Testnet app or the Mainnet app.
-const HOST_NETWORK: Record<string, 'testnet' | 'mainnet'> = {
-  'va-pied.vercel.app': 'testnet',
-  'va-mainnet.vercel.app': 'mainnet',
-};
+// Which Pi network each public hostname is registered for (PI-7: the decision
+// lives in src/lib/pi-network/host-network.ts, shared with the middleware and
+// deployment.ts). A deployment can only serve ONE network: the server talks to Pi
+// with a single PI_API_KEY, and that key belongs to either the Testnet app or the
+// Mainnet app.
 
 /** GET /api/health?pi=1 : Pi configuration check. Never returns secret values. */
 function piConfigReport(host: string) {
   const clientIsSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === 'true';
-  const hostExpects = HOST_NETWORK[host.toLowerCase()] ?? null;
+  const hostExpects = networkForHost(host);
   const clientMatchesHost = hostExpects ? (hostExpects === 'testnet') === clientIsSandbox : null;
   // PI_SANDBOX (server: A2U network, dev route) and NEXT_PUBLIC_PI_SANDBOX
   // (browser SDK) are independent variables that must always agree.

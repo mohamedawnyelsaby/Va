@@ -19,7 +19,7 @@ import { getToken } from 'next-auth/jwt';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 import { HIDDEN_SLUGS } from '@/lib/features';
 import { isKnownPageSegment } from '@/lib/routes';
-import { hostPiNetwork } from '@/lib/security/deployment';
+import { networkForHost } from '@/lib/pi-network/host-network';
 import { readBearerToken, verifySessionToken } from '@/lib/auth/session-token';
 import {
   classifyApi,
@@ -85,7 +85,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const unlocalizedPath = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, '').replace(/\/+$/, '') || '/';
-  if (unlocalizedPath === '/dev/a2u-test' && hostPiNetwork(request.headers.get('host')) === 'mainnet') {
+  if (unlocalizedPath === '/dev/a2u-test' && networkForHost(request.headers.get('host')) === 'mainnet') {
     return new NextResponse('Not Found', { status: 404 });
   }
 

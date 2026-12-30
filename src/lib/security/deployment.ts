@@ -10,6 +10,8 @@
 // independent signals, and every one of them has to be absent for the
 // deployment to count as a development one.
 //
+
+import { knownHosts, networkForHost } from '@/lib/pi-network/host-network';
 // Note that NODE_ENV alone is not enough to tell the two Pi deployments apart:
 // the Pi TESTNET app is also deployed as a Vercel *production* build. That is
 // why src/lib/config/validate-env.ts introduced APP_ENV=production as the
@@ -39,21 +41,18 @@ export function isProductionDeployment(env: Env = process.env): boolean {
 }
 
 /**
- * Which Pi network a hostname is registered for. Mirrors HOST_NETWORK in
- * src/app/api/health/route.ts (that route reports it publicly; this module
- * refuses on it). Keep the two lists identical.
+ * Which Pi network a hostname is registered for.
+ *
+ * PI-7: there used to be two copies of this list - here and in the health route -
+ * with a comment in each telling the next person to keep them identical. Both
+ * read src/lib/pi-network/host-network.ts now. `PI_HOST_NETWORKS` is kept as an
+ * alias so an import of the map does not have to change.
  */
-export const PI_HOST_NETWORKS: Record<string, 'testnet' | 'mainnet'> = {
-  'va-pied.vercel.app': 'testnet',
-  'va-mainnet.vercel.app': 'mainnet',
-};
-
-/** The Pi network a request host belongs to, or null for an unknown host. */
 export function hostPiNetwork(host: string | null | undefined): 'testnet' | 'mainnet' | null {
-  if (!host) {return null;}
-  const bare = host.split(':')[0].trim().toLowerCase();
-  return PI_HOST_NETWORKS[bare] ?? null;
+  return networkForHost(host);
 }
+
+export const PI_HOST_NETWORKS = knownHosts();
 
 /**
  * True only when the deployment proves it is the Pi TESTNET app, from facts
