@@ -130,7 +130,7 @@ export default function SignInPage() {
       const piUser = await (async () => {
         try {
           return await withTimeout(
-            authenticate(['username', 'payments', 'wallet_address']),
+            authenticate(),
             PI_AUTH_TIMEOUT_MS,
             outsidePiBrowser ? 'PiBrowserNotDetected' : 'PiTimedOut'
           );

@@ -33,7 +33,7 @@ export default function WalletPage() {
 
   const handleLogin = async () => {
     setLoading(true);
-    try { await authenticate(['username', 'payments', 'wallet_address']); }
+    try { await authenticate(); }
     catch {
       // ignore auth errors here; loading state is cleared in `finally`
     } finally { setLoading(false); }

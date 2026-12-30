@@ -77,7 +77,7 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
     setLoading(true); setStatus('processing'); setError(''); setStep('connect');
 
     try {
-      await authenticate(['username', 'payments', 'wallet_address']);
+      await authenticate(['username', 'payments']);
       setStep('create');
 
       const createRes = await fetch('/api/payments/pi/create', {

@@ -274,6 +274,40 @@ function emitPiStage(stage: string) {
   }
 }
 
+/**
+ * PI-2: is the hotel catalogue open?
+ *
+ * The middleware gate and the provenance filter decide it, and the home page
+ * reads the same answer off GET /api/hotels (`pagination.limit === 0` while the
+ * gate is closed). Cached for the page life: it changes with a deploy, not
+ * within a visit. A failed check answers false, which asks for the smaller
+ * consent - the safe direction if the flag is unknown.
+ */
+// null until the answer is known; the sign-in path reads it synchronously, so
+// an unknown flag asks for the smaller consent rather than delaying sign-in.
+let catalogueOpen: boolean | null = null;
+let catalogueProbe: Promise<boolean> | null = null;
+
+export function isCatalogueOpen(): Promise<boolean> {
+  if (!catalogueProbe) {
+    catalogueProbe = fetch('/api/hotels?limit=1', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { pagination?: { limit?: number } } | null) => (body?.pagination?.limit ?? 0) !== 0)
+      .catch(() => false)
+      .then((open) => {
+        catalogueOpen = open;
+        return open;
+      });
+  }
+  return catalogueProbe;
+}
+
+/** Test seam: forget the cached answer. */
+export function resetCatalogueOpenCache(): void {
+  catalogueProbe = null;
+  catalogueOpen = null;
+}
+
 export function PiProvider({ children }: { children: ReactNode }) {
   // State
   const [sdkStatus, setSdkStatus] = useState<PiSDKStatus>('initializing');
@@ -629,7 +663,13 @@ export function PiProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const authenticate = useCallback(async (scopes: string[] = ['username', 'payments', 'wallet_address']): Promise<PiUser> => {
+  useEffect(() => {
+    // PI-2: learn the catalogue flag once per page, so authenticate() can read
+    // it without a network wait in the sign-in path.
+    void isCatalogueOpen();
+  }, []);
+
+  const authenticate = useCallback(async (scopes?: string[]): Promise<PiUser> => {
     // Check rate limit
     if (!securityManager.current.checkRateLimit()) {
       throw new PiSignInError('PiServerError');
@@ -647,9 +687,16 @@ export function PiProvider({ children }: { children: ReactNode }) {
     try {
       logger.log('🔐 Authenticating with Pi Network...');
       
+      // PI-2: while the catalogue is closed the app cannot take a payment - the
+      // middleware refuses a booking and lists no hotel - so it must not ask for
+      // payment permission. The flag is the same one the home page reads, read
+      // synchronously here: sign-in never waits on it, and an unknown flag asks
+      // for the smaller consent.
+      const requestedScopes = scopes ?? (catalogueOpen === true ? ['username', 'payments'] : ['username']);
+
       // Validate scopes
-      const validScopes = ['username', 'payments', 'wallet_address'];
-      const sanitizedScopes = scopes.filter(scope => validScopes.includes(scope));
+      const validScopes = ['username', 'payments'];
+      const sanitizedScopes = requestedScopes.filter(scope => validScopes.includes(scope));
       
       if (sanitizedScopes.length === 0) {
         throw new Error('Invalid authentication scopes');
