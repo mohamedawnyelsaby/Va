@@ -34,8 +34,19 @@ const DEFINED = new Set(
   [...GLOBAL_CSS.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1])
 );
 
+// A class can also be defined in an inline <style> block inside the component
+// that uses it - six of the tokens this scan first reported are exactly that.
+const INLINE_STYLE_CLASSES = new Set<string>();
+
+/** Classes defined in `<style>{'...'}</style>` blocks, collected per file. */
+function collectInlineClasses(text: string): void {
+  for (const block of text.matchAll(/<style>\{?['"`]([\s\S]*?)['"`]\}?<\/style>/g)) {
+    for (const cls of block[1].matchAll(/\.([a-zA-Z][\w-]*)/g)) {INLINE_STYLE_CLASSES.add(cls[1]);}
+  }
+}
+
 /** Tailwind-style utility: a known prefix with optional variants and brackets. */
-const TAILWIND = /^(?:[a-z-]+:)*(?:flex|grid|block|inline|hidden|absolute|relative|fixed|sticky|w-|h-|min-|max-|p[xytrbl]?-|m[xytrbl]?-|gap-|text-|font-|leading-|tracking-|bg-|border|rounded|shadow|opacity-|z-|top-|bottom-|left-|right-|inset-|overflow-|items-|justify-|self-|col-|row-|space-|order-|transition|duration-|ease-|cursor-|select-|whitespace-|truncate|uppercase|lowercase|capitalize|italic|underline|sr-only|pointer-events-|aspect-|object-|fill-|stroke-|ring-|divide-|grid-cols-|grid-rows-|place-|content-|basis-|grow|shrink|flex-|isolate|container|prose)/;
+const TAILWIND = /^(?:[a-z-]+:)*(?:flex|grid|block|inline|hidden|absolute|relative|fixed|sticky|w-|h-|min-|max-|p[xytrbl]?-|m[xytrbl]?-|gap-|text-|font-|leading-|tracking-|bg-|border|rounded|shadow|opacity-|z-|top-|bottom-|left-|right-|inset-|overflow-|items-|justify-|self-|col-|row-|space-|order-|transition|duration-|ease-|cursor-|select-|whitespace-|truncate|uppercase|lowercase|capitalize|italic|underline|sr-only|pointer-events-|aspect-|object-|fill-|stroke-|ring-|divide-|grid-cols-|grid-rows-|place-|content-|basis-|grow|shrink|flex-|isolate|container|prose|from-|to-|via-)/;
 
 describe('className tokens', () => {
   it('every class used in JSX is defined somewhere', () => {
@@ -43,25 +54,23 @@ describe('className tokens', () => {
 
     for (const file of files(join(ROOT, 'src'), /\.tsx$/)) {
       const text = readFileSync(file, 'utf8');
+      collectInlineClasses(text);
       for (const match of text.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\}|\{'([^']*)'\})/g)) {
         const raw = (match[1] ?? match[2] ?? match[3] ?? '');
         // Drop interpolations: `${styles.x}` is a module class, checked by tsc.
         const cleaned = raw.replace(/\$\{[^}]*\}/g, ' ');
         for (const token of cleaned.split(/\s+/).filter(Boolean)) {
-          if (DEFINED.has(token)) {continue;}
+          if (DEFINED.has(token) || INLINE_STYLE_CLASSES.has(token)) {continue;}
           if (TAILWIND.test(token)) {continue;}
           offenders.push({ file: file.replace(ROOT + '/', ''), token });
         }
       }
     }
 
-    // The row fixes the two it named; anything else the scan finds is reported.
-    const named = offenders.filter((o) => o.token === 'text-h1' || o.token === 'text-small' || o.token === 'muted');
-    expect(named).toEqual([]);
-
-    if (offenders.length > 0) {
-      console.log(`utility-classes: ${offenders.length} other undefined token(s):`,
-        [...new Set(offenders.map((o) => o.token))].join(', '));
-    }
+    // The row fixed three; the follow-up answered the other thirteen one at a
+    // time (six defined inline, four Tailwind gradient stops, one replaced with
+    // the app's real primary button, and the four grid/page tokens defined in
+    // their own component's <style> block). Nothing is left to report.
+    expect(offenders).toEqual([]);
   });
 });
