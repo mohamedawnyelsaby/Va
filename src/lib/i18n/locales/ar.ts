@@ -286,7 +286,7 @@ export const ar: Translations = {
     tag: 'مدعوم بـ Pi · الذكاء الاصطناعي أولاً · عالمي',
     heading1: 'العالم',
     heading2: 'ينتظرك',
-    heading3: '',
+    heading3: 'أنت',
     subheading: 'استكشف الوجهات وخطط مع Logy. حجوزات الفنادق غير متاحة حالياً.',
     searchPlaceholder: {
       hotels: 'ابحث عن فنادق…',
