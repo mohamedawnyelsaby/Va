@@ -18,6 +18,8 @@ import type { NextRequest } from 'next/server';
 
 const m = vi.hoisted(() => ({
   paymentCount: vi.fn(),
+  // AUTH-6: the delete counts live bookings before it runs.
+  bookingCount: vi.fn(),
   userDelete: vi.fn(),
   securityFindMany: vi.fn(),
   auditFindMany: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
 vi.mock('@/lib/db', () => ({
   TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     payment: { count: m.paymentCount },
+    booking: { count: m.bookingCount },
     user: { delete: m.userDelete },
     securityLog: { findMany: m.securityFindMany },
     auditLog: { findMany: m.auditFindMany },
@@ -104,6 +107,7 @@ beforeEach(() => {
   m.order.length = 0;
   m.transactionOptions.length = 0;
   m.paymentCount.mockResolvedValue(0);
+  m.bookingCount.mockResolvedValue(0);
   m.userDelete.mockResolvedValue({});
   m.executeRaw.mockResolvedValue(1);
   m.rowUpdate.mockResolvedValue({});

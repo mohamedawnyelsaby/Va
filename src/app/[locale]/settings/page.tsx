@@ -336,8 +336,17 @@ export default function SettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirm: 'DELETE' }),
       });
-      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      const data = (await res.json().catch(() => null)) as
+        | { error?: string; reauth?: boolean }
+        | null;
       if (!res.ok) {
+        // AUTH-6: the server wants a fresh sign-in before it deletes the
+        // account. Send them through sign-in and back here, where the delete is
+        // theirs to repeat on a session that is new enough.
+        if (data?.reauth) {
+          router.push(`/${locale}/auth/signin?callbackUrl=/${locale}/settings`);
+          return;
+        }
         setDeleteError(data?.error ?? c.deleteFailed);
         setDeleting(false);
         return;

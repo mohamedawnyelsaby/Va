@@ -4,6 +4,8 @@ import type { NextRequest } from 'next/server';
 
 const m = vi.hoisted(() => ({
   paymentCount: vi.fn(),
+  // AUTH-6: the delete now counts live bookings before it runs.
+  bookingCount: vi.fn(),
   userDelete: vi.fn(),
   userUpdate: vi.fn(),
   // A5: the delete now runs inside a transaction that scrubs the audit rows
@@ -29,6 +31,7 @@ vi.mock('@/lib/db', () => {
     TX_TIMEOUT_MS: 15_000,
     prisma: {
       payment: { count: m.paymentCount },
+      booking: { count: m.bookingCount },
       user: { delete: m.userDelete, update: m.userUpdate },
       securityLog: { findMany: m.securityFindMany },
       auditLog: { findMany: m.auditFindMany },
@@ -53,6 +56,7 @@ const patch = (body: unknown) =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.paymentCount.mockResolvedValue(0);
+  m.bookingCount.mockResolvedValue(0);
   m.userDelete.mockResolvedValue({});
   m.securityFindMany.mockResolvedValue([]);
   m.auditFindMany.mockResolvedValue([]);
