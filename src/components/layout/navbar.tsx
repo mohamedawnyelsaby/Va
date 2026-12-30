@@ -98,12 +98,21 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           <button
             className="notif-btn"
             onClick={() => { setNotifOpen(v => !v); setLangOpen(false); }}
-            aria-label={tr.header.notifTitle}
+            // The count is visible content, so it is part of the name: an
+            // aria-label of "Notifications" alone left the number out of the
+            // accessible name, and a voice-control user who says what they see
+            // ("Notifications 3") matched nothing.
+            aria-label={unreadCount > 0 ? `${tr.header.notifTitle} (${unreadCount})` : tr.header.notifTitle}
             aria-expanded={notifOpen}
             aria-controls="notif-panel"
           >
             <Bell size={18} aria-hidden />
-            <div className={`notif-badge${unreadCount === 0 ? ' hidden' : ''}`}>{unreadCount}</div>
+            {/* Rendered only when there is something to count: a "0" that is
+                still in the DOM is visible text the name would have to contain.
+                Decorative, so it is not announced on top of the name. */}
+            {unreadCount > 0 && (
+              <div className="notif-badge" aria-hidden>{unreadCount}</div>
+            )}
           </button>
 
           {notifOpen && (
@@ -174,7 +183,11 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           prefetch={false}
           aria-label={pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}
         >
-          <span aria-hidden>π</span> <span className="pill-txt">{pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}</span>
+          {/* The mark is drawn in CSS, not written as text: a "π" text node
+              inside aria-hidden is still visible text, and the accessible name
+              of this link does not contain it, which is what axe reported. */}
+          <span className="pill-glyph" aria-hidden />{' '}
+          <span className="pill-txt">{pi.isAuthenticated && pi.user ? `@${pi.user.username}` : tr.header.piNetwork}</span>
         </Link>
 
         <button
