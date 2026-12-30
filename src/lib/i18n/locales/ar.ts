@@ -367,7 +367,7 @@ export const ar: Translations = {
   footer: {
     description: 'منصة سفر عالمية مدعومة بالذكاء الاصطناعي مبنية على شبكة Pi.',
     sections: { explore: 'استكشف', account: 'الحساب', company: 'الشركة', legal: 'قانوني' },
-    companyLinks: ['من نحن', 'المدونة', 'الوظائف', 'الصحافة', 'تواصل معنا'],
+    companyLinks: ['من نحن', 'تواصل معنا'],
     legalLinks: ['الخصوصية', 'الشروط', 'ملفات تعريف الارتباط', 'الثقة والأمان', 'مركز المساعدة'],
     newsletter: {
       tag: 'تحديثات السفر',

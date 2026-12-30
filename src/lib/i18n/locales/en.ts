@@ -370,7 +370,7 @@ export const en: Translations = {
   footer: {
     description: 'AI-powered global travel platform built on the Pi Network.',
     sections: { explore: 'Explore', account: 'Account', company: 'Company', legal: 'Legal' },
-    companyLinks: ['About', 'Blog', 'Careers', 'Press', 'Contact'],
+    companyLinks: ['About', 'Contact'],
     legalLinks: ['Privacy', 'Terms', 'Cookies', 'Trust & Safety', 'Help Center'],
     newsletter: {
       tag: 'Travel Updates',
