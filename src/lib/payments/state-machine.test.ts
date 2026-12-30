@@ -51,8 +51,11 @@ describe('payment state machine', () => {
 });
 
 describe('transitionPayment', () => {
-  const makeTx = (count: number) => ({
-    payment: { updateMany: vi.fn().mockResolvedValue({ count }) },
+  const makeTx = (count: number, currentStatus: string | null = 'approved') => ({
+    payment: {
+      updateMany: vi.fn().mockResolvedValue({ count }),
+      findUnique: vi.fn().mockResolvedValue(currentStatus ? { status: currentStatus } : null),
+    },
     paymentEvent: { create: vi.fn().mockResolvedValue({}) },
   });
 
@@ -75,6 +78,26 @@ describe('transitionPayment', () => {
     const tx = makeTx(0);
     const ok = await transitionPayment(tx as never, {
       paymentId: 'p1', from: ['approved'], to: 'completed', actor: 'user:1',
+    });
+    expect(ok).toBe(false);
+    expect(tx.paymentEvent.create).not.toHaveBeenCalled();
+  });
+
+  it('records where a payment with more than one allowed starting status actually came from', async () => {
+    const tx = makeTx(1, 'approved');
+    const ok = await transitionPayment(tx as never, {
+      paymentId: 'p1', from: ['pending', 'approved'], to: 'cancelled', actor: 'reconcile',
+    });
+    expect(ok).toBe(true);
+    expect(tx.paymentEvent.create).toHaveBeenCalledWith({
+      data: { paymentId: 'p1', fromStatus: 'approved', toStatus: 'cancelled', actor: 'reconcile', reason: null },
+    });
+  });
+
+  it('writes nothing and returns false when the row is gone, whatever the status read says', async () => {
+    const tx = makeTx(0, null);
+    const ok = await transitionPayment(tx as never, {
+      paymentId: 'p1', from: ['pending', 'approved'], to: 'cancelled', actor: 'reconcile',
     });
     expect(ok).toBe(false);
     expect(tx.paymentEvent.create).not.toHaveBeenCalled();
