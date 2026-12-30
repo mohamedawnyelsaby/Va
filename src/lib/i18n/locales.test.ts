@@ -49,7 +49,11 @@ describe('the two locales', () => {
     expect(gaps).toEqual([]);
   });
 
-  it('the heading that was empty has text now', () => {
-    expect(arStrings.get('hero.heading3')?.trim()).toBeTruthy();
+  it('the group that held the empty heading is gone', () => {
+    // FE-25's sweep found `hero` had no reader anywhere, so the group was
+    // deleted rather than filled: FE-24's row allows either, and a key nothing
+    // reads is dead weight whichever language it is written in.
+    expect(arStrings.has('hero.heading3')).toBe(false);
+    expect(enStrings.has('hero.heading3')).toBe(false);
   });
 });

@@ -293,26 +293,6 @@ export interface Translations {
     me: string;
   };
   // Hero
-  hero: {
-    tag: string;
-    heading1: string;
-    heading2: string;
-    heading3: string;
-    subheading: string;
-    searchPlaceholder: {
-      hotels: string;
-      attractions: string;
-      restaurants: string;
-      ai: string;
-    };
-    search: string;
-    stats: {
-      countries: string;
-      properties: string;
-      travelers: string;
-      payments: string;
-    };
-  };
   // Features
   features: {
     sectionTag: string;
@@ -321,12 +301,6 @@ export interface Translations {
     items: Array<{ title: string; desc: string }>;
   };
   // Popular Destinations
-  destinations: {
-    sectionTag: string;
-    sectionTitle1: string;
-    sectionTitle2: string;
-    viewAll: string;
-  };
   // How It Works
   howItWorks: {
     sectionTag: string;
@@ -363,12 +337,6 @@ export interface Translations {
     };
     companyLinks: string[];
     legalLinks: string[];
-    newsletter: {
-      tag: string;
-      desc: string;
-      placeholder: string;
-      btn: string;
-    };
     copyright: string;
     poweredBy: string;
     piNotice: string;
@@ -440,46 +408,6 @@ export interface Translations {
     detailUnavailable: string;
   };
   // Phase 2 Features (AI Packing List, Destination Compare, Group Trip, Price Calendar)
-  phase2: {
-    packTitle: string;
-    packSub: string;
-    packDestPlaceholder: string;
-    days: string;
-    packGenerate: string;
-    packGenerating: string;
-    packReadyTemplate: string;
-    packError: string;
-    packStyles: string[];
-    cmpTitle: string;
-    cmpSub: string;
-    cmpNow: string;
-    cmpAnalyzing: string;
-    cmpWinnerTemplate: string;
-    cmpCriteria: string;
-    cmpPrice: string;
-    cmpWeather: string;
-    cmpFood: string;
-    cmpBeaches: string;
-    cmpCulture: string;
-    cmpSafety: string;
-    groupTitle: string;
-    groupSub: string;
-    memberName: string;
-    add: string;
-    destination: string;
-    planGroupTrip: string;
-    groupPlanning: string;
-    perPerson: string;
-    defaultMembers: string[];
-    calTitle: string;
-    calSub: string;
-    openCalendar: string;
-    cheap: string;
-    mid: string;
-    high: string;
-    weekdayAbbrev: string[];
-    monthNames: string[];
-  };
   // Search page
   search: {
     overline: string;
@@ -524,10 +452,6 @@ export interface Translations {
   };
   // Pages
   pages: {
-    about: { title: string; subtitle: string };
-    hotels: { title: string; subtitle: string; searchPlaceholder: string };
-    attractions: { title: string; subtitle: string; searchPlaceholder: string };
-    restaurants: { title: string; subtitle: string; searchPlaceholder: string };
     bookings: {
       title: string;
       empty: string;
