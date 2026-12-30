@@ -200,6 +200,54 @@ jobs:
   # It needs no credential - every URL it reads is public - and it skips cleanly
   # when SMOKE_BASE_URL is not set, so a repository without the variable is not
   # red for a check it cannot run.
+  # B3: a runbook nobody ran is a document, not a procedure. This job builds a
+  # throwaway database the way the deploy will find it (schema applied, no
+  # _prisma_migrations history), then runs every SQL block in
+  # docs/DEPLOY-RUNBOOK.md, in order, and prints each step's output - the
+  # preflight count, the drop, both verification queries and the rollback.
+  rehearsal:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The old way: the schema applied with no migration history, and the column
+      # the previous build wrote put back by hand, because schema.prisma no
+      # longer declares it. This is the state the deploy finds: the column
+      # exists, nothing records that a migration created it.
+      - name: Build the database the old way
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+        run: |
+          npx prisma db push --skip-generate
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c 'ALTER TABLE "User" ADD COLUMN "piAccessToken" TEXT;'
+
+      - name: Rehearse the deploy runbook
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: node scripts/rehearse-runbook.mjs
+
   smoke:
     if: >-
       (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success') ||
