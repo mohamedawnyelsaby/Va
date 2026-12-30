@@ -41,6 +41,11 @@ describe('validateEnv (APP_ENV=production)', () => {
     expect(() => validateEnv(without(key), silent)).toThrow(/Invalid production configuration/);
   });
 
+  it('does not require an app id', () => {
+    // PI-11: nothing reads NEXT_PUBLIC_PI_APP_ID.
+    expect(() => validateEnv(without('NEXT_PUBLIC_PI_APP_ID'), silent)).not.toThrow();
+  });
+
   it('does not require the webhook secret while the webhook is off', () => {
     // PI-5: nothing points Pi at our webhook URL, so a mainnet boot must not
     // fail over a secret only that handler uses.

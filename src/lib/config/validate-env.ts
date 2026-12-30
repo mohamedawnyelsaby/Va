@@ -46,7 +46,9 @@ export function collectEnvIssues(env: Env = process.env): EnvIssue[] {
   }
 
   // Pi platform credentials
-  for (const key of ['PI_API_KEY', 'NEXT_PUBLIC_PI_APP_ID']) {
+  // PI-11: NEXT_PUBLIC_PI_APP_ID is not required, because nothing reads it - the
+  // Pi SDK takes the app id from its own registration, not from this variable.
+  for (const key of ['PI_API_KEY']) {
     if (!has(env, key)) {add(`${key} is required`);}
   }
 

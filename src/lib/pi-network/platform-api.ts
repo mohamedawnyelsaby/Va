@@ -18,7 +18,9 @@ import { safeError } from '@/lib/log-redact';
 // the distinction is made by which PI_API_KEY/PI_SECRET_KEY you use (tied
 // to how the app is registered in the Pi Developer Portal), not by URL.
 // Confirmed against https://github.com/pi-apps/pi-platform-docs.
-const PI_API_URL = 'https://api.minepi.com';
+// PI-11: the base comes from the environment, and the default is exactly the
+// literal this file used before, so an unset variable behaves as it always did.
+const PI_API_URL = process.env.NEXT_PUBLIC_PI_NETWORK_API_URL || 'https://api.minepi.com';
 
 const PI_API_KEY = process.env.PI_API_KEY;
 const PI_SECRET = process.env.PI_SECRET_KEY;
