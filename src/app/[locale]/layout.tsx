@@ -168,6 +168,14 @@ export default async function LocaleLayout({
       className={`${cormorant.variable} ${dmSans.variable} ${spaceMono.variable} ${cairoLatin.variable} ${cairoArabic.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        {/* PI-10: the Pi SDK is loaded from the head, before interaction. The
+            provider polls for `window.Pi` for 25 s as a fallback, so a slow CDN
+            is survivable either way - but a script in the body arrives after
+            hydration, which is why sign-in on a slow connection used to report
+            "Pi Browser was not detected" while the SDK was still on its way. */}
+        <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="beforeInteractive" />
+      </head>
       <body suppressHydrationWarning>
         <SafeAreaFix />
         <GoldenCursorTrail />
@@ -183,7 +191,6 @@ export default async function LocaleLayout({
           <BottomNav locale={locale} />
         </Providers>
         <Analytics />
-        <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" />
       </body>
     </html>
   );
