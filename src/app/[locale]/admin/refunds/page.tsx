@@ -56,8 +56,10 @@ export default async function AdminRefundsPage({ params }: Props) {
     return 'requested';
   };
 
+  // The [locale] layout already renders the page landmark; a second one here
+  // gave the page two of them.
   return (
-    <main style={{ maxWidth: 900, margin: '0 auto', padding: '2rem 1rem' }}>
+    <div style={{ maxWidth: 900, margin: '0 auto', padding: '2rem 1rem' }}>
       <h1 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>Refund queue</h1>
       <p style={{ color: '#6b7280', marginBottom: '1.5rem' }}>
         The app&apos;s own payments: booking fees and refunds it owes. Hotel settlement happens
@@ -92,6 +94,6 @@ export default async function AdminRefundsPage({ params }: Props) {
           </tbody>
         </table>
       )}
-    </main>
+    </div>
   );
 }
