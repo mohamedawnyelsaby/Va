@@ -53,7 +53,7 @@
 .soonBadge { font-size: .52rem; background: var(--s3); color: var(--tm); padding: 1px 6px; border-radius: 99px; margin-inline-start: 2px; font-weight: 700; }
 .sbody { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
 .sfield { display: flex; align-items: center; gap: 9px; background: var(--s2); border: 1px solid transparent; border-radius: var(--rM); padding: 11px 14px; transition: .18s; cursor: pointer; }
-.sfield:focus-within { border-color: var(--gglow); }
+.sfield:focus-within { border-color: var(--gglow); outline: 2px solid var(--g); outline-offset: 2px; }
 .sfieldLbl { font-size: .58rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tm); }
 .sfield input { background: none; border: none; outline: none; width: 100%; font-size: .86rem; color: var(--t); font-family: inherit; padding: 2px 0; }
 .sgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
