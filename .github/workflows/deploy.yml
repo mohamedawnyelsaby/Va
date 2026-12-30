@@ -115,6 +115,15 @@ jobs:
     # green before a PR is opened.
     runs-on: ubuntu-latest
     needs: test
+    # Two legs, because the catalogue flag is two products. The closed leg is the
+    # default a real deployment ships with and proves the gate itself: a hotel
+    # detail URL answers 404 and /api/hotels answers an empty list. The open leg
+    # sets CATALOG_OPEN and runs the measurements that need a detail page. Neither
+    # leg proves the other, so neither is skipped.
+    strategy:
+      fail-fast: false
+      matrix:
+        catalogue: [closed, open]
     services:
       postgres:
         image: postgres:16
@@ -176,6 +185,9 @@ jobs:
       - name: Run the browser harness
         run: npm run test:e2e
         env:
+          # `open` is the only value the middleware reads as open; every other
+          # value, including unset, is the closed catalogue the product defaults to.
+          CATALOG_OPEN: ${{ matrix.catalogue == 'open' && 'true' || 'false' }}
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
           NEXTAUTH_SECRET: 'ci-build-placeholder-not-a-real-secret'
           NEXTAUTH_URL: 'http://localhost:3100'

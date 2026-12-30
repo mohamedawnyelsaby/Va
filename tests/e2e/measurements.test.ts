@@ -16,6 +16,15 @@ import { stubPiSdk } from './fixtures/pi-sdk';
 
 const PHONE = { width: 390, height: 844 };
 
+/**
+ * The e2e job runs two legs: the closed catalogue (the product default) and the
+ * open one. The middleware gates every hotel detail URL behind this flag, so the
+ * measurements that need a detail page only exist in the open leg, and the gate
+ * itself is only observable in the closed one. Neither leg skips a measurement to
+ * go green: each runs the cases its own state can answer.
+ */
+const catalogueOpen = process.env.CATALOG_OPEN === 'true';
+
 /** The ids the global setup seeded, written by tests/e2e/global-setup.ts. */
 const seed = (): { hotelId: string } =>
   JSON.parse(readFileSync('/tmp/va-e2e-seed.json', 'utf8')) as { hotelId: string };
@@ -167,6 +176,7 @@ test.describe('at 390x844', () => {
   });
 
   test('FE-21: the Arabic page is right-to-left and its arrows are mirrored', async ({ page }) => {
+    test.skip(!catalogueOpen, 'needs an open catalogue: the detail page 404s when it is closed');
     // The arrows live on the pages that draw a breadcrumb or a plan chevron, so
     // the measurement runs on a hotel detail page, which draws one.
     const { hotelId } = seed();
@@ -279,6 +289,24 @@ test.describe('at 390x844', () => {
   });
 });
 
+test.describe('the closed catalogue gate', () => {
+  test('a hotel detail URL answers 404 and the hotels API answers an empty list', async ({
+    page,
+    request,
+  }) => {
+    test.skip(catalogueOpen, 'this is the closed-catalogue leg');
+    const { hotelId } = seed();
+
+    const detail = await page.goto(`/en/hotels/${hotelId}`);
+    expect(detail?.status(), 'a closed catalogue must not serve a hotel detail page').toBe(404);
+
+    const list = await request.get('/api/hotels');
+    expect(list.status(), '/api/hotels should still answer').toBe(200);
+    const body = (await list.json()) as { hotels: unknown[] };
+    expect(body.hotels, 'a closed catalogue must not list hotels').toEqual([]);
+  });
+});
+
 test.describe('theme and accessibility', () => {
   test.use({ viewport: PHONE });
 
@@ -301,6 +329,7 @@ test.describe('theme and accessibility', () => {
   test('FE-12: an Arabic hotel detail page has no critical or serious violation', async ({
     page,
   }) => {
+    test.skip(!catalogueOpen, 'needs an open catalogue: the detail page 404s when it is closed');
     // The row is about the detail page. The list page renders no hotel link with
     // this seed, so the id comes from the seed itself.
     const id = seed().hotelId;
