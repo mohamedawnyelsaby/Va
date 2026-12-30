@@ -76,9 +76,9 @@ interface SearchWords {
   plan?: string;
 }
 const SEARCH_WORDS: Record<string, SearchWords> = {
-  en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy. Hotel bookings are not open yet.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
+  en: { chip: 'Trip planning', h1a: 'Where to', h1b: 'next?', sub: 'Explore destinations and plan with Logy.', checkIn: 'Check-in', checkOut: 'Check-out', pick: 'Select date', adults: 'Adults', rooms: 'Rooms', done: 'Done',
     plan: 'Plan this trip' },
-  ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy. حجوزات الفنادق غير متاحة حالياً.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
+  ar: { chip: 'تخطيط الرحلات', h1a: 'إلى أين', h1b: 'تسافر؟', sub: 'استكشف الوجهات وخطط مع Logy.', checkIn: 'الوصول', checkOut: 'المغادرة', pick: 'اختر التاريخ', adults: 'بالغين', rooms: 'غرف', done: 'تم',
     plan: 'خطط هذه الرحلة' },
   fr: { chip: 'Paiement en Pi', h1a: 'Où partir', h1b: 'ensuite ?', sub: 'Cherchez un hôtel et payez en Pi — dans votre langue.', checkIn: 'Arrivée', checkOut: 'Départ', pick: 'Choisir la date', adults: 'Adultes', rooms: 'Chambres', done: 'OK',
   },
