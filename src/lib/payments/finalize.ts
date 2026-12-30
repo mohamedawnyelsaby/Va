@@ -100,10 +100,15 @@ export async function finalizePayment(params: {
       });
     }
 
-    await tx.user.update({
-      where: { id: payment.userId },
-      data: { piBalance: { increment: cashback } },
-    });
+    // The wallet balance is a credit nothing can spend yet, and cashback is
+    // switched off, so there is nothing to credit. Writing an increment of 0 on
+    // every completed payment is a promise the app cannot keep (PAY-12).
+    if (cashback > 0) {
+      await tx.user.update({
+        where: { id: payment.userId },
+        data: { piBalance: { increment: cashback } },
+      });
+    }
 
     return { finalized: true, cashback };
   });

@@ -40,10 +40,9 @@ describe('finalizePayment', () => {
       where: { id: 'b1' },
       data: { status: 'confirmed', paymentStatus: 'paid' },
     });
-    expect(tx.user.update).toHaveBeenCalledWith({
-      where: { id: 'u1' },
-      data: { piBalance: { increment: 0 } },
-    });
+    // Cashback is off, so there is nothing to credit and the balance is not
+    // touched at all (PAY-12).
+    expect(tx.user.update).not.toHaveBeenCalled();
   });
 
   it('is a no-op for the loser of a race (status already moved): no cashback, no booking change', async () => {
