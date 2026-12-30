@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   userUpdate: vi.fn(),
   auditCreate: vi.fn(),
   bookingUpdateMany: vi.fn(),
+  paymentFindMany: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -46,6 +47,7 @@ vi.mock('@/lib/db', () => {
         findUnique: m.paymentFindUnique,
         updateMany: m.paymentUpdateMany,
         create: m.paymentCreate,
+        findMany: m.paymentFindMany,
       },
       paymentEvent: { create: m.eventCreate },
       user: { findUnique: m.userFindUnique, update: m.userUpdate },
@@ -63,9 +65,10 @@ vi.mock('@/lib/pi-network/a2u', async () => {
   return { sendA2UPayment: vi.fn(), A2UPostSubmitError };
 });
 
-import type { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
+import { Prisma } from '@prisma/client';
 
-import { POST } from '@/app/api/admin/refunds/route';
+import { GET, POST } from '@/app/api/admin/refunds/route';
 
 const post = (body: unknown) =>
   POST(
@@ -209,5 +212,38 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
     const res = await post({ action: 'request', bookingId: 'b1', reason: 'anything' });
     expect(res.status).toBe(403);
     expect(m.paymentUpdateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/admin/refunds — the review state', () => {
+  const get = (state: string) =>
+    GET(new NextRequest(`http://localhost/api/admin/refunds?state=${state}`));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.requireAdmin.mockResolvedValue({ userId: 'admin1' });
+  });
+
+  it('state=review lists the payments a human must look at', async () => {
+    // One row with a marker, one whose metadata is null: the second must not
+    // make the query or the route throw.
+    m.paymentFindMany.mockResolvedValue([
+      { id: 'p1', metadata: { needsReview: { reason: 'amount mismatch' } } },
+      { id: 'p2', metadata: null },
+    ]);
+
+    const res = await get('review');
+
+    expect(res.status).toBe(200);
+    const where = m.paymentFindMany.mock.calls[0][0].where;
+    expect(where.metadata.path).toEqual(['needsReview']);
+    expect(where.metadata.not).toEqual(Prisma.DbNull);
+    expect((await res.json()).count).toBe(2);
+  });
+
+  it('still answers 400 for a state it does not know', async () => {
+    const res = await get('nonsense');
+    expect(res.status).toBe(400);
+    expect(m.paymentFindMany).not.toHaveBeenCalled();
   });
 });

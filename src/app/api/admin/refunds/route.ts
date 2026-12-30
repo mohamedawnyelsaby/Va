@@ -3,7 +3,12 @@
 // Support / admin visibility and actions for refunds. Admin only (role is
 // re-read from the database by requireAdmin).
 //
-//   GET  /api/admin/refunds?state=requested|processing|refunded|all
+//   GET  /api/admin/refunds?state=requested|processing|refunded|review|all
+//
+// 'review' is the queue of payments a human has to look at: everything
+// flagPaymentForReview marked because the app could not settle it on its own
+// (a transaction that does not verify, a cancel Pi refused, Pi unreachable, a
+// reconcile pass that threw). Before it, those rows were only findable by hand.
 //   POST /api/admin/refunds  { paymentId, action: 'send' | 'mark_manual', txid?, note? }
 //   POST /api/admin/refunds  { bookingId, action: 'request', reason }
 //   POST /api/admin/refunds  { bookingId, action: 'refund_manual', txid, reason }
@@ -16,6 +21,7 @@
 // the paymentId form uses.
 
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
@@ -35,7 +41,9 @@ export const dynamic = 'force-dynamic';
 // take well over Vercel's short default limit.
 export const maxDuration = 60;
 
-const querySchema = z.object({ state: z.enum(['requested', 'processing', 'refunded', 'all']).default('requested') });
+const querySchema = z.object({
+  state: z.enum(['requested', 'processing', 'refunded', 'review', 'all']).default('requested'),
+});
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('send'), paymentId: z.string().min(1).max(64) }),
@@ -69,13 +77,15 @@ export async function GET(request: NextRequest) {
     if (!parsed.success) {return NextResponse.json({ error: 'Invalid state' }, { status: 400 });}
 
     const where =
-      parsed.data.state === 'requested'
-        ? { refundRequestedAt: { not: null }, refundedAt: null, refundProcessingAt: null }
-        : parsed.data.state === 'processing'
-          ? { refundProcessingAt: { not: null }, refundedAt: null }
-          : parsed.data.state === 'refunded'
-            ? { refundedAt: { not: null } }
-            : { refundRequestedAt: { not: null } };
+      parsed.data.state === 'review'
+        ? { metadata: { path: ['needsReview'], not: Prisma.DbNull } }
+        : parsed.data.state === 'requested'
+          ? { refundRequestedAt: { not: null }, refundedAt: null, refundProcessingAt: null }
+          : parsed.data.state === 'processing'
+            ? { refundProcessingAt: { not: null }, refundedAt: null }
+            : parsed.data.state === 'refunded'
+              ? { refundedAt: { not: null } }
+              : { refundRequestedAt: { not: null } };
 
     const payments = await prisma.payment.findMany({
       where,
