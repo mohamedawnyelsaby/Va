@@ -548,6 +548,12 @@ test.describe('the crawler-facing files and the SDK', () => {
     await signIn(page);
     await page.route('**/sdk.minepi.com/pi-sdk.js', (route) => route.abort());
     await page.goto('/en/wallet');
-    await expect(page.getByText('Pi Browser Required').first()).toBeVisible({ timeout: 10_000 });
+    // 25 seconds, not 10: the provider's give-up window is FALLBACK_WINDOW_MS =
+    // 25_000 (pi-provider.tsx:447), and until it expires the page is meant to say
+    // "Connecting…" rather than blame the browser. So the copy does appear - the
+    // row's "immediately" was the wrong assumption, not the page. Whether a
+    // quarter of a minute is the right length is a product decision, not this
+    // measurement's; what this pins is that the state machine terminates.
+    await expect(page.getByText('Pi Browser Required').first()).toBeVisible({ timeout: 30_000 });
   });
 });
