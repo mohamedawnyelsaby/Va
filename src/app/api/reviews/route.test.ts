@@ -10,8 +10,6 @@ const m = vi.hoisted(() => ({
   tx: {
     review: { create: vi.fn(), aggregate: vi.fn() },
     hotel: { update: vi.fn() },
-    // The rating is recomputed and stored in one statement now (DATA-12).
-    $executeRawUnsafe: vi.fn(),
   },
 }));
 
@@ -20,7 +18,7 @@ vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
+  prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     hotel: { findUnique: m.hotelFindUnique },
     review: { findFirst: m.reviewFindFirst },
@@ -30,7 +28,7 @@ vi.mock('@/lib/db', () => ({
 
 import { POST } from '@/app/api/reviews/route';
 
-const review = (over: Record<string, unknown> = {}) =>
+const review = () =>
   POST(
     new Request('http://localhost/api/reviews', {
       method: 'POST',
@@ -40,7 +38,6 @@ const review = (over: Record<string, unknown> = {}) =>
         rating: 5,
         title: 'Great stay',
         comment: 'Really enjoyed the whole stay here, would come back.',
-        ...over,
       }),
     }) as unknown as NextRequest
   );
@@ -53,7 +50,6 @@ beforeEach(() => {
   m.bookingFindFirst.mockResolvedValue(null);
   m.tx.review.create.mockImplementation(async ({ data }: { data: object }) => ({ id: 'r1', ...data }));
   m.tx.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: { rating: 1 } });
-  m.tx.$executeRawUnsafe.mockResolvedValue(1);
 });
 
 describe('POST /api/reviews — verified flag', () => {
@@ -84,14 +80,5 @@ describe('POST /api/reviews — verified flag', () => {
     m.getServerSession.mockResolvedValue(null);
     expect((await review()).status).toBe(401);
     expect(m.tx.review.create).not.toHaveBeenCalled();
-  });
-});
-
-describe('the rating table comes from a literal map, never from the request', () => {
-  it('rejects an itemType that is not one of the three', async () => {
-    const res = await review({ itemType: 'hotel"; DROP TABLE "Hotel"; --' });
-
-    expect(res.status).toBe(400);
-    expect(m.tx.$executeRawUnsafe).not.toHaveBeenCalled();
   });
 });

@@ -13,9 +13,6 @@
 export const PAGE_SEGMENTS: readonly string[] = [
   '404',
   'about',
-  // The admin refund queue (PAY-17). Without it here the middleware answers 404
-  // for the first segment and the page is unreachable in production.
-  'admin',
   'ai',
   'attractions',
   'auth',

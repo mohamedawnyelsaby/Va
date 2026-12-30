@@ -21,7 +21,7 @@ vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(n
 vi.mock('@/lib/auth/guards', () => ({ requireUser: m.requireUser }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: m.captureException }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
+  prisma: {
     payment: { findUnique: m.paymentFindUnique },
     user: { findUnique: m.userFindUnique },
   },

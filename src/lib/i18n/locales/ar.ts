@@ -385,7 +385,6 @@ export const ar: Translations = {
     menuBookings: 'حجوزاتي',
     menuPayments: 'وسائل الدفع والمحفظة',
     menuSettings: 'الإعدادات',
-    menuAdminRefunds: 'قائمة الاسترداد',
     menuSaved: 'الأماكن المحفوظة',
     guestName: 'مسافر ضيف',
     welcomeBack: 'مرحباً بعودتك',

@@ -28,7 +28,6 @@
 import axios from 'axios';
 import * as StellarSdk from '@stellar/stellar-sdk';
 import { logger } from '@/lib/logger';
-import { prisma } from '@/lib/db';
 
 const PI_API_URL = 'https://api.minepi.com';
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -127,61 +126,11 @@ async function cancelPiPayment(apiKey: string, identifier: string): Promise<void
   }
 }
 
-/**
- * The app wallet's sequence numbers are only strictly increasing if one send
- * runs at a time across EVERY instance, so the in-process queue is not enough:
- * two refunds landing on two instances read the same sequence and the second
- * fails with tx_bad_seq, which cannot be told apart from "money may have moved".
- * A database advisory lock held for the whole send is what serialises them.
- *
- * Cost, on the record: the transaction holds one pooled connection for as long
- * as the send runs, up to the timeout below.
- */
-const A2U_TRANSACTION_OPTIONS = { maxWait: 30_000, timeout: 120_000 };
-
-/** Prisma's interactive-transaction and pool timeouts. */
-function isTransactionTimeout(err: unknown): boolean {
-  const code = (err as { code?: unknown } | null)?.code;
-  return code === 'P2028' || code === 'P2024';
-}
-
 export function sendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
-  return runExclusive(async () => {
-    const prepared = prepareA2U(params);
-    try {
-      return await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('va-a2u-send'))`;
-        return doSendA2UPayment(params, prepared);
-      }, A2U_TRANSACTION_OPTIONS);
-    } catch (err) {
-      // A lock or transaction timeout can land while the send is in flight, so
-      // it is never reported as "nothing was sent": it becomes the same unknown
-      // result as a submit that cannot be told apart from success, and a human
-      // checks Pi before anyone retries.
-      if (isTransactionTimeout(err)) {
-        throw new A2UPostSubmitError(
-          'The A2U send did not finish inside its database transaction window. Check Pi for this payment before retrying.',
-          'unknown',
-          ''
-        );
-      }
-      throw err;
-    }
-  });
+  return runExclusive(() => doSendA2UPayment(params));
 }
 
-interface PreparedA2U {
-  cfg: A2UNetworkConfig;
-  apiKey: string;
-  keypair: StellarSdk.Keypair;
-}
-
-/**
- * Every cheap refusal happens here, before the database lock is taken: a
- * misconfigured send must still fail with its own error, without waiting on a
- * connection it does not need.
- */
-function prepareA2U(params: SendA2UParams): PreparedA2U {
+async function doSendA2UPayment(params: SendA2UParams): Promise<SendA2UResult> {
   const cfg = getA2UNetworkConfig();
 
   const apiKey = process.env.PI_API_KEY;
@@ -203,12 +152,6 @@ function prepareA2U(params: SendA2UParams): PreparedA2U {
     // Deliberately vague: never echo anything about the seed value.
     throw new Error(`${cfg.seedEnvName} is not a valid secret seed.`);
   }
-
-  return { cfg, apiKey, keypair };
-}
-
-async function doSendA2UPayment(params: SendA2UParams, prepared: PreparedA2U): Promise<SendA2UResult> {
-  const { cfg, apiKey, keypair } = prepared;
 
   // 1. Create the payment on Pi's side (NO automatic retry — see header).
   let identifier: string;

@@ -50,7 +50,7 @@ vi.mock('next-auth', () => ({
 }));
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
+  prisma: {
     payment: { count: m.paymentCount },
     user: { delete: m.userDelete },
     securityLog: { findMany: m.securityFindMany },

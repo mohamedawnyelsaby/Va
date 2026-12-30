@@ -30,7 +30,7 @@ vi.mock('@/lib/auth/session', () => ({ getSession: m.getSession }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureMessage: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
-vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { trip: { findMany: m.findMany, create: m.create } } }));
+vi.mock('@/lib/db', () => ({ prisma: { trip: { findMany: m.findMany, create: m.create } } }));
 vi.mock('@/lib/plan/generate', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/plan/generate')>();
   return { ...actual, generatePlan: m.generatePlan, aiConfigured: m.aiConfigured };

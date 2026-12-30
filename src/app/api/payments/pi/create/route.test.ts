@@ -16,7 +16,7 @@ vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: v
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/pricing', () => ({ toPiAmount: m.toPiAmount }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
+  prisma: {
     booking: { findUnique: m.findBooking },
     payment: { create: m.createPayment, update: m.updatePayment },
   },

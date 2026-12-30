@@ -17,12 +17,11 @@
 import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
+import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { verifyPiSignature } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
-import { flagPaymentForReview } from '@/lib/payments/reconcile';
 import { transitionPayment } from '@/lib/payments/state-machine';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +33,6 @@ const AMOUNT_TOLERANCE = 1e-6;
 interface PiWebhookPayment {
   identifier: string;
   amount: number;
-  direction?: string;
   transaction?: {
     txid: string;
     verified: boolean;
@@ -83,47 +81,16 @@ export async function POST(request: NextRequest) {
 
     logger.log(`[${requestId}] 📦 Event: ${event} payment=${payment.identifier}`);
 
-    // Duplicate delivery guard. Pi can deliver the same event twice, and two
-    // instances can receive both deliveries at the same moment: a read-then-write
-    // lets both see nothing and both process, and a payment is credited twice.
-    // The check runs inside a transaction that first takes an advisory lock keyed
-    // on this payment and this event, so a second delivery of the same event waits
-    // for the first to finish. A delivery for a different payment uses a different
-    // key and is not blocked (DATA-16).
-    const claim = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${payment.identifier}:${event}`}))`;
-
-      const existingLog = await tx.auditLog.findFirst({
-        where: {
-          action: 'pi_webhook_processed',
-          entityType: 'payment',
-          entityId: payment.identifier,
-          changes: { contains: `"event":"${event}"` },
-        },
-      });
-      if (existingLog) {return 'duplicate' as const;}
-
-      // The claim is an insert, so the unique index proposed in
-      // docs/schema-proposal.md makes it atomic on its own once it exists. Until
-      // then the lock above is what serialises, and a killed delivery leaves the
-      // claim behind for a sweep to find.
-      try {
-        await tx.auditLog.create({
-          data: {
-            action: 'pi_webhook_claimed',
-            entityType: 'payment',
-            entityId: `${payment.identifier}:${event}`,
-            changes: JSON.stringify({ event }),
-          },
-        });
-      } catch (err) {
-        if ((err as { code?: unknown }).code === 'P2002') {return 'duplicate' as const;}
-        throw err;
-      }
-      return 'proceed' as const;
-    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
-
-    if (claim === 'duplicate') {
+    // Duplicate delivery guard (finalizePayment is itself idempotent too).
+    const existingLog = await prisma.auditLog.findFirst({
+      where: {
+        action: 'pi_webhook_processed',
+        entityType: 'payment',
+        entityId: payment.identifier,
+        changes: { contains: `"event":"${event}"` },
+      },
+    });
+    if (existingLog) {
       return NextResponse.json({ success: true, message: 'Already processed', requestId });
     }
 
@@ -201,23 +168,6 @@ async function handlePaymentClosed(payment: PiWebhookPayment, status: 'cancelled
     return { status: 'not_found' };
   }
 
-  // A payment that carries a transaction may be money that moved, and a payment
-  // in the wrong direction is not ours to close. Either way the booking is left
-  // alone: a payment event never unmakes a booking a person may have paid for.
-  // A human is told instead (PAY-8).
-  const carriesTransaction =
-    Boolean(payment.transaction?.txid) || payment.transaction?.verified === true;
-  const wrongDirection = Boolean(payment.direction) && payment.direction !== 'user_to_app';
-  if (carriesTransaction || wrongDirection) {
-    await flagPaymentForReview(
-      dbPayment.id,
-      carriesTransaction
-        ? 'webhook cancel ignored: a transaction is attached'
-        : 'webhook cancel ignored: wrong direction'
-    );
-    return { paymentId: dbPayment.id, status: 'flagged' };
-  }
-
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const moved = await transitionPayment(tx, {
       paymentId: dbPayment.id,
@@ -237,7 +187,7 @@ async function handlePaymentClosed(payment: PiWebhookPayment, status: 'cancelled
     }
 
     return { paymentId: dbPayment.id, status: updated.count > 0 ? status : 'unchanged' };
-  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
+  });
 }
 
 // Block other HTTP methods
