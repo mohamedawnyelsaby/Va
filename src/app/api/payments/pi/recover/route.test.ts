@@ -11,6 +11,8 @@ const m = vi.hoisted(() => ({
   paymentUpdateMany: vi.fn(),
   bookingUpdateMany: vi.fn(),
   userFindUnique: vi.fn(),
+  paymentFindUnique: vi.fn(),
+  paymentUpdate: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
@@ -25,8 +27,15 @@ vi.mock('@/lib/pi-network/platform-api', () => ({
 }));
 vi.mock('@/lib/payments/finalize', () => ({ finalizePayment: m.finalizePayment }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
-    payment: { findFirst: m.paymentFindFirst, updateMany: m.paymentUpdateMany },
+  TX_MAX_WAIT_MS: 10_000,
+  TX_TIMEOUT_MS: 15_000,
+  prisma: {
+    payment: {
+      findFirst: m.paymentFindFirst,
+      findUnique: m.paymentFindUnique,
+      update: m.paymentUpdate,
+      updateMany: m.paymentUpdateMany,
+    },
     booking: { updateMany: m.bookingUpdateMany },
     user: { findUnique: m.userFindUnique },
   },
@@ -70,6 +79,8 @@ beforeEach(() => {
   m.completePayment.mockResolvedValue(undefined);
   m.finalizePayment.mockResolvedValue({ finalized: true, cashback: 0.2 });
   m.userFindUnique.mockResolvedValue({ piWalletId: 'pi_uid_1' });
+  m.paymentFindUnique.mockResolvedValue({ metadata: {} });
+  m.paymentUpdate.mockResolvedValue({});
 });
 
 describe('POST /api/payments/pi/recover — finalize path', () => {
@@ -204,5 +215,39 @@ describe('POST /api/payments/pi/recover — orphaned Pi payments', () => {
     m.userFindUnique.mockResolvedValue({ piWalletId: null });
     await call();
     expect(m.cancelPayment).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/payments/pi/recover — a Pi payment that carries a transaction', () => {
+  it('refuses to cancel a Pi payment that carries a transaction', async () => {
+    // Pi holds a payment of the caller's with a transaction on it, and the only
+    // internal record of it belongs to another account.
+    m.paymentFindFirst.mockResolvedValue({ id: 'pay_2', userId: 'u2', piPaymentId: PI_ID });
+    m.getPayment.mockResolvedValue(piPayment({ transaction: { txid: 'tx_1', verified: true } }));
+
+    const res = await call();
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(
+      'This Pi payment carries a transaction. Verify it on Pi before cancelling.'
+    );
+    expect(m.cancelPayment).not.toHaveBeenCalled();
+    // The linked record is flagged so a human can match the two up.
+    expect(m.paymentUpdate.mock.calls[0]?.[0]?.data?.metadata?.needsReview?.reason).toContain(
+      'carries a transaction'
+    );
+  });
+
+  it('cancels a genuinely orphaned payment', async () => {
+    m.paymentFindFirst.mockResolvedValue(null);
+    m.getPayment.mockResolvedValue(
+      piPayment({ transaction: undefined, status: { developer_approved: false } })
+    );
+
+    const res = await call();
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).resolved).toBe('orphaned');
+    expect(m.cancelPayment).toHaveBeenCalledWith(PI_ID);
   });
 });
