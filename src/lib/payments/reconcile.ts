@@ -272,6 +272,13 @@ export async function reconcilePiPayment(params: {
   // Not yet approved on Pi and no transaction: Pi never saw money move, so
   // it is safe to cancel and let the user try again cleanly.
   if (!piPayment.status?.developer_approved) {
+    // A transaction on a payment Pi never approved is still money that may have
+    // moved: an A2U send can land before the approval flag is read. Nothing is
+    // cancelled on either side when one exists.
+    if (hasAnyTransaction) {
+      await flagPaymentForReview(payment.id, REVIEW_REASON.transactionUnverified);
+      return { resolved: 'pending_transaction', paymentId: payment.id };
+    }
     try {
       await cancelPayment(piPaymentId);
     } catch (err) {
