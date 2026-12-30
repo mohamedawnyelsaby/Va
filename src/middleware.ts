@@ -282,10 +282,16 @@ export async function middleware(request: NextRequest) {
   // frame-ancestors-only header above, so framing stays enforced by the same
   // byte-identical rule and `report-uri` still sends violations to
   // /api/csp-report. Mainnet is untouched. See cspHeadersForHost.
-  const csp = cspHeadersForHost(request.headers.get('host'));
+  // A nonce per request, so an enforcing policy could name the scripts that are
+  // ours. It is emitted in the policy now and nothing is blocked while the policy
+  // is Report-Only (SEC-H1).
+  const nonce = btoa(crypto.randomUUID());
+  const csp = cspHeadersForHost(request.headers.get('host'), nonce);
   for (const [name, value] of Object.entries(csp)) {
     response.headers.set(name, value);
   }
+  // Readable by the layout when it needs to stamp the inline bootstrap scripts.
+  response.headers.set('x-nonce', nonce);
 
   return response;
 }

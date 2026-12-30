@@ -53,6 +53,17 @@ export const CSP_REPORT_URI = '/api/csp-report';
 export const FRAME_ANCESTORS =
   "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://app-cdn.minepi.com";
 
+/**
+ * Enforcement is one flag away and off by default (SEC-H1). Flipping it is a
+ * separate decision that needs the B0-2 browser harness green on /en, /ar and
+ * /en/auth/signin with the policy enforcing, on a real deployment: an unverified
+ * enforcement can break Pi sign-in, which is the whole app.
+ */
+export const CSP_ENFORCE = process.env.CSP_ENFORCE === '1';
+
+/** The header name to emit: enforcing only when the flag is on. */
+export const CSP_HEADER = CSP_ENFORCE ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
+
 /** Origins the Pi SDK needs. */
 const PI_SCRIPT_ORIGINS = ['https://sdk.minepi.com', 'https://app-cdn.minepi.com'];
 const PI_CONNECT_ORIGINS = [
@@ -89,12 +100,15 @@ const join = (items: string[]) => items.join(' ');
  * The Report-Only policy. `reportOnly` is spelled out in the directive set so a
  * reader of the header can see why nothing is blocked yet.
  */
-export function buildCspReportOnly(): string {
+export function buildCspReportOnly(nonce?: string): string {
+  const scriptSrc = nonce
+    ? `script-src 'self' 'nonce-${nonce}' 'unsafe-inline' ${join([...PI_SCRIPT_ORIGINS, ...ANALYTICS_SCRIPT_ORIGINS])}`
+    : `script-src 'self' 'unsafe-inline' ${join([...PI_SCRIPT_ORIGINS, ...ANALYTICS_SCRIPT_ORIGINS])}`;
   return [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
-    `script-src 'self' 'unsafe-inline' ${join([...PI_SCRIPT_ORIGINS, ...ANALYTICS_SCRIPT_ORIGINS])}`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${join(IMAGE_ORIGINS)}`,
     "font-src 'self' data:",
@@ -122,9 +136,12 @@ export function buildCspReportOnly(): string {
  * disagree about which deployment a request is on, and no new environment
  * variable has to be right for this to hold.
  */
-export function cspHeadersForHost(host: string | null | undefined): Record<string, string> {
-  const policy = buildCspReportOnly();
-  if (hostPiNetwork(host) === 'testnet') {
+export function cspHeadersForHost(host: string | null | undefined, nonce?: string): Record<string, string> {
+  const policy = buildCspReportOnly(nonce);
+  // The Testnet host enforces today; everywhere else enforcement follows the
+  // flag, which is off until the harness has proved the policy on a deployment
+  // (SEC-H1).
+  if (hostPiNetwork(host) === 'testnet' || CSP_ENFORCE) {
     return { [CSP_ENFORCED_HEADER]: policy };
   }
   return { [CSP_REPORT_ONLY_HEADER]: policy };
