@@ -40,7 +40,14 @@ describe('middleware CSP enforcement by host', () => {
     // Violations from the testnet still reach the route we own.
     expect(enforced).toContain('report-uri /api/csp-report');
     // The enforced policy is the same policy, not a second copy that can drift.
-    expect(enforced).toBe(buildCspReportOnly());
+    // The nonce is per request by design, so the comparison cannot be against a
+    // policy that has none: it is the same builder, fed the nonce this response
+    // says it used. Byte-equality against a nonce-free policy could only ever
+    // pin one request's value and would fail the moment the nonce changed.
+    const nonce = res.headers.get('x-nonce');
+    expect(nonce, 'the response must carry the nonce it put in the policy').toBeTruthy();
+    expect(enforced).toContain(`'nonce-${nonce}'`);
+    expect(enforced).toBe(buildCspReportOnly(nonce ?? undefined));
     // One header, not the same policy twice under two names.
     expect(res.headers.get('Content-Security-Policy-Report-Only')).toBeNull();
   });
@@ -109,11 +116,17 @@ describe('middleware deployment-only tools', () => {
     expect(res.status).toBe(404);
   });
 
-  it('does not hide the A2U test page on the Testnet host', async () => {
+  // FE-22 deleted /[locale]/dev/a2u-test, and tests/dev-page-absent.test.ts keeps
+  // it out of the build, so no host serves the page any more: the 404 here comes
+  // from the unknown-path gate, not from the mainnet rule above. The mainnet rule
+  // stays as the second layer for anything that adds a /dev/ route later. There
+  // is no host left where a 200 could be asserted, which is why this case asserts
+  // the page's absence rather than a difference between hosts.
+  it('the A2U test page is gone on the Testnet host too', async () => {
     const res = await middleware(new NextRequest('https://va-pied.vercel.app/en/dev/a2u-test', {
       headers: { host: 'va-pied.vercel.app' },
     }));
-    expect(res.status).not.toBe(404);
+    expect(res.status).toBe(404);
   });
 });
 
