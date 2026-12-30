@@ -74,7 +74,9 @@ describe('GET /api/cron/reconcile-payments — sweep', () => {
   it('only selects stale, linked, unclaimed payments (bounded batch, no upper age bound)', async () => {
     await call(`Bearer ${SECRET}`);
     const q = m.findMany.mock.calls[0][0];
-    expect(q.where.status).toEqual({ in: ['pending', 'approved'] });
+    // `created` is in the list as of DATA-4: a payment Pi took but nobody
+    // completed was invisible to this sweep.
+    expect(q.where.status).toEqual({ in: ['pending', 'created', 'approved'] });
     expect(q.where.piPaymentId).toEqual({ not: null });
     expect(q.where.createdAt.lt).toBeInstanceOf(Date);
     // No maximum age: an old payment used to be dropped silently, and Pi
@@ -148,5 +150,19 @@ describe('GET /api/cron/reconcile-payments — sweep', () => {
     m.getPayment.mockRejectedValue(new Error('Pi down'));
     await call(`Bearer ${SECRET}`);
     expect(m.flagForReview).not.toHaveBeenCalled();
+  });
+});
+
+describe('the sweep sees a payment in created', () => {
+  it('the sweep sees a payment in created', async () => {
+    m.findMany.mockResolvedValue([row('a')]);
+
+    const res = await call(`Bearer ${SECRET}`);
+
+    expect(res.status).toBe(200);
+    // Selected...
+    expect(m.findMany.mock.calls[0][0].where.status.in).toContain('created');
+    // ...and claimable, or the row would be selected and then never claimed.
+    expect(m.updateMany.mock.calls[0][0].where.status.in).toContain('created');
   });
 });

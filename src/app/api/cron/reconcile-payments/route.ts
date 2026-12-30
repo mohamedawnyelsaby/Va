@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 
     const stale = await prisma.payment.findMany({
       where: {
-        status: { in: ['pending', 'approved'] },
+        status: { in: ['pending', 'created', 'approved'] },
         piPaymentId: { not: null },
         createdAt: { lt: new Date(now.getTime() - MIN_AGE_MS) },
         updatedAt: { lt: claimableBefore },
@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
       // Atomic claim: only the caller that moves updatedAt forward gets the
       // row, so a concurrent run cannot process the same payment twice.
       const claim = await prisma.payment.updateMany({
-        where: { id: payment.id, status: { in: ['pending', 'approved'] }, updatedAt: { lt: claimableBefore } },
+        where: { id: payment.id, status: { in: ['pending', 'created', 'approved'] }, updatedAt: { lt: claimableBefore } },
         data: { updatedAt: now },
       });
       if (claim.count === 0) {continue;}

@@ -230,7 +230,7 @@ export async function reconcilePiPayment(params: {
         paymentId: payment.id,
         txid,
         requestId: `${source}-${piPaymentId}`,
-        allowedFrom: ['pending', 'approved'],
+        allowedFrom: ['pending', 'created', 'approved'],
         source,
       });
       return {
