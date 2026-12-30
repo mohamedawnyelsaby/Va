@@ -2,7 +2,7 @@
 
 .sh { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 18px 12px; max-width: 1100px; margin: 0 auto; }
 .st { font-family: var(--font-serif); font-size: 1.45rem; font-weight: 700; }
-.st:lang(ar) { font-family: var(--font-ar); font-size: 1.3rem; font-weight: 900; }
+.st:lang(ar) { font-family: var(--font-ar); font-size: 1.3rem; font-weight: 600; }
 
 .dg { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; padding: 0 18px 20px; max-width: 1100px; margin: 0 auto; }
 .dc { border-radius: 16px; overflow: hidden; background: var(--s1); box-shadow: var(--sh); cursor: pointer; transition: .22s var(--ease); position: relative; border: none; text-align: start; padding: 0; color: inherit; font-family: inherit; aspect-ratio: 4/3; }
