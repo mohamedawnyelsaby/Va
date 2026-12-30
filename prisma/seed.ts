@@ -15,14 +15,28 @@ async function main() {
 
   console.log('🌱 Starting database seeding...');
 
+  // Declared out here so the summary below can report what the run found.
+  let cities: Awaited<ReturnType<typeof prisma.city.create>>[] = [];
+  let users: Awaited<ReturnType<typeof prisma.user.create>>[] = [];
+  let hotels: unknown[] = [];
+  let attractions: unknown[] = [];
+  let restaurants: unknown[] = [];
+
+  // One transaction for the whole seed (DATA-14): a run that fails half way
+  // leaves nothing behind, and a second run upserts the same rows instead of
+  // creating a second copy of everything.
+  await prisma.$transaction(async (tx) => {
+
   // ========================================
   // 1. CREATE CITIES
   // ========================================
   console.log('📍 Creating cities...');
   
-  const cities = await Promise.all([
-    prisma.city.create({
-      data: {
+  cities = await Promise.all([
+    tx.city.upsert({
+      where: { slug: 'paris' },
+      update: {},
+      create: {
         name: 'Paris',
         slug: 'paris',
         country: 'France',
@@ -41,8 +55,10 @@ async function main() {
         thumbnail: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400',
       },
     }),
-    prisma.city.create({
-      data: {
+    tx.city.upsert({
+      where: { slug: 'dubai' },
+      update: {},
+      create: {
         name: 'Dubai',
         slug: 'dubai',
         country: 'United Arab Emirates',
@@ -61,8 +77,10 @@ async function main() {
         thumbnail: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400',
       },
     }),
-    prisma.city.create({
-      data: {
+    tx.city.upsert({
+      where: { slug: 'tokyo' },
+      update: {},
+      create: {
         name: 'Tokyo',
         slug: 'tokyo',
         country: 'Japan',
@@ -81,8 +99,10 @@ async function main() {
         thumbnail: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=400',
       },
     }),
-    prisma.city.create({
-      data: {
+    tx.city.upsert({
+      where: { slug: 'new-york' },
+      update: {},
+      create: {
         name: 'New York',
         slug: 'new-york',
         country: 'United States',
@@ -98,8 +118,10 @@ async function main() {
         thumbnail: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=400',
       },
     }),
-    prisma.city.create({
-      data: {
+    tx.city.upsert({
+      where: { slug: 'london' },
+      update: {},
+      create: {
         name: 'London',
         slug: 'london',
         country: 'United Kingdom',
@@ -129,24 +151,30 @@ async function main() {
   const seedPassword = process.env.SEED_PASSWORD || crypto.randomBytes(12).toString('base64url');
   const hashedPassword = await bcrypt.hash(seedPassword, 12);
 
-  const users = await Promise.all([
-    prisma.user.create({
-      data: {
+  users = await Promise.all([
+    tx.user.upsert({
+      where: { email: 'admin@vatravel.com' },
+      update: {},
+      create: {
         email: 'admin@vatravel.com',
         password: hashedPassword,
         name: 'Admin User',
         role: 'admin',
       },
     }),
-    prisma.user.create({
-      data: {
+    tx.user.upsert({
+      where: { email: 'user@vatravel.com' },
+      update: {},
+      create: {
         email: 'user@vatravel.com',
         password: hashedPassword,
         name: 'Test User',
       },
     }),
-    prisma.user.create({
-      data: {
+    tx.user.upsert({
+      where: { email: 'demo@vatravel.com' },
+      update: {},
+      create: {
         email: 'demo@vatravel.com',
         password: hashedPassword,
         name: 'Demo User',
@@ -161,11 +189,15 @@ async function main() {
   // ========================================
   console.log('🏨 Creating hotels...');
 
-  const hotels = [];
+  hotels = [];
   for (const city of cities) {
     // Luxury hotel
-    const luxuryHotel = await prisma.hotel.create({
-      data: {
+    const luxuryId = `seed-hotel-${city.slug}-grand`;
+    const luxuryHotel = await tx.hotel.upsert({
+      where: { id: luxuryId },
+      update: {},
+      create: {
+        id: luxuryId,
         name: `Grand ${city.name} Hotel`,
         description: `Experience unparalleled luxury in the heart of ${city.name}. Our 5-star hotel offers world-class amenities, michelin-starred dining, and breathtaking views of the city's most iconic landmarks.`,
         shortDescription: `Luxury 5-star hotel in ${city.name}`,
@@ -189,10 +221,10 @@ async function main() {
           'Airport Shuttle',
         ],
         roomTypes: [
-          { type: 'Standard', price: 200, beds: 1, guests: 2, size: '30 sqm' },
-          { type: 'Deluxe', price: 300, beds: 1, guests: 2, size: '40 sqm' },
-          { type: 'Suite', price: 500, beds: 2, guests: 4, size: '60 sqm' },
-          { type: 'Presidential', price: 1000, beds: 3, guests: 6, size: '120 sqm' },
+          { id: 'standard', type: 'Standard', price: 200, beds: 1, guests: 2, size: '30 sqm' },
+          { id: 'deluxe', type: 'Deluxe', price: 300, beds: 1, guests: 2, size: '40 sqm' },
+          { id: 'suite', type: 'Suite', price: 500, beds: 2, guests: 4, size: '60 sqm' },
+          { id: 'presidential', type: 'Presidential', price: 1000, beds: 3, guests: 6, size: '120 sqm' },
         ],
         pricePerNight: 200,
         currency: city.currency,
@@ -209,8 +241,12 @@ async function main() {
     hotels.push(luxuryHotel);
 
     // Budget hotel
-    const budgetHotel = await prisma.hotel.create({
-      data: {
+    const budgetId = `seed-hotel-${city.slug}-budget`;
+    const budgetHotel = await tx.hotel.upsert({
+      where: { id: budgetId },
+      update: {},
+      create: {
+        id: budgetId,
         name: `Budget Inn ${city.name}`,
         description: `Affordable comfort in the heart of ${city.name}. Perfect for budget-conscious travelers who don't want to compromise on location.`,
         shortDescription: `Affordable hotel in ${city.name}`,
@@ -223,8 +259,8 @@ async function main() {
         starRating: 3,
         amenities: ['Free WiFi', 'Breakfast', 'Reception 24h'],
         roomTypes: [
-          { type: 'Standard', price: 80, beds: 1, guests: 2, size: '20 sqm' },
-          { type: 'Twin', price: 100, beds: 2, guests: 2, size: '25 sqm' },
+          { id: 'standard', type: 'Standard', price: 80, beds: 1, guests: 2, size: '20 sqm' },
+          { id: 'twin', type: 'Twin', price: 100, beds: 2, guests: 2, size: '25 sqm' },
         ],
         pricePerNight: 80,
         currency: city.currency,
@@ -244,10 +280,13 @@ async function main() {
   // ========================================
   console.log('🗼 Creating attractions...');
 
-  const attractions = await Promise.all([
+  attractions = await Promise.all([
     // Paris
-    prisma.attraction.create({
-      data: {
+    tx.attraction.upsert({
+      where: { id: 'seed-attraction-1' },
+      update: {},
+      create: {
+        id: 'seed-attraction-1',
         name: 'Eiffel Tower',
         description: 'The iconic iron lattice tower, symbol of Paris and France.',
         shortDescription: 'Iconic Paris landmark',
@@ -272,8 +311,11 @@ async function main() {
       },
     }),
     // Dubai
-    prisma.attraction.create({
-      data: {
+    tx.attraction.upsert({
+      where: { id: 'seed-attraction-2' },
+      update: {},
+      create: {
+        id: 'seed-attraction-2',
         name: 'Burj Khalifa',
         description: 'The tallest building in the world with observation decks.',
         shortDescription: 'World\'s tallest building',
@@ -297,8 +339,11 @@ async function main() {
       },
     }),
     // Tokyo
-    prisma.attraction.create({
-      data: {
+    tx.attraction.upsert({
+      where: { id: 'seed-attraction-3' },
+      update: {},
+      create: {
+        id: 'seed-attraction-3',
         name: 'Senso-ji Temple',
         description: 'Tokyo\'s oldest and most significant Buddhist temple.',
         shortDescription: 'Historic Buddhist temple',
@@ -330,9 +375,12 @@ async function main() {
   // ========================================
   console.log('🍽️ Creating restaurants...');
 
-  const restaurants = await Promise.all([
-    prisma.restaurant.create({
-      data: {
+  restaurants = await Promise.all([
+    tx.restaurant.upsert({
+      where: { id: 'seed-restaurant-1' },
+      update: {},
+      create: {
+        id: 'seed-restaurant-1',
         name: 'Le Gourmet Paris',
         description: 'Fine French dining with Michelin-star quality.',
         cuisine: ['French', 'European', 'Fine Dining'],
@@ -354,8 +402,11 @@ async function main() {
         reviewCount: 892,
       },
     }),
-    prisma.restaurant.create({
-      data: {
+    tx.restaurant.upsert({
+      where: { id: 'seed-restaurant-2' },
+      update: {},
+      create: {
+        id: 'seed-restaurant-2',
         name: 'Arabian Nights',
         description: 'Authentic Emirati and Middle Eastern cuisine.',
         cuisine: ['Middle Eastern', 'Arabic', 'Lebanese'],
@@ -380,6 +431,8 @@ async function main() {
   // ========================================
   // FINAL SUMMARY
   // ========================================
+  });
+
   console.log('\n🎉 ===== DATABASE SEEDING COMPLETED =====');
   console.log(`
     ✅ ${cities.length} Cities
