@@ -5,7 +5,7 @@
 // review): the modal was hardcoded English, so an Arabic visitor wrote their
 // review in an English form. Each star is now named ("3 out of 5 stars") and
 // the star glyph is hidden from the accessible name (row 9).
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import { VG, monoLabel } from '@/lib/tokens';
 import { useToast } from '@/components/ui/use-toast';
@@ -29,8 +29,25 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen) {return null;}
+
+  // FE-11: the modal is a dialog, so the keyboard has to work inside it. Escape
+  // closes it; Tab cycles between its own controls instead of walking out into
+  // the page behind the overlay, where focus would be invisible.
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {e.stopPropagation(); onClose(); return;}
+    if (e.key !== 'Tab') {return;}
+    const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    if (!focusable || focusable.length === 0) {return;}
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {e.preventDefault(); last.focus();}
+    else if (!e.shiftKey && document.activeElement === last) {e.preventDefault(); first.focus();}
+  };
 
   const handleSubmit = async () => {
     if (!rating) { toast({ title: c.selectRating, variant: 'destructive' }); return; }
@@ -43,7 +60,8 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemId, itemType, rating, title, comment }),
       });
-      const data = await res.json();
+      // Parse the body so a malformed answer is a failed submit, not a silent pass.
+      await res.json();
       // FE-15: the server's validation message is not a sentence for a person -
       // it names a schema path and a bound. The localized failure copy is.
       if (!res.ok) {throw new Error(c.submitFailed);}
@@ -69,7 +87,13 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
     <div style={{ position: 'fixed', inset: 0, zIndex: 8000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
       onClick={onClose}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(3,2,10,0.8)' }} />
-      <div style={{ position: 'relative', zIndex: 1, background: 'var(--vg-bg-card)', border: '1px solid var(--vg-gold-border)', width: '100%', maxWidth: '480px' }}
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={c.title}
+        onKeyDown={handleKeyDown}
+        style={{ position: 'relative', zIndex: 1, background: 'var(--vg-bg-card)', border: '1px solid var(--vg-gold-border)', width: '100%', maxWidth: '480px' }}
         onClick={e => e.stopPropagation()}>
         <div style={{ height: '2px', background: 'linear-gradient(to right, var(--vg-gold), var(--vg-gold-2))' }} />
         <div style={{ padding: '1.8rem' }}>
@@ -88,11 +112,12 @@ export function ReviewModal({ isOpen, onClose, itemId, itemName, itemType, local
           {/* Stars: each one is a named control, the glyph itself is decoration. */}
           <div style={{ marginBottom: '1.2rem' }}>
             <div style={{ ...monoLabel, display: 'block', marginBottom: '0.5rem' }}>{c.rating}</div>
-            <div style={{ display: 'flex', gap: '0.3rem' }}>
+            <div role="radiogroup" aria-label={c.rating} style={{ display: 'flex', gap: '0.3rem' }}>
               {[1,2,3,4,5].map(s => (
                 <button key={s} type="button" onClick={() => setRating(s)} onMouseEnter={() => setHovered(s)} onMouseLeave={() => setHovered(0)}
+                  role="radio"
+                  aria-checked={rating === s}
                   aria-label={c.starTemplate.replace('{n}', String(s))}
-                  aria-pressed={rating === s}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', color: s <= (hovered || rating) ? 'var(--vg-star)' : 'var(--vg-border)', transition: 'color 0.15s' }}>
                   <span aria-hidden>★</span>
                 </button>

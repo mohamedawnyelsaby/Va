@@ -353,7 +353,7 @@ export default function HotelDetailPage() {
     <div className="hotel-detail-page" style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
 
       {lightbox.open && (
-        <ImageLightbox images={images} initialIndex={lightbox.index} alt={hotel.name} onClose={lightbox.close} />
+        <ImageLightbox images={images} initialIndex={lightbox.index} alt={hotel.name} locale={locale} onClose={lightbox.close} />
       )}
 
       <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={hotel.id} itemName={hotel.name} itemType="hotel" locale={locale} />

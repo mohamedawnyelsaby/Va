@@ -90,19 +90,24 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
       </Link>
 
       <div className="hdr-r">
-        <div ref={notifRef} style={{ position: 'relative' }}>
+        <div
+          ref={notifRef}
+          style={{ position: 'relative' }}
+          onKeyDown={e => { if (e.key === 'Escape') { setNotifOpen(false); } }}
+        >
           <button
             className="notif-btn"
             onClick={() => { setNotifOpen(v => !v); setLangOpen(false); }}
             aria-label={tr.header.notifTitle}
             aria-expanded={notifOpen}
+            aria-controls="notif-panel"
           >
             <Bell size={18} aria-hidden />
             <div className={`notif-badge${unreadCount === 0 ? ' hidden' : ''}`}>{unreadCount}</div>
           </button>
 
           {notifOpen && (
-            <div className="notif-panel on">
+            <div className="notif-panel on" id="notif-panel">
               <div className="notif-hdr">
                 <div className="notif-hdr-title">{tr.header.notifTitle}</div>
                 <button type="button" className="notif-mark" onClick={() => setNotifOpen(false)}>
@@ -128,18 +133,23 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
           )}
         </div>
 
-        <div ref={langRef} style={{ position: 'relative' }}>
+        <div
+          ref={langRef}
+          style={{ position: 'relative' }}
+          onKeyDown={e => { if (e.key === 'Escape') { setLangOpen(false); } }}
+        >
           <button
             className="pill"
             onClick={() => { setLangOpen(v => !v); setNotifOpen(false); }}
             aria-expanded={langOpen}
+            aria-controls="lang-panel"
             aria-label={currentLang.label}
           >
             <Globe size={16} aria-hidden /> <span className="pill-txt">{currentLang.label}</span>
           </button>
 
           {langOpen && (
-            <div className="lang-panel on" role="menu" aria-label={A11Y[locale]?.languageMenu ?? A11Y.en.languageMenu}>
+            <div className="lang-panel on" id="lang-panel" role="menu" aria-label={A11Y[locale]?.languageMenu ?? A11Y.en.languageMenu}>
               {LANGS.map(l => (
                 <button
                   key={l.code}

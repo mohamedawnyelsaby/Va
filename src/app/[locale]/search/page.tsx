@@ -12,6 +12,14 @@ import { arabicResultUnit } from '@/lib/i18n/formatters';
 
 const isAr = (locale: string) => locale === 'ar';
 
+// FE-11: the search field carried a placeholder and no name, so a screen reader
+// announced an unnamed text box. Same shape as the navbar's A11Y map: the two
+// locales the app serves, English for anything else.
+const A11Y: Record<string, { searchInput: string }> = {
+  en: { searchInput: 'Search hotels and cities' },
+  ar: { searchInput: 'ابحث عن الفنادق والمدن' },
+};
+
 interface SearchResultItem {
   id: string;
   name: string;
@@ -230,6 +238,7 @@ function SearchContent() {
               value={localQuery}
               onChange={e => setLocalQuery(e.target.value)}
               placeholder={sr.placeholder}
+              aria-label={A11Y[locale]?.searchInput ?? A11Y.en.searchInput}
               style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: 'var(--app-font, var(--font-ar))', fontSize: VG.font.body, color: 'var(--vg-text)' }}
             />
             {localQuery && (

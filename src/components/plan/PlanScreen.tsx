@@ -185,7 +185,7 @@ export function PlanScreen({ plan: initialPlan, tripId, locale, share: initialSh
           <div className={s.banner}>
             <p style={{ margin: '0 0 10px' }}>{words.shareOn}</p>
             <div className={s.row}>
-              <input className={s.field} value={shareUrl} readOnly onFocus={(event) => event.currentTarget.select()} />
+              <input className={s.field} value={shareUrl} readOnly aria-label={words.shareLinkLabel} onFocus={(event) => event.currentTarget.select()} />
               <button type="button" className={s.btn} onClick={copyLink}>
                 {copied ? words.copied : words.copyLink}
               </button>

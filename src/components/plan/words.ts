@@ -89,6 +89,8 @@ export interface PlanWords {
   shareOn: string;
   shareOff: string;
   copyLink: string;
+  /** What the read-only share field is called, for a screen reader. */
+  shareLinkLabel: string;
   backToTrips: string;
   deleteTrip: string;
   confirmDelete: string;
@@ -197,6 +199,7 @@ const en: PlanWords = {
   shareOn: 'Anyone with the link can read this plan.',
   shareOff: 'Only you can see this plan.',
   copyLink: 'Copy link',
+  shareLinkLabel: 'Share link',
   backToTrips: 'All trips',
   deleteTrip: 'Delete this trip',
   confirmDelete: 'Delete this trip? It leaves your list. Nothing else changes.',
@@ -304,6 +307,7 @@ const ar: PlanWords = {
   shareOn: 'أي شخص لديه الرابط يمكنه قراءة هذه الخطة.',
   shareOff: 'أنت فقط ترى هذه الخطة.',
   copyLink: 'انسخ الرابط',
+  shareLinkLabel: 'رابط المشاركة',
   backToTrips: 'كل الرحلات',
   deleteTrip: 'احذف هذه الرحلة',
   confirmDelete: 'تحذف هذه الرحلة؟ ستخرج من قائمتك، ولا يتغيّر شيء آخر.',

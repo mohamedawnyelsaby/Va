@@ -100,7 +100,7 @@ export default function AttractionDetailPage() {
     <div style={{ minHeight: '100vh', background: 'var(--vg-bg)', paddingTop: '60px' }}>
 
       {lightbox.open && (
-        <ImageLightbox images={images} initialIndex={lightbox.index} alt={attraction.name} onClose={lightbox.close} />
+        <ImageLightbox images={images} initialIndex={lightbox.index} alt={attraction.name} locale={locale} onClose={lightbox.close} />
       )}
 
       <ReviewModal isOpen={reviewOpen} onClose={() => { setReviewOpen(false); setReviewsKey((k) => k + 1); }} itemId={attraction.id} itemName={attraction.name} itemType="attraction" locale={locale} />

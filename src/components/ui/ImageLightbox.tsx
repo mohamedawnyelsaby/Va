@@ -4,14 +4,24 @@ import { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
+// FE-11: the controls are icon-only, so each one carries the name it draws.
+// Same shape as the navbar's A11Y map: the two locales the app serves.
+const LABELS: Record<string, { close: string; prev: string; next: string; thumb: string }> = {
+  en: { close: 'Close', prev: 'Previous photo', next: 'Next photo', thumb: 'Photo {n}' },
+  ar: { close: 'إغلاق', prev: 'الصورة السابقة', next: 'الصورة التالية', thumb: 'الصورة {n}' },
+};
+
 interface ImageLightboxProps {
   images: string[];
   initialIndex?: number;
   alt?: string;
+  /** Page language, for the controls' names. */
+  locale?: string;
   onClose: () => void;
 }
 
-export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: ImageLightboxProps) {
+export function ImageLightbox({ images, initialIndex = 0, alt = '', locale = 'en', onClose }: ImageLightboxProps) {
+  const L = LABELS[locale] ?? LABELS.en;
   const [current, setCurrent] = useState(initialIndex);
 
   const prev = useCallback(() => setCurrent(i => (i - 1 + images.length) % images.length), [images.length]);
@@ -41,6 +51,7 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {/* Close */}
       <button
         onClick={onClose}
+        aria-label={L.close}
         // FE-32: logical sides, so the control mirrors in RTL instead of staying
         // pinned to the physical right.
         style={{ position: 'absolute', top: '1.5rem', insetInlineEnd: '1.5rem', background: 'none', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.5rem', display: 'flex', zIndex: 1 }}
@@ -57,6 +68,7 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {images.length > 1 && (
         <button
           onClick={e => { e.stopPropagation(); prev(); }}
+          aria-label={L.prev}
           style={{ position: 'absolute', insetInlineStart: '1.5rem', background: 'rgba(3,2,10,0.7)', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.75rem', display: 'flex', zIndex: 1 }}
         >
           <ChevronLeft size={20} />
@@ -82,6 +94,7 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {images.length > 1 && (
         <button
           onClick={e => { e.stopPropagation(); next(); }}
+          aria-label={L.next}
           style={{ position: 'absolute', insetInlineEnd: '1.5rem', background: 'rgba(3,2,10,0.7)', border: '1px solid rgba(242,238,230,0.2)', cursor: 'pointer', color: '#F2EEE6', padding: '0.75rem', display: 'flex', zIndex: 1 }}
         >
           <ChevronRight size={20} />
@@ -92,13 +105,16 @@ export function ImageLightbox({ images, initialIndex = 0, alt = '', onClose }: I
       {images.length > 1 && (
         <div style={{ position: 'absolute', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '0.5rem' }}>
           {images.slice(0, 8).map((img, i) => (
-            <div
+            <button
               key={i}
+              type="button"
               onClick={e => { e.stopPropagation(); setCurrent(i); }}
-              style={{ width: '48px', height: '36px', position: 'relative', cursor: 'pointer', border: `1px solid ${i === current ? 'var(--vg-gold)' : 'rgba(242,238,230,0.2)'}`, overflow: 'hidden', flexShrink: 0, opacity: i === current ? 1 : 0.5, transition: 'opacity 0.2s, border-color 0.2s' }}
+              aria-label={L.thumb.replace('{n}', String(i + 1))}
+              aria-current={i === current ? 'true' : undefined}
+              style={{ width: '48px', height: '44px', position: 'relative', cursor: 'pointer', padding: 0, background: 'none', border: `1px solid ${i === current ? 'var(--vg-gold)' : 'rgba(242,238,230,0.2)'}`, overflow: 'hidden', flexShrink: 0, opacity: i === current ? 1 : 0.5, transition: 'opacity 0.2s, border-color 0.2s' }}
             >
               <Image src={img} alt="" fill style={{ objectFit: 'cover' }} sizes="48px" />
-            </div>
+            </button>
           ))}
         </div>
       )}
