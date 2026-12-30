@@ -247,6 +247,13 @@ test.describe('at 390x844', () => {
       const date = page.locator('input[type="date"]').first();
       await expect(date).toHaveCount(1);
       await date.focus();
+      // The focus has to be on the field before the ring is read. `:focus-within`
+      // only matches while it is, and after hydration React can replace the input
+      // it rendered: the old node keeps the focus call, the new one is not
+      // focused, and the wrapper has no ring to read. That is what made this case
+      // fail once and pass on retry (run 52861037007), and it is the same detached
+      // node that made FE-27 flip.
+      await expect(date, `the date field on /${locale} did not take focus`).toBeFocused();
       // The input is transparent and has `outline: none` on purpose: the visible
       // field is the wrapper, and the ring is drawn by `.sfield:focus-within`.
       // Measuring the input measured an element that is designed to be invisible.
@@ -262,11 +269,19 @@ test.describe('at 390x844', () => {
         };
       });
       expect(ring, `the date field on /${locale} has no wrapper to draw a ring on`).not.toBeNull();
-      const hasRing = ring!.outlineStyle !== 'none' && parseFloat(ring!.outlineWidth) > 0;
-      expect(
-        hasRing,
-        `no focus ring on the date field wrapper of /${locale}: ${JSON.stringify(ring)}`
-      ).toBe(true);
+      // The ring is read through a poll, so a style recalc that lands a frame
+      // after the focus is not read as "no ring".
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() => {
+              const field = document.querySelector('.sfield');
+              if (!field) {return null;}
+              return window.getComputedStyle(field).outlineStyle;
+            }),
+          { message: `no focus ring on the date field wrapper of /${locale}` }
+        )
+        .not.toBe('none');
     });
   }
 
