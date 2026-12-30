@@ -18,13 +18,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
-import { toPiAmount } from '@/lib/pricing';
+import { toPiAmount, resolveNightlyPrice } from '@/lib/pricing';
+import { roomStillAvailable } from '@/lib/bookings/hold';
 import { checkInIsTooOld } from '@/lib/api-utils';
 import { validateMemo, validatePaymentAmount } from '@/lib/pi-network/platform-api';
 import { isActiveStatus } from '@/lib/payments/state-machine';
@@ -127,6 +129,40 @@ export async function POST(request: NextRequest) {
       )
     ) {
       return NextResponse.json({ error: 'Booking already has an active payment' }, { status: 409 });
+    }
+
+    // The room was held when the booking was made, and the hold is what the
+    // person is paying for. It can expire, or the last room can be sold to
+    // someone else in between, so the same locked aggregate the booking path
+    // runs is run here before anything is charged, excluding this booking's own
+    // row (DATA-1).
+    if (booking.itemType === 'hotel' && booking.hotelId && booking.endDate) {
+      const hotel = await prisma.hotel.findUnique({
+        where: { id: booking.hotelId },
+        select: { roomTypes: true, pricePerNight: true },
+      });
+      if (!hotel) {
+        return NextResponse.json({ error: 'This room is no longer available' }, { status: 409 });
+      }
+      const room = resolveNightlyPrice(hotel, booking.roomType ?? undefined);
+      const hotelRoomTotal = room.totalRooms ?? 1;
+
+      const fits = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${booking.hotelId}))`;
+        return roomStillAvailable(tx, {
+          hotelId: booking.hotelId as string,
+          roomType: room.roomType,
+          bookingId: booking.id,
+          rooms: booking.rooms ?? 1,
+          startDate: booking.startDate,
+          endDate: booking.endDate as Date,
+          totalRooms: hotelRoomTotal,
+        });
+      });
+
+      if (!fits) {
+        return NextResponse.json({ error: 'This room is no longer available' }, { status: 409 });
+      }
     }
 
     const paymentAmount = toPiAmount(booking.totalPrice, booking.currency);

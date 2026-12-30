@@ -22,7 +22,6 @@ import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { verifyPiSignature } from '@/lib/pi-network/platform-api';
 import { finalizePayment } from '@/lib/payments/finalize';
-import { flagPaymentForReview } from '@/lib/payments/reconcile';
 import { transitionPayment } from '@/lib/payments/state-machine';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +33,6 @@ const AMOUNT_TOLERANCE = 1e-6;
 interface PiWebhookPayment {
   identifier: string;
   amount: number;
-  direction?: string;
   transaction?: {
     txid: string;
     verified: boolean;
@@ -168,23 +166,6 @@ async function handlePaymentClosed(payment: PiWebhookPayment, status: 'cancelled
   });
   if (!dbPayment) {
     return { status: 'not_found' };
-  }
-
-  // A payment that carries a transaction may be money that moved, and a payment
-  // in the wrong direction is not ours to close. Either way the booking is left
-  // alone: a payment event never unmakes a booking a person may have paid for.
-  // A human is told instead (PAY-8).
-  const carriesTransaction =
-    Boolean(payment.transaction?.txid) || payment.transaction?.verified === true;
-  const wrongDirection = Boolean(payment.direction) && payment.direction !== 'user_to_app';
-  if (carriesTransaction || wrongDirection) {
-    await flagPaymentForReview(
-      dbPayment.id,
-      carriesTransaction
-        ? 'webhook cancel ignored: a transaction is attached'
-        : 'webhook cancel ignored: wrong direction'
-    );
-    return { paymentId: dbPayment.id, status: 'flagged' };
   }
 
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {

@@ -28,12 +28,12 @@ import { sendRefundRequestEmail } from '@/lib/email/notifications';
 import { transitionPayment } from '@/lib/payments/state-machine';
 import { getPayment } from '@/lib/pi-network/platform-api';
 import { computeHotelTotal, countNights, resolveNightlyPrice, toPiAmount } from '@/lib/pricing';
+import { PENDING_HOLD_MS } from '@/lib/bookings/hold';
 import { isRealListing } from '@/lib/catalog';
 
 const MAX_STAY_NIGHTS = 60;
 const REUSE_WINDOW_MS = 30 * 60 * 1000;
 // How long an unpaid pending booking keeps its rooms reserved.
-const PENDING_HOLD_MS = 60 * 60 * 1000;
 // Max simultaneous unpaid (pending) bookings per user.
 const MAX_OPEN_HOLDS_PER_USER = 10;
 
