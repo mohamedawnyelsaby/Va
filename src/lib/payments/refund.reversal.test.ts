@@ -74,7 +74,7 @@ beforeEach(() => {
 
 describe('the cashback reversal', () => {
   it('reverses the cashback once, when the refund is recorded', async () => {
-    await markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'refund-tx-1' });
+    await markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'refund-tx-1' });
 
     expect(m.userUpdate).toHaveBeenCalledTimes(1);
     expect(m.userUpdate).toHaveBeenCalledWith({
@@ -91,7 +91,7 @@ describe('the cashback reversal', () => {
   it('never drives the balance negative: reverses only what is left', async () => {
     m.userFindUnique.mockResolvedValue({ piBalance: 0.05 });
 
-    await markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'refund-tx-3' });
+    await markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'refund-tx-3' });
 
     expect(m.userUpdate).toHaveBeenCalledWith({
       where: { id: 'u1' },
@@ -102,7 +102,7 @@ describe('the cashback reversal', () => {
   it('never takes more than the balance, and records nothing taken when it is zero', async () => {
     m.userFindUnique.mockResolvedValue({ piBalance: 0 });
 
-    await markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'refund-tx-2' });
+    await markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'refund-tx-2' });
 
     expect(m.userUpdate).not.toHaveBeenCalled();
     const payload = JSON.parse((m.executeRaw.mock.calls[0] as unknown[])[1] as string) as Record<string, unknown>;

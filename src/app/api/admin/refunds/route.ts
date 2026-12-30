@@ -51,6 +51,9 @@ const bodySchema = z.discriminatedUnion('action', [
     action: z.literal('mark_manual'),
     paymentId: z.string().min(1).max(64),
     txid: z.string().min(8).max(200),
+    // PAY-3: the amount is not optional. A human who says "this refund went out"
+    // has to say how much went out, and it has to match the payment.
+    amount: z.number().positive(),
     note: z.string().trim().max(500).optional(),
   }),
   z.object({
@@ -62,6 +65,7 @@ const bodySchema = z.discriminatedUnion('action', [
     action: z.literal('refund_manual'),
     bookingId: z.string().min(1).max(64),
     txid: z.string().min(8).max(200),
+    amount: z.number().positive(),
     reason: z.string().trim().min(3).max(500),
   }),
 ]);
@@ -131,6 +135,7 @@ export async function POST(request: NextRequest) {
               paymentId: body.paymentId,
               adminId: guard.userId,
               txid: body.txid,
+              amount: body.amount,
               note: body.note,
             })
           : body.action === 'request'
@@ -143,6 +148,7 @@ export async function POST(request: NextRequest) {
                 bookingId: body.bookingId,
                 adminId: guard.userId,
                 txid: body.txid,
+                amount: body.amount,
                 reason: body.reason,
               });
     return NextResponse.json({ success: true, ...result });

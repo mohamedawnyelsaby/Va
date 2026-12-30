@@ -190,7 +190,7 @@ describe('processRefund', () => {
 
 describe('markRefundedManually', () => {
   it('records a manual refund with the support txid', async () => {
-    const out = await markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' });
+    const out = await markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' });
     expect(out.status).toBe('refunded');
     expect(m.eventCreate).toHaveBeenCalled();
   });
@@ -198,22 +198,22 @@ describe('markRefundedManually', () => {
   it('rejects a txid already used for another refund', async () => {
     m.findFirst.mockResolvedValue({ id: 'other' });
     await expect(
-      markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' })
+      markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' })
     ).rejects.toMatchObject({ status: 409 });
   });
 
   it('rejects a payment that was never requested or is not completed', async () => {
     m.findUnique.mockResolvedValue({ ...eligible, refundRequestedAt: null });
     await expect(
-      markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' })
+      markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' })
     ).rejects.toMatchObject({ status: 409 });
     m.findUnique.mockResolvedValue({ ...eligible, status: 'failed' });
     await expect(
-      markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'manual-tx-123' })
+      markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'manual-tx-123' })
     ).rejects.toMatchObject({ status: 409 });
   });
 
   it('rejects a malformed txid', async () => {
-    await expect(markRefundedManually({ paymentId: 'p1', adminId: 'a1', txid: 'x' })).rejects.toMatchObject({ status: 400 });
+    await expect(markRefundedManually({ paymentId: 'p1', adminId: 'a1', amount: 10, txid: 'x' })).rejects.toMatchObject({ status: 400 });
   });
 });

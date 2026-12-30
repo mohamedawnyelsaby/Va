@@ -122,9 +122,25 @@ async function markRefunded(
   txid: string,
   amount: number,
   how: 'a2u' | 'manual',
-  note?: string
+  note?: string,
+  /**
+   * The claim this caller read, when the caller is marking by hand. The guard
+   * below requires the row to still hold it inside the marking transaction, so a
+   * send that claims the refund between the read and the write gets one of the
+   * two refused instead of both closing the same refund (PAY-3).
+   */
+  expectedClaim?: Date | null
 ) {
   await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    if (expectedClaim !== undefined) {
+      const held = await tx.payment.updateMany({
+        where: { id: paymentId, refundProcessingAt: expectedClaim },
+        data: { refundProcessingAt: expectedClaim },
+      });
+      if (held.count === 0) {
+        throw new RefundError('The refund claim changed while this was being marked', 409);
+      }
+    }
     const moved = await transitionPayment(tx, {
       paymentId,
       from: ['completed'],
@@ -146,20 +162,100 @@ async function markRefunded(
 }
 
 /** Support sends the refund from the Pi Wallet by hand and records the txid here. */
-export async function markRefundedManually(params: { paymentId: string; adminId: string; txid: string; note?: string }) {
-  const { paymentId, adminId, txid, note } = params;
+/** How long a claimed refund is protected from a human marking it by hand. */
+export const MANUAL_MARK_CLAIM_WINDOW_MS = 15 * 60 * 1000;
+const AMOUNT_TOLERANCE = 1e-6;
+
+/**
+ * A human says the money went out. PAY-3.
+ *
+ * The claim (refundProcessingAt) is not forced to null any more: a send that has
+ * claimed the refund is in flight, and marking the same refund by hand while it
+ * runs is how a refund gets closed twice. The claim is allowed through only when
+ * the send itself recorded an outcome after it, or when it is old enough that the
+ * send is not coming back.
+ */
+export async function markRefundedManually(params: {
+  paymentId: string;
+  adminId: string;
+  txid: string;
+  amount: number;
+  note?: string;
+}) {
+  const { paymentId, adminId, txid, amount, note } = params;
   if (!txid || txid.length < 8 || txid.length > 200) {throw new RefundError('A valid txid is required', 400);}
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+    throw new RefundError('A valid amount is required', 400);
+  }
 
   const p = await prisma.payment.findUnique({ where: { id: paymentId }, select: refundSelect });
   if (!p) {throw new RefundError('Payment not found', 404);}
+  // Everything except the claim: the claim has its own rules below, and forcing
+  // it to null here would be the old hole with extra steps.
   const why = refundIneligibleReason({ ...p, refundProcessingAt: null });
   if (why) {throw new RefundError(why, 409);}
+
+  const claimAgeMs = p.refundProcessingAt ? Date.now() - p.refundProcessingAt.getTime() : null;
+
+  if (p.refundProcessingAt) {
+    const events = await prisma.paymentEvent.findMany({
+      where: {
+        paymentId: p.id,
+        OR: [
+          { reason: { startsWith: 'REFUND SEND STARTED' } },
+          { reason: { startsWith: 'REFUND SENT ON-CHAIN' } },
+          { reason: { startsWith: 'REFUND SEND RESULT UNKNOWN' } },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { reason: true, createdAt: true, metadata: true },
+    });
+    const reasonOf = (e: { reason: string | null }) => e.reason ?? '';
+    const lastStart = events
+      .map((e) => reasonOf(e).startsWith('REFUND SEND STARTED'))
+      .lastIndexOf(true);
+    const after = events
+      .slice(lastStart + 1)
+      .filter(
+        (e) =>
+          reasonOf(e).startsWith('REFUND SENT ON-CHAIN') ||
+          reasonOf(e).startsWith('REFUND SEND RESULT UNKNOWN')
+      );
+    const recorded = after[after.length - 1];
+
+    if (recorded) {
+      // The send said what it did. If it named a transaction, the human's txid has
+      // to be that one: a different one is a different payment.
+      const recordedTxid = (recorded.metadata as { txid?: string } | null)?.txid;
+      if (recordedTxid && recordedTxid !== txid) {
+        await audit(adminId, 'refund_manual_mismatch', p.id, {
+          txid, recordedTxid, amount, claimAgeMs,
+        });
+        throw new RefundError(
+          'The transaction recorded for this refund is a different one; check it on Pi before marking',
+          409
+        );
+      }
+    } else if (claimAgeMs !== null && claimAgeMs < MANUAL_MARK_CLAIM_WINDOW_MS) {
+      throw new RefundError(
+        'A refund send is still in progress for this payment; wait for it to report or for the 15-minute window',
+        409
+      );
+    }
+  }
+
+  if (Math.abs(amount - p.amount) > AMOUNT_TOLERANCE) {
+    await audit(adminId, 'refund_manual_mismatch', p.id, {
+      txid, amount, paymentAmount: p.amount, claimAgeMs,
+    });
+    throw new RefundError(`The amount does not match the payment (${p.amount})`, 409);
+  }
 
   const reused = await prisma.payment.findFirst({ where: { refundTxid: txid }, select: { id: true } });
   if (reused) {throw new RefundError('This txid was already used for another refund', 409);}
 
-  await markRefunded(p.id, p.bookingId, adminId, txid, p.amount, 'manual', note);
-  await audit(adminId, 'refund_marked_manual', p.id, { txid, note });
+  await markRefunded(p.id, p.bookingId, adminId, txid, p.amount, 'manual', note, p.refundProcessingAt);
+  await audit(adminId, 'refund_marked_manual', p.id, { txid, amount: p.amount, claimAgeMs, note });
   return { paymentId: p.id, status: 'refunded' as const, txid };
 }
 
@@ -295,6 +391,7 @@ export async function refundBookingManually(params: {
   bookingId: string;
   adminId: string;
   txid: string;
+  amount: number;
   reason: string;
 }) {
   const request = await requestRefundForBooking({
@@ -306,6 +403,7 @@ export async function refundBookingManually(params: {
     paymentId: request.paymentId,
     adminId: params.adminId,
     txid: params.txid,
+    amount: params.amount,
     note: params.reason,
   });
   return {

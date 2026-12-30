@@ -169,6 +169,8 @@ describe('POST /api/admin/refunds — a booking that has already started', () =>
       action: 'refund_manual',
       bookingId: 'b1',
       txid: 'refund-tx-123456',
+      // PAY-3: the amount is required and must match the payment.
+      amount: 10,
       reason: 'Stay already begun, guest asked for the money back',
     });
     expect(res.status).toBe(200);
