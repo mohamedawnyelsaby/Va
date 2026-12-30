@@ -380,6 +380,49 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    // Case 1: still pending and unpaid - but Pi may still hold a payment open
+    // for it, and Pi allows one open payment per user, so cancelling only our
+    // side leaves the person unable to pay for anything else. Ask Pi first.
+    // A transaction on that payment, an unreachable Pi, or a refused cancel are
+    // all refusals: nothing changes and the person is told (A6).
+    const caseOne = booking.status === 'pending' && booking.paymentStatus === 'unpaid';
+    const openOnPi = caseOne
+      ? await prisma.payment.findFirst({
+          where: { bookingId, status: 'pending', piPaymentId: { not: null } },
+          select: { id: true, piPaymentId: true },
+        })
+      : null;
+    if (openOnPi?.piPaymentId) {
+      let onPi: Awaited<ReturnType<typeof getPayment>>;
+      try {
+        onPi = await getPayment(openOnPi.piPaymentId);
+      } catch (err) {
+        logger.warn('[bookings PATCH] could not reach Pi to check the open payment:', err instanceof Error ? err.message : err);
+        return NextResponse.json(
+          { error: 'We could not reach Pi to close the payment. Nothing was cancelled - try again shortly.' },
+          { status: 409 }
+        );
+      }
+      if (onPi.transaction?.txid || onPi.status?.transaction_verified) {
+        return NextResponse.json(
+          {
+            error:
+              'A payment for this booking may have gone through, so it cannot be cancelled here. Contact support.',
+          },
+          { status: 409 }
+        );
+      }
+      try {
+        await cancelPayment(openOnPi.piPaymentId);
+      } catch (err) {
+        logger.warn('[bookings PATCH] Pi refused the cancel:', err instanceof Error ? err.message : err);
+        return NextResponse.json(
+          { error: 'Pi did not confirm the cancel. Nothing was cancelled - try again shortly.' },
+          { status: 409 }
+        );
+      }
+    }
+
     // Case 1: still pending and unpaid — cancel outright, no money ever moved.
     const cancelled = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const res = await tx.booking.updateMany({
