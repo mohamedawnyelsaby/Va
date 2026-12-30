@@ -14,9 +14,12 @@ import { useTheme } from 'next-themes';
 import { t } from '@/lib/i18n/translations';
 import { usePi } from '@/components/providers/pi-provider';
 
-const LANGS: Array<{ code: string; flag: string; label: string }> = [
-  { code: 'ar', flag: '🇸🇦', label: 'العربية' },
-  { code: 'en', flag: '🇬🇧', label: 'English' },
+// FE-31: the language names only. The flags were a Saudi flag for Arabic and a
+// British one for English, which labels a language with a country - Arabic is
+// spoken in twenty-odd countries and the app serves none of them in particular.
+const LANGS: Array<{ code: string; label: string }> = [
+  { code: 'ar', label: 'العربية' },
+  { code: 'en', label: 'English' },
 ];
 
 type NotificationItem = { id: number; icon: string; title: string; body: string; unread: boolean };
@@ -146,7 +149,7 @@ export function Navbar({ locale }: { locale: string; isRTL?: boolean }) {
                   className={`lang-opt${l.code === locale ? ' on' : ''}`}
                   onClick={() => switchLocale(l.code)}
                 >
-                  {l.flag} {l.label}
+                  {l.label}
                 </button>
               ))}
             </div>
