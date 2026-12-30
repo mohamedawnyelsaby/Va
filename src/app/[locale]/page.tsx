@@ -335,7 +335,17 @@ export default function HomePage({ params }: Props) {
           const img = hotel.thumbnail || hotel.images?.[0];
           return (
             <div key={hotel.id} className={styles.hc}>
-              <Link href={`/${locale}/hotels/${hotel.id}`} className={styles.hcImgWrap} style={{ display: 'block', background: 'var(--s2)' }}>
+              <Link
+                href={`/${locale}/hotels/${hotel.id}`}
+                className={styles.hcImgWrap}
+                // The link's name is the hotel it opens. Without this the card's
+                // image link had no name at all whenever the hotel had no
+                // picture - the <Image alt> was the only text in it, and a row
+                // with no thumbnail renders an empty anchor (axe `link-name`,
+                // serious, on the home page: run 52857420618).
+                aria-label={hotel.name}
+                style={{ display: 'block', background: 'var(--s2)' }}
+              >
                 {img && <Image className={styles.hcImg} src={img} alt={hotel.name} fill sizes="290px" loading="lazy" />}
               </Link>
               <div className={styles.hbody}>
