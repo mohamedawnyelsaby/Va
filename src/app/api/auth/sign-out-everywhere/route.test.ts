@@ -15,7 +15,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth/session', () => ({ getSession: m.getSession }));
-vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { user: { update: m.userUpdate } } }));
+vi.mock('@/lib/db', () => ({ prisma: { user: { update: m.userUpdate } } }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: m.checkRateLimit }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 

@@ -9,7 +9,7 @@
 
 import Link from 'next/link';
 import { use } from 'react';
-import { CalendarDays, CreditCard, Heart, Receipt, Settings, User } from 'lucide-react';
+import { CalendarDays, CreditCard, Heart, Settings, User } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
 import { clearSessionToken } from '@/lib/auth/session-token-client';
 import styles from './page.module.css';
@@ -45,11 +45,6 @@ export default function ProfilePage({ params }: Props) {
     { Icon: CreditCard, label: p.menuPayments, href: `/${locale}/wallet` },
     { Icon: Heart, label: p.menuSaved, href: `/${locale}/favorites` },
     { Icon: Settings, label: p.menuSettings, href: `/${locale}/settings` },
-    // Admin only: the refund queue is the app's own fee payments, and only an
-    // admin can act on it (PAY-17).
-    ...(session?.user && (session.user as { role?: string }).role === 'admin'
-      ? [{ Icon: Receipt, label: p.menuAdminRefunds ?? 'Refund queue', href: `/${locale}/admin/refunds` }]
-      : []),
   ];
 
   return (

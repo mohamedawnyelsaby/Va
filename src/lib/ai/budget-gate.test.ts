@@ -21,7 +21,7 @@ vi.mock('@/lib/auth/session', () => ({
   getSession: vi.fn().mockResolvedValue({ user: { id: 'budget-user' } }),
 }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { trip: { create: m.tripCreate, findMany: m.tripFindMany } },
+  prisma: { trip: { create: m.tripCreate, findMany: m.tripFindMany } },
 }));
 vi.mock('@/lib/plan/generate', () => ({
   aiConfigured: () => true,

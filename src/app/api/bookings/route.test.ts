@@ -24,7 +24,7 @@ vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(n
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/email/notifications', () => ({ sendRefundRequestEmail: vi.fn() }));
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
+  prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     booking: {
       findUnique: m.bookingFindUnique,
@@ -66,18 +66,20 @@ beforeEach(() => {
   m.tx.user.findUnique.mockResolvedValue({ piBalance: 5 });
 });
 
-describe('PATCH /api/bookings — the refund request', () => {
-  // The cashback is no longer reversed here: a request can be refused or never
-  // processed, so the reversal moved to the moment the refund is recorded
-  // (PAY-15). The cases that used to live here are in refund.reversal.test.ts,
-  // where the same amounts and the same cap are asserted against the new path.
-  it('does not touch the balance when a refund is requested', async () => {
+describe('PATCH /api/bookings — refund request reverses cashback', () => {
+  it('deducts the cashback that was credited for this booking', async () => {
     const res = await cancel();
     expect((await res.json()).status).toBe('refund_requested');
-    expect(m.tx.user.update).not.toHaveBeenCalled();
-    expect(m.tx.user.findUnique).not.toHaveBeenCalled();
-    expect(m.tx.payment.update).not.toHaveBeenCalled();
+    expect(m.tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { piBalance: { decrement: 0.2 } },
+    });
+    expect(m.tx.payment.update.mock.calls[0][0].data.metadata).toMatchObject({
+      memo: 'm',
+      cashbackReversed: 0.2,
+    });
   });
+
   it('records when and why the refund was requested, once, with an audit event', async () => {
     m.tx.payment.updateMany.mockResolvedValue({ count: 1 });
     await PATCH(
@@ -97,6 +99,30 @@ describe('PATCH /api/bookings — the refund request', () => {
     m.tx.payment.updateMany.mockResolvedValue({ count: 0 });
     await cancel();
     expect(m.tx.paymentEvent.create).not.toHaveBeenCalled();
+  });
+
+  it('never drives the balance negative: reverses only what is left', async () => {
+    m.tx.user.findUnique.mockResolvedValue({ piBalance: 0.05 });
+    await cancel();
+    expect(m.tx.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { piBalance: { decrement: 0.05 } },
+    });
+  });
+
+  it('skips the balance update when there is nothing to reverse', async () => {
+    m.tx.user.findUnique.mockResolvedValue({ piBalance: 0 });
+    const res = await cancel();
+    expect(res.status).toBe(200);
+    expect(m.tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it('does nothing to the balance when the booking is no longer refundable', async () => {
+    m.tx.booking.updateMany.mockReset();
+    m.tx.booking.updateMany.mockResolvedValue({ count: 0 });
+    const res = await cancel();
+    expect(res.status).toBe(400);
+    expect(m.tx.user.update).not.toHaveBeenCalled();
   });
 });
 

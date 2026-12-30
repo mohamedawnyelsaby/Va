@@ -423,8 +423,6 @@ export interface Translations {
     menuBookings: string;
     menuPayments: string;
     menuSettings: string;
-    /** Admin-only entry. Optional: only en and ar carry it today. */
-    menuAdminRefunds?: string;
     menuSaved: string;
     guestName: string;
     welcomeBack: string;

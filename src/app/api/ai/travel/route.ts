@@ -4,15 +4,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
-import { writeBudgetAudit } from '@/lib/ai/budget-audit';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
-import { FETCH_TIMEOUT_MS, GEMINI_MODELS, GEMINI_TIMEOUT_MS } from '@/lib/ai/travel-timeouts';
 import { buildSystemPrompt, todayIn } from '@/lib/ai/travel-prompt';
 import { getSession } from '@/lib/auth/session';
 import { checkRateLimit } from '@/lib/rate-limit';
 import {
-  AI_MAX_OUTPUT_TOKENS,
   chargeAiBudget,
   chargeAiUserBudget,
   refundAiBudget,
@@ -47,6 +44,20 @@ import { MAX_TRIP_DAYS, daysBetween } from '@/lib/plan/schema';
 
 export const maxDuration = 60;
 
+const FETCH_TIMEOUT_MS = 15_000;
+// Per Gemini model. Shorter than FETCH_TIMEOUT_MS so that one slow model leaves
+// time to try the next model and then OpenAI within the function's budget.
+const GEMINI_TIMEOUT_MS = 8_000;
+
+// One or more comma-separated Gemini model ids, tried in order. Configure
+// via GEMINI_MODELS if Google retires/renames a model without notice.
+// Defaults checked against https://ai.google.dev/gemini-api/docs/deprecations
+// (2026-10-12): gemini-2.0-flash shut down 2026-06-01 and gemini-1.5-flash is
+// long gone, so the old defaults always failed over to OpenAI.
+const GEMINI_MODELS = (process.env.GEMINI_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite')
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean);
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
 const requestSchema = z.object({
@@ -206,13 +217,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // A function killed at maxDuration never reaches the refund below, and the day's
-  // budget is spent with nothing to find. The reservation is written before the
-  // provider call and released when the budget goes back, so a reservation with
-  // no release is a request that died holding the day's budget (DATA-2).
-  const reservationId = `travel:${userId}:${crypto.randomUUID()}`;
-  await writeBudgetAudit('ai_budget_reserved', reservationId, AI_MAX_OUTPUT_TOKENS.travel);
-
   // Both charges are held from here. Anything that ends this request without an
   // answer gives them back, so a refusal never costs the day's budget.
   let keepsCharge = false;
@@ -222,10 +226,7 @@ export async function POST(request: NextRequest) {
 
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
     
-    // Either provider is enough: the model loop below simply yields no Gemini
-    // models without a key, and the OpenAI branch runs. Refusing here when
-    // OpenAI was configured answered 500 for every message (DATA-11).
-    if (!GEMINI_API_KEY && !process.env.OPENAI_API_KEY) {
+    if (!GEMINI_API_KEY) {
       return NextResponse.json({ error: 'AI not configured', message: 'AI service not available' }, { status: 500 });
     }
 
@@ -260,7 +261,7 @@ export async function POST(request: NextRequest) {
           {
             method: 'POST',
             signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY ?? '' },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
               contents: geminiMessages,
@@ -381,7 +382,6 @@ export async function POST(request: NextRequest) {
     if (!keepsCharge) {
       await refundAiBudget('travel');
       await refundAiUserBudget('travel', userId);
-      await writeBudgetAudit('ai_budget_released', reservationId, AI_MAX_OUTPUT_TOKENS.travel);
     }
   }
 }

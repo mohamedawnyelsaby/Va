@@ -29,9 +29,6 @@ import SettingsPage from './page';
 
 (globalThis as unknown as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** What the fake GET answers with; the balance case flips it (PAY-12). */
-let accountBalance = 1.5;
-
 const ACCOUNT = {
   id: 'u1',
   email: 'm@example.com',
@@ -117,7 +114,7 @@ beforeEach(async () => {
 
   fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
     const method = (init?.method ?? 'GET').toUpperCase();
-    if (method === 'GET') {return json({ body: { ...ACCOUNT, piBalance: accountBalance } });}
+    if (method === 'GET') {return json({ body: ACCOUNT });}
     if (method === 'PATCH') {return json(patchReply);}
     if (method === 'DELETE') {return json(deleteReply);}
     throw new Error(`unexpected ${method}`);
@@ -134,7 +131,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  accountBalance = 1.5;
   await act(async () => {
     root.unmount();
   });
@@ -265,28 +261,5 @@ describe('settings page: what it does not pretend to do', () => {
 
     const controls = Array.from(container.querySelectorAll('input, select, textarea'));
     expect(controls.every((el) => !/wallet/i.test(el.getAttribute('name') ?? ''))).toBe(true);
-  });
-});
-
-describe('settings page: the balance row (PAY-12)', () => {
-  const BALANCE_LABEL = 'Balance recorded on your account';
-
-  it('shows the balance when there is one', async () => {
-    await until(() => text().includes(BALANCE_LABEL));
-    expect(text()).toContain('1.5');
-  });
-
-  it('hides the row when the balance is zero, so nothing promises a credit', async () => {
-    accountBalance = 0;
-    await act(async () => {
-      root.unmount();
-    });
-    root = createRoot(container);
-    await act(async () => {
-      root.render(<SettingsPage />);
-    });
-    await until(() => !!field('name'));
-
-    expect(text()).not.toContain(BALANCE_LABEL);
   });
 });

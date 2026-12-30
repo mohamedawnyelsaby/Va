@@ -129,14 +129,21 @@ console.log(
   `[sync-db] DIRECT_URL: ${process.env.DIRECT_URL ? 'configured' : 'not set (falls back to DATABASE_URL)'}`
 );
 
-// Schema changes go through prisma/migrations now, and the baseline was
-// generated from schema.prisma (DATA-3). What a migration cannot carry is the
-// partial unique index that stops a booking from having two active payments:
-// Prisma cannot declare partial indexes, so it is applied and verified here.
-// Idempotent, and ALWAYS fatal on failure: without it a booking can collect two
-// active payments, and no deploy is "successful" if it leaves that window open.
-// SYNC_DB_STRICT=0 does not skip it — the one-active-payment rule is the reason
-// this script exists.
+console.log('[sync-db] syncing database schema (prisma db push, no data-loss flag)...');
+const result = spawnSync('npx', ['prisma', 'db', 'push', '--skip-generate'], { stdio: 'inherit', env });
+
+if (result.status !== 0) {
+  giveUp('schema sync failed.', result.status ?? 1);
+} else {
+  console.log('[sync-db] schema is in sync.');
+}
+
+// `db push` knows nothing about the partial unique index that stops a booking
+// from having two active payments (Prisma cannot declare partial indexes), and
+// may drop it. Put it back. Idempotent, and ALWAYS fatal on failure: without
+// it a booking can collect two active payments, and no schema sync is
+// "successful" if it leaves that window open. SYNC_DB_STRICT=0 does not skip
+// it — the one-active-payment rule is the reason this step exists.
 // The only way this index can fail to be created is duplicate rows: it is
 // UNIQUE over "bookingId" for the four active statuses, so two active payments
 // on one booking is the one data state that blocks it. That state is a real

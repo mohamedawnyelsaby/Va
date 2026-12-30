@@ -10,7 +10,7 @@ import { NextRequest } from 'next/server';
 const m = vi.hoisted(() => ({ cityFindMany: vi.fn(), cityCount: vi.fn() }));
 
 vi.mock('@/lib/db', () => ({
-  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
+  prisma: {
     hotel: { findMany: vi.fn() },
     city: { findMany: m.cityFindMany, count: m.cityCount },
     attraction: { findMany: vi.fn() },

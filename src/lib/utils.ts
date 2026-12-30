@@ -47,24 +47,10 @@ export function toPiDisplay(amount: number, currencyCode: string = 'USD'): numbe
   return process.env.NODE_ENV === 'production' ? null : amount;
 }
 
-/**
- * Formats a Pi amount for display, e.g. "π 12.5".
- *
- * It rounds UP to the hundredth: the charge carries up to 7 decimals, and a
- * display that rounded to nearest could show a total smaller than the wallet is
- * asked for. Never smaller than the charge, never more than 0.01 above it. Two
- * decimals at most and no padding, so 792.00 shows as 792 and 12.50 as 12.5
- * (PAY-6).
- */
+/** Formats a Pi amount, e.g. "π 12.5". */
 export function formatPi(amountPi: number): string {
   const n = Number.isFinite(amountPi) ? amountPi : 0;
-  const rounded = Math.ceil((n - Number.EPSILON) * 100) / 100;
-  // -0 formats as "-0", which is not a price.
-  const up = rounded === 0 ? 0 : rounded;
-  return `π ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(up)}`;
+  return `π ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n)}`;
 }
 
 /**

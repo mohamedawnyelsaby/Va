@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 
 const m = vi.hoisted(() => ({ hotelFindUnique: vi.fn() }));
 
-vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { hotel: { findUnique: m.hotelFindUnique } } }));
+vi.mock('@/lib/db', () => ({ prisma: { hotel: { findUnique: m.hotelFindUnique } } }));
 
 import { GET } from '@/app/api/hotels/[id]/route';
 

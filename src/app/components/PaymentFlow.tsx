@@ -82,10 +82,8 @@ export default function PaymentFlow({ booking }: { booking: Booking }) {
 
       const createRes = await fetch('/api/payments/pi/create', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        // The server decides amount and memo from the stored booking. The amount
-        // shown here travels with the request so the server can refuse if its own
-        // computation no longer matches what the person agreed to (PAY-7).
-        body: JSON.stringify({ bookingId: booking.id, expectedAmount: booking.amount }),
+        // The server decides amount and memo from the stored booking.
+        body: JSON.stringify({ bookingId: booking.id }),
       });
       if (!createRes.ok) {
         throw new Error(createRes.status === 409 ? c.errCouldNotStartStatus : c.errCouldNotStart);

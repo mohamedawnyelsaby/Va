@@ -46,10 +46,10 @@ const GROQ_TIMEOUT_MS = 15_000;
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 // Every call for one request, repair included, shares this. It must stay below
 // the route's maxDuration (60s), so the route can still refund the budget.
-export const TOTAL_TIMEOUT_MS = 50_000;
+const TOTAL_TIMEOUT_MS = 50_000;
 // Kept back from the deadline so the last attempt cannot run past it and the
 // route always has room to refund and answer.
-export const ATTEMPT_RESERVE_MS = 2_000;
+const ATTEMPT_RESERVE_MS = 2_000;
 // An attempt shorter than this cannot produce a reply, so it is not worth
 // starting; it is also the floor a fair share is raised to.
 const MIN_ATTEMPT_MS = 3_000;

@@ -29,33 +29,16 @@ interface PrismaLikeError {
   meta?: { column?: unknown; table?: unknown };
 }
 
-// A probe that hangs holds the whole check open: Railway and the uptime monitors
-// time out with no answer at all, which reads as "the service is down" when the
-// truth may be one slow table. Every probe is bounded, and a bound that trips is
-// reported by name (DATA-15).
-const PROBE_TIMEOUT_MS = 2_000;
-// A flapping 503 is worse than a slightly stale one: a healthy answer is reused
-// for this long, and any non-healthy answer clears it so the next request really
-// probes again.
-const HEALTH_MEMO_MS = 10_000;
-let lastHealthy: { at: number; body: unknown } | null = null;
-
-function describeProbeError(error: unknown): string {
-  const e = (typeof error === 'object' && error !== null ? error : {}) as PrismaLikeError;
-  const code = typeof e.code === 'string' ? e.code : typeof e.errorCode === 'string' ? e.errorCode : null;
-  if (!code) {return 'ERROR';}
-  const where = typeof e.meta?.column === 'string' ? e.meta.column : typeof e.meta?.table === 'string' ? e.meta.table : '';
-  return where ? `${code} ${where}` : code;
-}
-
-async function probe(read: () => Promise<unknown>, ms = PROBE_TIMEOUT_MS): Promise<string> {
+async function probe(read: () => Promise<unknown>): Promise<string> {
   try {
-    return await Promise.race([
-      read().then(() => 'ok').catch(describeProbeError),
-      new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), ms)),
-    ]);
-  } catch {
-    return 'ERROR';
+    await read();
+    return 'ok';
+  } catch (error) {
+    const e = (typeof error === 'object' && error !== null ? error : {}) as PrismaLikeError;
+    const code = typeof e.code === 'string' ? e.code : typeof e.errorCode === 'string' ? e.errorCode : null;
+    if (!code) {return 'ERROR';}
+    const where = typeof e.meta?.column === 'string' ? e.meta.column : typeof e.meta?.table === 'string' ? e.meta.table : '';
+    return where ? `${code} ${where}` : code;
   }
 }
 
@@ -112,13 +95,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (lastHealthy && Date.now() - lastHealthy.at < HEALTH_MEMO_MS) {
-    return NextResponse.json(lastHealthy.body, {
-      status: 200,
-      headers: { 'Cache-Control': 'no-store' },
-    });
-  }
-
   // The default health check checks the schema too: a database that answers but
   // is missing tables or columns is not healthy, and this is what Railway and
   // the uptime monitors read. ?probe=1 adds the per-table detail to the body.
@@ -151,18 +127,12 @@ export async function GET(request: NextRequest) {
 
     const probes = { connection, hotel, city, attraction, restaurant, user, userColumns, booking, favorite, payment, paymentEvent, trip, review, preference, securityLog, auditLog };
     const allOk = Object.values(probes).every((v) => v === 'ok');
-    // A probe that ran out of time is named: "degraded" alone sends whoever is on
-    // call looking at everything, and this says which table to look at.
-    const timedOut = Object.entries(probes).filter(([, value]) => value === 'timeout').map(([name]) => name);
-    const body = wantsProbe
-      ? { status: allOk ? 'healthy' : 'degraded', timestamp, timedOut, probe: probes }
-      : { status: allOk ? 'healthy' : 'degraded', timestamp, timedOut };
-    if (allOk) {
-      lastHealthy = { at: Date.now(), body };
-    } else {
-      lastHealthy = null;
-    }
-    return NextResponse.json(body, { status: allOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json(
+      wantsProbe
+        ? { status: allOk ? 'healthy' : 'degraded', timestamp, probe: probes }
+        : { status: allOk ? 'healthy' : 'degraded', timestamp },
+      { status: allOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 
 }
