@@ -28,7 +28,6 @@ model User {
   piWalletId        String?  @unique
   piUsername        String?
   piBalance         Float     @default(0)
-  piAccessToken     String?
 
   // Security
   twoFactorEnabled  Boolean   @default(false)
