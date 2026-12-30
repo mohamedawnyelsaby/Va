@@ -547,10 +547,10 @@ export default function HotelDetailPage() {
 
               {/* Check-in */}
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                <label htmlFor="hotel-check-in" style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
                   <Calendar size={14} aria-hidden /> {c.checkIn}
                 </label>
-                <input type="date" lang={locale} min={today} value={bookingData.checkIn}
+                <input id="hotel-check-in" type="date" lang={locale} min={today} value={bookingData.checkIn}
                   onChange={e => setCheckIn(e.target.value)}
                   style={inputBase}
                   onFocus={e => Object.assign(e.target.style, inputFocus)}
@@ -559,10 +559,10 @@ export default function HotelDetailPage() {
 
               {/* Check-out */}
               <div style={{ marginBottom: '1rem' }}>
-                <label style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                <label htmlFor="hotel-check-out" style={{ ...monoLabel, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
                   <Calendar size={14} aria-hidden /> {c.checkOut}
                 </label>
-                <input type="date" lang={locale} min={bookingData.checkIn ? addDays(bookingData.checkIn, 1) : addDays(today, 1)} value={bookingData.checkOut}
+                <input id="hotel-check-out" type="date" lang={locale} min={bookingData.checkIn ? addDays(bookingData.checkIn, 1) : addDays(today, 1)} value={bookingData.checkOut}
                   onChange={e => setBookingData(b => ({ ...b, checkOut: e.target.value }))}
                   style={inputBase}
                   onFocus={e => Object.assign(e.target.style, inputFocus)}
