@@ -16,6 +16,8 @@ import type { NextRequest } from 'next/server';
 const m = vi.hoisted(() => ({
   findFirst: vi.fn(),
   create: vi.fn(),
+  remove: vi.fn(),
+  removeMany: vi.fn(),
   executeRaw: vi.fn(),
   transaction: vi.fn(),
   paymentFindFirst: vi.fn(),
@@ -32,7 +34,7 @@ vi.mock('@/lib/payments/state-machine', () => ({ transitionPayment: m.transition
 vi.mock('@/lib/db', () => {
   const tx = {
     $executeRaw: m.executeRaw,
-    auditLog: { findFirst: m.findFirst, create: m.create },
+    auditLog: { findFirst: m.findFirst, create: m.create, delete: m.remove },
     booking: { updateMany: m.bookingUpdateMany },
     payment: { findFirst: m.paymentFindFirst },
   };
@@ -41,7 +43,7 @@ vi.mock('@/lib/db', () => {
     TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => m.transaction(fn, tx),
-      auditLog: { findFirst: m.findFirst, create: m.create },
+      auditLog: { findFirst: m.findFirst, create: m.create, deleteMany: m.removeMany },
       payment: { findFirst: m.paymentFindFirst },
     },
   };
@@ -70,6 +72,8 @@ beforeEach(() => {
   m.transaction.mockImplementation(async (fn: (t: unknown) => unknown, tx: unknown) => fn(tx));
   m.findFirst.mockResolvedValue(null);
   m.create.mockResolvedValue({ id: 'log1' });
+  m.remove.mockResolvedValue({ id: 'claim1' });
+  m.removeMany.mockResolvedValue({ count: 1 });
   m.executeRaw.mockResolvedValue(undefined);
   m.paymentFindFirst.mockResolvedValue({ id: 'pay1', bookingId: 'b1' });
   m.bookingUpdateMany.mockResolvedValue({ count: 1 });
@@ -116,5 +120,50 @@ describe('two deliveries of the same event', () => {
     expect(keys[1]).toContain('pi_2:payment_cancelled');
     expect(keys[0]).not.toBe(keys[1]);
     expect(m.transition).toHaveBeenCalledTimes(2);
+  });
+});
+
+// The window this block exists for: the *processed* row is written after the
+// work, outside the lock, so a guard that looks only for it lets two deliveries
+// that arrive together both through. Run 52852569610 on head 91e6a84 answered 0
+// of 2 deliveries "Already processed" for that reason, and the same head had
+// passed the run before. These cases hold the claim row, which is written inside
+// the lock, to be the duplicate marker.
+describe('a delivery that arrives while the first one is still processing', () => {
+  it('is refused on the claim, before the first delivery has recorded an outcome', async () => {
+    m.findFirst
+      .mockResolvedValueOnce(null) // no processed row yet: the first is mid-flight
+      .mockResolvedValueOnce({ id: 'claim1', createdAt: new Date() }); // its claim
+
+    const res = await deliver('pi_1');
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).message).toBe('Already processed');
+    expect(m.transition).not.toHaveBeenCalled();
+    expect(m.paymentFindFirst).not.toHaveBeenCalled();
+  });
+
+  it('takes over a claim left behind by a delivery that died, instead of dropping the event', async () => {
+    const stale = new Date(Date.now() - 6 * 60 * 1000);
+    m.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'claim1', createdAt: stale });
+
+    const res = await deliver('pi_1');
+
+    expect(m.remove).toHaveBeenCalledWith({ where: { id: 'claim1' } });
+    expect(m.transition).toHaveBeenCalledTimes(1);
+    expect((await res.json()).message).toBeUndefined();
+  });
+
+  it('releases its own claim when processing fails, so a retry is not answered Already processed', async () => {
+    m.transition.mockRejectedValue(new Error('deadlock'));
+
+    const res = await deliver('pi_1');
+
+    expect(res.status).toBe(500);
+    expect(m.removeMany).toHaveBeenCalledWith({
+      where: { action: 'pi_webhook_claimed', entityType: 'payment', entityId: 'pi_1:payment_cancelled' },
+    });
   });
 });

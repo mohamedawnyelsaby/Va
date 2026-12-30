@@ -33,6 +33,11 @@ export const runtime = 'nodejs';
 
 const WEBHOOK_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 const AMOUNT_TOLERANCE = 1e-6;
+// A claim older than this is treated as abandoned: the delivery that wrote it
+// died before it could record the outcome, so the next delivery takes it over
+// instead of dropping the event. Same length as the replay window, after which
+// Pi's own delivery of this event is expired anyway.
+const CLAIM_STALE_MS = WEBHOOK_TIMEOUT;
 
 interface PiWebhookPayment {
   identifier: string;
@@ -52,6 +57,7 @@ interface PiWebhookPayload {
 export async function POST(request: NextRequest) {
   const requestId = crypto.randomUUID();
   const startTime = Date.now();
+  let claimKey: string | null = null;
 
   try {
     const signature = request.headers.get('x-pi-signature');
@@ -93,8 +99,18 @@ export async function POST(request: NextRequest) {
     // on this payment and this event, so a second delivery of the same event waits
     // for the first to finish. A delivery for a different payment uses a different
     // key and is not blocked (DATA-16).
+    //
+    // The claim row is the duplicate marker, not a note beside it. Deduping on the
+    // *processed* row alone left the whole of the processing as an open window:
+    // that row is written after the work, outside the lock, so two deliveries that
+    // arrived together both found nothing and both processed. Run 52852569610 is
+    // that window: 0 of 2 deliveries answered "Already processed", and the same
+    // head passed on the run before it. The claim is written inside the lock, so
+    // the second delivery sees it whether or not the first has finished.
+    claimKey = `${payment.identifier}:${event}`;
+    const key = claimKey;
     const claim = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${payment.identifier}:${event}`}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
 
       const existingLog = await tx.auditLog.findFirst({
         where: {
@@ -106,16 +122,28 @@ export async function POST(request: NextRequest) {
       });
       if (existingLog) {return 'duplicate' as const;}
 
+      const heldClaim = await tx.auditLog.findFirst({
+        where: { action: 'pi_webhook_claimed', entityType: 'payment', entityId: key },
+        select: { id: true, createdAt: true },
+      });
+      if (heldClaim) {
+        const ageMs = Date.now() - heldClaim.createdAt.getTime();
+        if (ageMs < CLAIM_STALE_MS) {return 'duplicate' as const;}
+        // Abandoned by a delivery that died mid-processing. Take it over rather
+        // than drop the event.
+        await tx.auditLog.delete({ where: { id: heldClaim.id } });
+      }
+
       // The claim is an insert, so the unique index proposed in
       // docs/schema-proposal.md makes it atomic on its own once it exists. Until
-      // then the lock above is what serialises, and a killed delivery leaves the
-      // claim behind for a sweep to find.
+      // then the lock above is what serialises, and the claim itself is what the
+      // next delivery sees.
       try {
         await tx.auditLog.create({
           data: {
             action: 'pi_webhook_claimed',
             entityType: 'payment',
-            entityId: `${payment.identifier}:${event}`,
+            entityId: key,
             changes: JSON.stringify({ event }),
           },
         });
@@ -158,6 +186,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, requestId, processingTime: duration, result });
   } catch (error) {
     logger.error(`[${requestId}] ❌ Webhook error:`, safeError(error));
+    // We did not process the event, so we must not keep the claim: a retry inside
+    // the stale window would otherwise be answered "Already processed" for work
+    // that never happened.
+    if (claimKey) {
+      await prisma.auditLog
+        .deleteMany({ where: { action: 'pi_webhook_claimed', entityType: 'payment', entityId: claimKey } })
+        .catch((releaseError: unknown) => {
+          logger.error(`[${requestId}] ❌ Could not release webhook claim`, safeError(releaseError));
+        });
+    }
     return NextResponse.json({ error: 'Internal error', requestId }, { status: 500 });
   }
 }

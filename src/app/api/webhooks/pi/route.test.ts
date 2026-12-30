@@ -13,6 +13,8 @@ const m = vi.hoisted(() => ({
   paymentUpdate: vi.fn(),
   bookingUpdateMany: vi.fn(),
   auditCreate: vi.fn(),
+  auditDelete: vi.fn(),
+  auditDeleteMany: vi.fn(),
   txExecuteRaw: vi.fn(),
   rawExecute: vi.fn(),
   transition: vi.fn(),
@@ -29,7 +31,7 @@ vi.mock('@/lib/db', () => {
     // The duplicate guard (DATA-16) runs inside a transaction: it takes the
     // advisory lock and claims the event through tx.auditLog.
     $executeRaw: m.txExecuteRaw,
-    auditLog: { findFirst: m.auditFindFirst, create: m.auditCreate },
+    auditLog: { findFirst: m.auditFindFirst, create: m.auditCreate, delete: m.auditDelete },
     payment: { updateMany: m.txPaymentUpdateMany },
     paymentEvent: { create: m.txPaymentEventCreate },
     booking: { updateMany: m.txBookingUpdateMany },
@@ -43,7 +45,7 @@ vi.mock('@/lib/db', () => {
       // The review marker is one atomic SQL merge now (PAY-14).
       $executeRaw: m.rawExecute,
       booking: { updateMany: m.bookingUpdateMany },
-      auditLog: { create: m.auditCreate, findFirst: m.auditFindFirst },
+      auditLog: { create: m.auditCreate, findFirst: m.auditFindFirst, deleteMany: m.auditDeleteMany },
     },
   };
 });
