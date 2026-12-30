@@ -95,9 +95,9 @@ function PaginationBar({
 
 const STATUS_ICONS: Record<string, { color: string; bg: string; Icon: LucideIcon }> = {
   confirmed:         { color: 'var(--green)', bg: 'rgba(16,185,129,0.08)',  Icon: CheckCircle },
-  pending:           { color: '#C9A227', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
+  pending:           { color: 'var(--g)', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
   cancelled:         { color: 'var(--red)', bg: 'rgba(239,68,68,0.08)',  Icon: AlertCircle },
-  refund_requested:  { color: '#C9A227', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
+  refund_requested:  { color: 'var(--g)', bg: 'rgba(201,162,39,0.08)', Icon: Clock },
 };
 
 interface Booking {
