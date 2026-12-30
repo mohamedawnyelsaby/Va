@@ -221,6 +221,12 @@ export async function reconcilePiPayment(params: {
         ...ctx,
         problems,
       });
+      // A refusal is not an outcome a machine can finish: money may have moved
+      // and Pi's own view has to stay as it is until a human looks. Without this
+      // marker the only trace was the Sentry event above, so the payment looked
+      // untouched in the database and the same pass refused it again every day.
+      // Nothing is cancelled here, deliberately (PAY-1).
+      await flagPaymentForReview(payment.id, problems.join('; '));
       return { resolved: 'refused', paymentId: payment.id, problems };
     }
 
