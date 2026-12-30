@@ -9,7 +9,7 @@ const tx = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/db', () => ({
-  prisma: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) },
 }));
 
 import { finalizePayment } from '@/lib/payments/finalize';

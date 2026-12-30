@@ -17,7 +17,7 @@ import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { runAfterResponse } from '@/lib/after-response';
 import { z } from 'zod';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { requireUser } from '@/lib/auth/guards';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { parsePagination, checkInIsTooOld } from '@/lib/api-utils';
@@ -302,7 +302,7 @@ export async function POST(request: NextRequest) {
             throw new SoldOutError(Math.max(0, hotelRoomTotal - alreadyBooked));
           }
           return tx.booking.create({ data: bookingData });
-        });
+        }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
       } catch (err) {
         if (err instanceof SoldOutError) {
           return NextResponse.json(
@@ -336,6 +336,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Bookings in this currency are temporarily unavailable. Please try again later.' },
         { status: 503 }
+      );
+    }
+    // Two transactions can race for the last room. The loser's transaction is
+    // aborted by Postgres or times out, and that is a "try again", not a server
+    // error: a 500 tells the person the app is broken when the room was simply
+    // taken. P2024 is the pool never giving us a connection at all, which is a
+    // moment's wait, not a broken booking (DATA-6).
+    const prismaCode = (error as { code?: unknown } | null)?.code;
+    if (prismaCode === 'P2028' || prismaCode === 'P2034') {
+      return NextResponse.json(
+        { error: 'That room was taken while you were booking. Try again.' },
+        { status: 409 }
+      );
+    }
+    if (prismaCode === 'P2024') {
+      return NextResponse.json(
+        { error: 'The booking service is busy. Please try again in a moment.' },
+        { status: 503, headers: { 'Retry-After': '2' } }
       );
     }
     console.error('Create booking error:', safeError(error));
@@ -384,7 +402,7 @@ export async function PATCH(request: NextRequest) {
         });
       }
       return tx.booking.findUnique({ where: { id: bookingId } });
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     if (cancelled) {
       return NextResponse.json(cancelled);
@@ -452,7 +470,7 @@ export async function PATCH(request: NextRequest) {
       // processed, and the credit would be gone anyway; it is reversed when the
       // refund is actually recorded, in markRefunded (PAY-15).
       return true;
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     // Case 3: still pending, but Pi approved the payment and it is processing.
     // The sweep would release this booking within the hour, and until then the
@@ -512,7 +530,7 @@ export async function PATCH(request: NextRequest) {
           data: { status: 'cancelled', paymentStatus: 'failed' },
         });
         return res.count > 0;
-      });
+      }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
       if (!released) {
         return NextResponse.json(

@@ -25,7 +25,7 @@ vi.mock('@/lib/pi-network/platform-api', () => ({
 }));
 vi.mock('@/lib/payments/finalize', () => ({ finalizePayment: m.finalizePayment }));
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     payment: { findFirst: m.paymentFindFirst, updateMany: m.paymentUpdateMany },
     booking: { updateMany: m.bookingUpdateMany },
     user: { findUnique: m.userFindUnique },

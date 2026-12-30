@@ -118,7 +118,7 @@ vi.mock('@/lib/db', () => {
     },
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
   };
-  return { prisma };
+  return { TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma };
 });
 
 import { GET } from '@/app/api/cron/reconcile-payments/route';

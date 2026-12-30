@@ -27,7 +27,7 @@ vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: v
 vi.mock('@/lib/email/notifications', () => ({ sendRefundRequestEmail: vi.fn() }));
 vi.mock('@/lib/pi-network/platform-api', () => ({ getPayment: m.getPayment }));
 vi.mock('@/lib/db', () => ({
-  prisma: {
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: {
     $transaction: (fn: (t: typeof m.tx) => unknown) => fn(m.tx),
     booking: { findUnique: m.bookingFindUnique, updateMany: m.tx.booking.updateMany },
     payment: { findFirst: m.paymentFindFirst },

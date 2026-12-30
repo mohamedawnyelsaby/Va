@@ -25,6 +25,8 @@ vi.mock('@/lib/db', () => {
     $executeRaw: m.executeRaw,
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       payment: { findUnique: m.findUnique, findFirst: m.findFirst, updateMany: m.updateMany },

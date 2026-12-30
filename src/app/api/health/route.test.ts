@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 import { NextRequest as Req } from 'next/server';
 
 const dbMock = vi.hoisted(() => ({ prisma: {} as Record<string, unknown> }));
-vi.mock('@/lib/db', () => ({ prisma: dbMock.prisma }));
+vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: dbMock.prisma }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 
 import { GET } from '@/app/api/health/route';

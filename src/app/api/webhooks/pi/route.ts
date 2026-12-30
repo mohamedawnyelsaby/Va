@@ -17,7 +17,7 @@
 import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { verifyPiSignature } from '@/lib/pi-network/platform-api';
@@ -187,7 +187,7 @@ async function handlePaymentClosed(payment: PiWebhookPayment, status: 'cancelled
     }
 
     return { paymentId: dbPayment.id, status: updated.count > 0 ? status : 'unchanged' };
-  });
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 }
 
 // Block other HTTP methods

@@ -14,7 +14,7 @@ vi.mock('@/lib/auth/session', () => ({ getSession: m.getSession }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/monitoring/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
-vi.mock('@/lib/db', () => ({ prisma: { auditLog: { create: m.auditCreate } } }));
+vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { auditLog: { create: m.auditCreate } } }));
 
 import { POST } from '@/app/api/ai/travel/route';
 

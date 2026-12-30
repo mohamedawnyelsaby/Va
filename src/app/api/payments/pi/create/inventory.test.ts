@@ -35,6 +35,8 @@ vi.mock('@/lib/db', () => {
     booking: { aggregate: m.aggregate },
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => m.transaction(fn, tx),
       booking: { findUnique: m.findBooking },

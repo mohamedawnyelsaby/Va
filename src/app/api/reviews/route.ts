@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { safeError } from '@/lib/log-redact';
 import { getSession } from '@/lib/auth/session';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { parsePagination, isUniqueViolation } from '@/lib/api-utils';
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
       }
 
       return created;
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     return NextResponse.json(review, { status: 201 });
   } catch (error) {

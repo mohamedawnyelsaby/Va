@@ -17,7 +17,7 @@
 // be money that moved is left untouched and flagged for a human instead.
 
 import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { captureException } from '@/lib/monitoring/sentry';
 import { cancelPayment, completePayment, getPayment } from '@/lib/pi-network/platform-api';
@@ -186,7 +186,7 @@ export async function reconcilePiPayment(params: {
         actor: 'reconcile',
         reason: 'Pi reports the payment was cancelled',
       })
-    );
+    , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
     if (payment.bookingId) {
       await prisma.booking.updateMany({
         where: { id: payment.bookingId, paymentStatus: { not: 'paid' } },
@@ -264,7 +264,7 @@ export async function reconcilePiPayment(params: {
         actor: 'reconcile',
         reason: 'Never approved on Pi and no transaction: cancelled so the user can retry',
       })
-    );
+    , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
     return { resolved: 'cancelled_unapproved', paymentId: payment.id };
   }
 
@@ -311,7 +311,7 @@ export async function reconcilePiPayment(params: {
       actor: 'reconcile',
       reason: 'Approved on Pi with no transaction for an hour: closed so the booking and the Pi account are freed',
     })
-  );
+  , { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
   if (!cancelled) {
     // Something else moved the row between the read and the cancel; the next
     // pass sees the real state.

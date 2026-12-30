@@ -19,7 +19,7 @@
 //   nothing is ever sent twice.
 
 import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { A2UPostSubmitError, sendA2UPayment, type SendA2UResult } from '@/lib/pi-network/a2u';
@@ -142,7 +142,7 @@ async function markRefunded(
       });
     }
     await reverseCashback(tx, paymentId);
-  });
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 }
 
 /** Support sends the refund from the Pi Wallet by hand and records the txid here. */
@@ -271,7 +271,7 @@ export async function requestRefundForBooking(params: {
       alreadyRequested,
       cashbackReversed,
     };
-  });
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
   await audit(adminId, alreadyRequestedAuditAction(result.alreadyRequested), result.paymentId, {
     bookingId,

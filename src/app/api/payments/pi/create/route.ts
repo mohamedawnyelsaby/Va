@@ -21,7 +21,7 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
           endDate: booking.endDate as Date,
           totalRooms: hotelRoomTotal,
         });
-      });
+      }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
       if (!fits) {
         return NextResponse.json({ error: 'This room is no longer available' }, { status: 409 });
