@@ -36,16 +36,35 @@ const seed = (): Seed => JSON.parse(readFileSync('/tmp/va-e2e-seed.json', 'utf8'
  */
 async function signIn(page: Page): Promise<void> {
   const { sessionCookie } = seed();
+  // The app names its cookie from NODE_ENV (src/lib/auth/options.ts): a
+  // production build, which is what `next start` serves in CI, reads
+  // __Secure-next-auth.session-token and nothing else. A cookie under the
+  // development name is not a session there at all - run 52851787481 sent every
+  // protected page to /en/auth/signin?callbackUrl=... for that reason. Chromium
+  // accepts a Secure cookie on http://localhost, so the production name works
+  // against the local server.
+  const production = process.env.NODE_ENV === 'production';
+  const name = production ? '__Secure-next-auth.session-token' : 'next-auth.session-token';
   await page.context().addCookies([
     {
-      name: 'next-auth.session-token',
+      name,
       value: sessionCookie,
       domain: 'localhost',
       path: '/',
       httpOnly: true,
-      sameSite: 'Lax',
+      sameSite: production ? 'None' : 'Lax',
+      secure: production,
     },
   ]);
+  // Ask the app what it sees. A session the app refuses should say so here,
+  // where the reason is obvious, instead of surfacing as a redirect on whichever
+  // protected page a measurement happens to open first.
+  const answer = await page.request.get('/api/auth/session');
+  const body = (await answer.json()) as { user?: { id?: string } };
+  expect(
+    body.user?.id,
+    `the app did not accept the minted session (cookie ${name}): /api/auth/session answered ${JSON.stringify(body)}`
+  ).toBeTruthy();
 }
 
 /** Routes that render without a session. Used for the header-clearance sweep. */
@@ -231,6 +250,16 @@ test.describe('at 390x844', () => {
       () => window.getComputedStyle(document.documentElement).direction
     );
     expect(direction).toBe('rtl');
+
+    // The breadcrumb that carries the arrow is drawn from the hotel's own data,
+    // so it appears after the page has fetched it. Reading the DOM straight after
+    // goto measured a page with no arrow in it and reported that as "the page
+    // draws no arrow" (run 52851787481); wait for the arrow to exist before
+    // deciding anything about it.
+    await expect(
+      page.locator('.vg-arrow').first(),
+      'the hotel detail page drew no breadcrumb arrow'
+    ).toBeVisible({ timeout: 15_000 });
 
     const mirrored = await page.evaluate(() => {
       const arrows = Array.from(document.querySelectorAll('.vg-arrow'));
