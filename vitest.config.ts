@@ -10,8 +10,9 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     // The database suite has its own config (vitest.db.config.ts) and its own
-    // script: the unit suite must stay database-free.
-    exclude: ['tests/db/**'],
+    // script: the unit suite must stay database-free. The browser harness has
+    // its own runner (Playwright), so it must not be collected here either.
+    exclude: ['tests/db/**', 'tests/e2e/**'],
     passWithNoTests: true,
   },
   resolve: {
