@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
 vi.mock('next-auth', () => ({ getServerSession: m.getServerSession }));
 vi.mock('next/headers', () => ({ headers: async () => ({ get: m.header }) }));
 vi.mock('@/lib/auth/options', () => ({ authOptions: {} }));
-vi.mock('@/lib/db', () => ({ prisma: { user: { findUnique: m.findUnique } } }));
+vi.mock('@/lib/db', () => ({ TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { user: { findUnique: m.findUnique } } }));
 
 import {
   bearerSessionResponse,

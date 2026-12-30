@@ -19,7 +19,9 @@ describe('price display is always Pi', () => {
 
   it('rounds the displayed Pi to at most 2 decimals', () => {
     vi.stubEnv('NEXT_PUBLIC_PI_RATES', JSON.stringify({ USD: 3.1416 }));
-    expect(formatCurrency(1, 'USD')).toBe('π 3.14');
+    // 1 USD at 3.1416 Pi is 3.1416, and the display rounds UP: a total smaller
+    // than the charge is the defect PAY-6 names, so this is 3.15, not 3.14.
+    expect(formatCurrency(1, 'USD')).toBe('π 3.15');
     expect(formatPi(0)).toBe('π 0');
   });
 

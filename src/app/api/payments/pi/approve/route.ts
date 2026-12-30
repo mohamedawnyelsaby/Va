@@ -18,7 +18,7 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { requireUser } from '@/lib/auth/guards';
-import { prisma } from '@/lib/db';
+import { prisma, TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { getPayment, approvePayment } from '@/lib/pi-network/platform-api';
@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
         });
       }
       return true;
-    });
+    }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
 
     if (!recorded) {
       logger.warn(`[${requestId}] Payment ${payment.id} was no longer pending when approval was recorded`);

@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
+import { writeBudgetAudit } from '@/lib/ai/budget-audit';
 import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { captureMessage } from '@/lib/monitoring/sentry';
@@ -158,6 +159,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // A function killed at maxDuration never reaches the refund below, and the day's
+  // budget is spent with nothing to find. The reservation is written before the
+  // AI call and released when the budget goes back, so a reservation with no
+  // release is a request that died holding the day's budget (DATA-2).
+  const reservationId = `plan:${userId}:${requestId}`;
+  await writeBudgetAudit('ai_budget_reserved', reservationId, cost);
+
   // Both charges are held from here. Anything that ends this request without a
   // plan gives them back, so a refusal never costs the day's budget.
   let keepsCharge = false;
@@ -226,6 +234,7 @@ export async function POST(request: NextRequest) {
     if (!keepsCharge) {
       await refundAiBudget('plan', new Date(), cost);
       await refundAiUserBudget('plan', userId, new Date(), cost);
+      await writeBudgetAudit('ai_budget_released', reservationId, cost);
     }
   }
 }

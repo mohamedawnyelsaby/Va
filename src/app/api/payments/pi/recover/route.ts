@@ -24,7 +24,7 @@ import { logger } from '@/lib/logger';
 import { safeError } from '@/lib/log-redact';
 import { captureException } from '@/lib/monitoring/sentry';
 import { getPayment, cancelPayment } from '@/lib/pi-network/platform-api';
-import { reconcilePiPayment } from '@/lib/payments/reconcile';
+import { flagPaymentForReview, reconcilePiPayment } from '@/lib/payments/reconcile';
 
 const bodySchema = z.object({ piPaymentId: z.string().min(10).max(200) });
 
@@ -88,6 +88,29 @@ export async function POST(request: NextRequest) {
       });
       const isCallersPiPayment =
         Boolean(caller?.piWalletId) && piPayment.user_uid === caller?.piWalletId;
+
+      // A payment that carries a transaction may be money that moved. Pi's
+      // record of it is never cancelled on our own initiative: the linked
+      // internal record, if there is one, is flagged and the caller is told to
+      // check Pi first (PAY-9).
+      const carriesTransaction =
+        Boolean(piPayment.transaction?.txid) || piPayment.transaction?.verified === true;
+
+      if (isCallersPiPayment && carriesTransaction) {
+        if (payment) {
+          await flagPaymentForReview(
+            payment.id,
+            'recover refused to cancel: the Pi payment carries a transaction'
+          );
+        }
+        return NextResponse.json(
+          {
+            error: 'This Pi payment carries a transaction. Verify it on Pi before cancelling.',
+            piPaymentId,
+          },
+          { status: 409 }
+        );
+      }
 
       if (
         isCallersPiPayment &&

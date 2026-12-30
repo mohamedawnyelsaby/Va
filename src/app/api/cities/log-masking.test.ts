@@ -10,7 +10,7 @@ import type { NextRequest } from 'next/server';
 const m = vi.hoisted(() => ({ cityFindMany: vi.fn(), cityCount: vi.fn() }));
 
 vi.mock('@/lib/db', () => ({
-  prisma: { city: { findMany: m.cityFindMany, count: m.cityCount } },
+  TX_MAX_WAIT_MS: 10_000, TX_TIMEOUT_MS: 15_000, prisma: { city: { findMany: m.cityFindMany, count: m.cityCount } },
 }));
 
 import { GET } from '@/app/api/cities/route';
