@@ -85,7 +85,7 @@ export default function CitiesPage() {
               const hotelCount = city._count?.hotels ?? 0;
               const cityPhoto = city.thumbnail?.trim() || city.images?.[0]?.trim() || null;
               return (
-                <Link key={city.id} href={`/${locale}/hotels?city=${city.name}`}
+                <Link key={city.id} href={`/${locale}/hotels?city=${encodeURIComponent(city.name)}`}
                   style={{ textDecoration: 'none', display: 'block', background: 'var(--vg-bg-card)' }}
                   className="vg-hotel-card">
                   <div style={{ position: 'relative', height: cityPhoto ? '220px' : 'auto', overflow: 'hidden' }}>

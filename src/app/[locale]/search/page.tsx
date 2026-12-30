@@ -1,7 +1,7 @@
 'use client';
 // PATH: src/app/[locale]/search/page.tsx
 import { useEffect, useRef, useState, Suspense } from 'react';
-import { useSearchParams, useParams } from 'next/navigation';
+import { useSearchParams, useParams, useRouter } from 'next/navigation';
 import { Search, Hotel, MapPin, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { ListingMedia } from '@/components/ui/ListingMedia';
@@ -116,7 +116,7 @@ function ResultCard({ item, type, locale, sr }: { item: SearchResultItem; type: 
 
 function CityCard({ city, locale }: { city: SearchCityItem; locale: string }) {
   return (
-    <Link href={`/${locale}/hotels?city=${city.name}`} style={{ textDecoration: 'none', display: 'flex', gap: '1.1rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '1.1rem', transition: 'border-color 0.2s' }}
+    <Link href={`/${locale}/hotels?city=${encodeURIComponent(city.name)}`} style={{ textDecoration: 'none', display: 'flex', gap: '1.1rem', background: 'var(--vg-bg-card)', border: '1px solid var(--vg-border)', padding: '1.1rem', transition: 'border-color 0.2s' }}
       onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-gold-border)'}
       onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = 'var(--vg-border)'}>
       <div style={{ width: '80px', height: '80px', flexShrink: 0, overflow: 'hidden', position: 'relative' }}>
@@ -142,6 +142,7 @@ function CityCard({ city, locale }: { city: SearchCityItem; locale: string }) {
 }
 
 function SearchContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams();
   const locale = (params.locale as string) || 'en';
@@ -187,9 +188,13 @@ function SearchContent() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const url = new URL(window.location.href);
-    url.searchParams.set('q', localQuery);
-    window.history.pushState({}, '', url.toString());
+    // FE-14: the URL changes through the router, not behind its back. A
+    // pushState leaves Next's own state (and the Back button) disagreeing with
+    // the address bar: Back returned to the previous query without re-running
+    // the search, and a reload lost it. `replace` keeps the history clean - a
+    // search is a refinement of the same page, not a new one - and `scroll:
+    // false` keeps the results where the visitor was reading them.
+    router.replace(`/${locale}/search?q=${encodeURIComponent(localQuery)}`, { scroll: false });
     setCurrentQuery(localQuery);
     doSearch(localQuery);
   };
