@@ -10,12 +10,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { mount, type Mounted } from '../../../../tests/render';
 
-const mocks = vi.hoisted(() => ({ params: { locale: 'en' } }));
+const mocks = vi.hoisted(() => ({ params: { locale: 'en' }, replace: vi.fn() }));
 
 // useSearchParams reads the live URL, the way Next's patched pushState leaves it.
 vi.mock('next/navigation', () => ({
   useParams: () => mocks.params,
   useSearchParams: () => new URLSearchParams(window.location.search),
+  // FE-14: the page writes the URL through the router now, so this harness's
+  // "URL changes, the effect re-runs" step is driven by the mock below rather
+  // than by Next's patched pushState.
+  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
 
 import SearchPage from './page';
@@ -72,9 +76,11 @@ describe('search sends one request per submit', () => {
     });
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-    // pushState moved the URL; a re-render now reads q=rome and the [query]
-    // effect runs. Before the fix that produced a second identical request.
-    expect(window.location.search).toBe('?q=rome');
+    // FE-14 moved the URL write from pushState to the router. The harness's
+    // useSearchParams still reads window.location, so the URL no longer changes
+    // here - what this test is about is the request count, and the router call
+    // is asserted instead of the address bar.
+    expect(mocks.replace).toHaveBeenCalledWith('/en/search?q=rome', { scroll: false });
     const rome = searchCalls().filter((u) => u.includes('q=rome'));
     expect(rome).toHaveLength(1);
     expect(searchCalls()).toHaveLength(2); // paris once, rome once

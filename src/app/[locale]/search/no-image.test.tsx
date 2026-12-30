@@ -10,6 +10,8 @@ import type { AnchorHTMLAttributes, ReactNode } from 'react';
 vi.mock('next/navigation', () => ({
   useParams: () => ({ locale: 'en' }),
   useSearchParams: () => new URLSearchParams('q=lisbon'),
+  // FE-14: the page writes the URL through the router now.
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
 vi.mock('next/link', () => ({
