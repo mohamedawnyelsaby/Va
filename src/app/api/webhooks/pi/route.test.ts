@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   paymentUpdate: vi.fn(),
   bookingUpdateMany: vi.fn(),
   auditCreate: vi.fn(),
+  txExecuteRaw: vi.fn(),
   auditFindFirst: vi.fn(),
   txPaymentUpdateMany: vi.fn(),
   txPaymentEventCreate: vi.fn(),
@@ -23,11 +24,17 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/logger', () => ({ logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/db', () => {
   const tx = {
+    // The duplicate guard (DATA-16) runs inside a transaction: it takes the
+    // advisory lock and claims the event through tx.auditLog.
+    $executeRaw: m.txExecuteRaw,
+    auditLog: { findFirst: m.auditFindFirst, create: m.auditCreate },
     payment: { updateMany: m.txPaymentUpdateMany },
     paymentEvent: { create: m.txPaymentEventCreate },
     booking: { updateMany: m.txBookingUpdateMany },
   };
   return {
+    TX_MAX_WAIT_MS: 10_000,
+    TX_TIMEOUT_MS: 15_000,
     prisma: {
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
       payment: { findFirst: m.paymentFindFirst, findUnique: m.paymentFindUnique, update: m.paymentUpdate },
